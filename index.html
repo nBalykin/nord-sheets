@@ -362,7 +362,7 @@
     background: var(--bg-elev);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 9px 10px;
+    padding: 8px 10px;
   }
 
   .setlist-main {
@@ -378,19 +378,38 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex: 1 1 220px;
+    flex: 1 1 240px;
     min-width: 0;
   }
   .setlist-select-wrap select {
     flex: 1;
     min-width: 0;
+    min-height: 38px;
+    height: 38px;
+    font-size: 0.9rem;
     font-weight: 700;
+  }
+  .setlist-menu-btn {
+    min-height: 38px;
+    height: 38px;
+    width: 38px;
+    flex-shrink: 0;
+    background: #0e1218;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 1.05rem;
+  }
+  .setlist-menu-btn.active {
+    background: #263145;
+    border-color: var(--border-strong);
+    color: #fff;
   }
 
   .mode-actions {
     display: flex;
     align-items: center;
-    gap: 6px;
+    justify-content: space-between;
+    gap: 8px;
     flex-wrap: nowrap;
   }
 
@@ -421,6 +440,43 @@
   }
   .seg-switch button.active {
     background: var(--nord-red);
+    color: #fff;
+  }
+  .mode-switch {
+    padding: 2px;
+    gap: 2px;
+    border-radius: var(--radius-sm);
+    flex-shrink: 0;
+  }
+  .mode-switch button {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 11px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border-radius: 6px;
+  }
+  .mode-switch button.active {
+    background: #263145;
+    color: #fff;
+    box-shadow: inset 0 0 0 1px var(--border-strong);
+  }
+  .btn-add-song {
+    min-height: 34px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border-radius: var(--radius-sm);
+    background: rgba(220, 38, 50, 0.14);
+    border: 1px solid rgba(239, 59, 71, 0.42);
+    color: #ffd4d8;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .btn-add-song:hover {
+    background: rgba(220, 38, 50, 0.26);
+    border-color: var(--nord-red-bright);
     color: #fff;
   }
 
@@ -647,15 +703,17 @@
     max-width: 1280px;
     margin: 0 auto;
     display: grid;
-    grid-template-columns: minmax(92px, 150px) 1fr minmax(92px, 150px);
+    grid-template-columns: minmax(68px, 100px) 1fr minmax(68px, 100px);
     align-items: center;
-    gap: 10px;
+    gap: 8px;
   }
   .transport-btn {
     min-height: 68px;
-    font-size: 1.04rem;
+    font-size: 1.55rem;
+    line-height: 1;
     font-weight: 700;
     border-radius: 10px;
+    padding: 0;
   }
   .transport-center {
     min-width: 0;
@@ -667,39 +725,45 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 6px 10px;
+    padding: 6px 12px;
     min-height: 68px;
     cursor: pointer;
     overflow: hidden;
   }
   .transport-center:hover { border-color: var(--nord-red); }
-  .transport-top-row {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    max-width: 100%;
-  }
-  .transport-badge {
-    min-width: 48px;
-    font-size: 0.85rem;
-    padding: 2px 7px;
-  }
-  .transport-counter {
-    font-family: var(--mono);
-    font-size: 0.82rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    white-space: nowrap;
-  }
   .transport-song-title {
     width: 100%;
     text-align: center;
     font-weight: 700;
-    font-size: 0.96rem;
+    font-size: 1.12rem;
+    line-height: 1.2;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .transport-meta-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    max-width: 100%;
+    font-family: var(--mono);
+    font-size: 0.86rem;
+    line-height: 1.2;
+    font-weight: 600;
+  }
+  .transport-badge {
+    color: var(--text);
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .transport-counter {
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  #transportCounter:not(.hidden)::before {
+    content: '·';
+    margin: 0 8px;
+    opacity: 0.5;
   }
 
   /* Modals */
@@ -756,10 +820,9 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
+    justify-content: flex-end;
     gap: 8px;
   }
-  .modal-footer-util,
   .modal-footer-main {
     display: flex;
     flex-wrap: wrap;
@@ -845,16 +908,38 @@
 
   .quick-patch-row {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 8px;
   }
+  .quick-patch-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
   .quick-patch-row input {
-    width: 140px;
+    width: 88px;
+    min-width: 72px;
+    flex: 0 1 100px;
+    min-height: 38px;
+    height: 38px;
+    padding: 6px 8px;
     font-family: var(--mono);
     font-weight: 700;
-    font-size: 1rem;
+    font-size: 0.96rem;
+    text-align: center;
     text-transform: uppercase;
+  }
+  .quick-patch-test {
+    margin-left: auto;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 11px;
+    font-size: 0.8rem;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
   .prog-mode-tabs {
@@ -1020,7 +1105,6 @@
     .setlist-main { flex-direction: column; align-items: stretch; }
     .setlist-select-wrap { flex: none; width: 100%; }
     .mode-actions { justify-content: space-between; }
-    .mode-actions #btnAddSong { flex: 1; }
     .setlist-actions-row {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -1032,9 +1116,10 @@
     .song-grid { grid-template-columns: 1fr; gap: 7px; }
 
     .transport { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
-    .transport-inner { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 6px; }
-    .transport-btn { min-height: 66px; font-size: 0.88rem; padding: 6px; white-space: nowrap; }
+    .transport-inner { grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 6px; }
+    .transport-btn { min-height: 66px; font-size: 1.45rem; padding: 0; }
     .transport-center { min-height: 66px; padding: 6px 8px; gap: 3px; overflow: hidden; }
+    .transport-song-title { font-size: 1.06rem; }
 
     .modal-backdrop { padding: 6px; }
     .modal { max-height: 95dvh; border-radius: 12px; }
@@ -1047,8 +1132,8 @@
       line-height: 1.15;
     }
     .modal-footer { padding: 10px 12px; flex-direction: column; align-items: stretch; }
-    .modal-footer-util, .modal-footer-main { width: 100%; }
-    .modal-footer-util button, .modal-footer-main button { flex: 1; }
+    .modal-footer-main { width: 100%; }
+    .modal-footer-main button { flex: 1; }
   }
 
   @media (max-width: 520px) {
@@ -1116,15 +1201,15 @@
     <div class="setlist-main">
       <div class="setlist-select-wrap">
         <select id="setlistSelect" aria-label="Текущий сет-лист"></select>
+        <button id="btnToggleSetlistMenu" type="button" class="btn-icon setlist-menu-btn" aria-expanded="false" title="Управление сет-листами">⋯</button>
       </div>
 
       <div class="mode-actions">
-        <div class="seg-switch" role="group" aria-label="Режим интерфейса">
+        <div class="seg-switch mode-switch" role="group" aria-label="Режим интерфейса">
           <button id="btnModeStage" type="button" class="active">Сцена</button>
           <button id="btnModeEdit" type="button">Правка</button>
         </div>
-        <button id="btnAddSong" type="button" class="btn-primary">+ Песня</button>
-        <button id="btnToggleSetlistMenu" type="button" class="btn-icon menu-toggle" aria-expanded="false" title="Управление сет-листами">⋯</button>
+        <button id="btnAddSong" type="button" class="btn-add-song">+ Песня</button>
       </div>
     </div>
 
@@ -1166,15 +1251,15 @@
 
 <footer class="transport" aria-label="Навигация по сет-листу">
   <div class="transport-inner">
-    <button id="btnPrevSong" type="button" class="transport-btn">◀ Пред</button>
+    <button id="btnPrevSong" type="button" class="transport-btn" aria-label="Предыдущая песня" title="Предыдущая песня (←)">◀</button>
     <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Повторно отправить MIDI (Space)">
-      <div class="transport-top-row">
-        <div id="transportBadge" class="patch-badge transport-badge">—</div>
-        <div id="transportCounter" class="transport-counter hidden"></div>
-      </div>
       <div id="transportTitle" class="transport-song-title">Выберите песню</div>
+      <div class="transport-meta-row">
+        <span id="transportBadge" class="transport-badge">—</span>
+        <span id="transportCounter" class="transport-counter hidden"></span>
+      </div>
     </div>
-    <button id="btnNextSong" type="button" class="transport-btn">След ▶</button>
+    <button id="btnNextSong" type="button" class="transport-btn" aria-label="Следующая песня" title="Следующая песня (→)">▶</button>
   </div>
 </footer>
 
@@ -1229,8 +1314,9 @@
           <!-- Nord Program A11-H88 -->
           <div id="paneProgNord" style="display:flex;flex-direction:column;gap:10px;">
             <div class="quick-patch-row">
-              <label for="quickPatchInput" style="font-size:0.82rem;color:var(--text-muted);font-weight:600;">Быстрый ввод:</label>
+              <label for="quickPatchInput" class="quick-patch-label">Быстрый ввод:</label>
               <input id="quickPatchInput" type="text" placeholder="B 13" maxlength="10">
+              <button id="btnTestSongMidi" type="button" class="btn-sm btn-warn quick-patch-test">Тест MIDI</button>
             </div>
 
             <div class="picker-group">
@@ -1336,10 +1422,6 @@
     </div>
 
     <div class="modal-footer">
-      <div class="modal-footer-util">
-        <button id="btnTestSongMidi" type="button" class="btn-warn">Тест MIDI</button>
-        <button id="btnDeleteSongInModal" type="button" class="btn-danger">Удалить</button>
-      </div>
       <div class="modal-footer-main">
         <button id="btnCancelSongModal" type="button" class="btn-ghost">Отмена</button>
         <button id="btnSaveSongModal" type="button" class="btn-primary">Сохранить</button>
@@ -1866,7 +1948,6 @@
     ccPresetsWrap: document.getElementById('ccPresetsWrap'),
     btnAddCc: document.getElementById('btnAddCc'),
     ccListContainer: document.getElementById('ccListContainer'),
-    btnDeleteSongInModal: document.getElementById('btnDeleteSongInModal'),
     btnTestSongMidi: document.getElementById('btnTestSongMidi'),
     btnCancelSongModal: document.getElementById('btnCancelSongModal'),
     btnSaveSongModal: document.getElementById('btnSaveSongModal'),
@@ -2499,14 +2580,12 @@
       if (!existing) return;
       draftSong = cloneSong(existing);
       el.songModalTitle.textContent = 'Редактировать песню';
-      el.btnDeleteSongInModal.classList.remove('hidden');
     } else {
       draftSong = normalizeSong({
         title: `Песня ${(sl?.songs.length || 0) + 1}`,
         program: { enabled: true, mode: 'nord_program', bank: 'A', page: 1, slot: 1 }
       });
       el.songModalTitle.textContent = 'Новая песня';
-      el.btnDeleteSongInModal.classList.add('hidden');
     }
 
     el.editSongTitle.value = draftSong.title;
@@ -3146,12 +3225,6 @@
   });
 
   el.btnSaveSongModal.addEventListener('click', saveDraftSong);
-  el.btnDeleteSongInModal.addEventListener('click', () => {
-    if (!editingSongId) return;
-    const id = editingSongId;
-    closeSongModal();
-    deleteSong(id);
-  });
 
   // Settings Modal
   el.btnOpenSettings.addEventListener('click', () => {
