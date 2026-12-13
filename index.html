@@ -216,6 +216,10 @@
     font-size: 0.7rem;
     opacity: 0.75;
     flex-shrink: 0;
+    transition: transform 0.15s;
+  }
+  .status-pill.open .caret {
+    transform: rotate(180deg);
   }
 
   .menu-toggle {
@@ -527,12 +531,6 @@
     color: var(--text-muted);
   }
 
-  .song-edit-inline {
-    width: 34px;
-    min-height: 34px;
-    opacity: 0.72;
-  }
-
   .song-meta-row {
     display: flex;
     flex-wrap: wrap;
@@ -662,32 +660,43 @@
   .transport-center {
     min-width: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 10px;
+    gap: 4px;
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 6px 12px;
+    padding: 6px 10px;
     min-height: 68px;
     cursor: pointer;
+    overflow: hidden;
   }
   .transport-center:hover { border-color: var(--nord-red); }
-  .transport-song {
-    min-width: 0;
-    text-align: center;
+  .transport-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    max-width: 100%;
+  }
+  .transport-badge {
+    min-width: 48px;
+    font-size: 0.85rem;
+    padding: 2px 7px;
+  }
+  .transport-counter {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    white-space: nowrap;
   }
   .transport-song-title {
+    width: 100%;
+    text-align: center;
     font-weight: 700;
     font-size: 0.96rem;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .transport-song-sub {
-    font-size: 0.76rem;
-    color: var(--text-muted);
-    font-family: var(--mono);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -848,6 +857,58 @@
     text-transform: uppercase;
   }
 
+  .prog-mode-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    width: 100%;
+  }
+
+  .btn-info-toggle {
+    min-height: 26px;
+    width: 26px;
+    padding: 0;
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+  .btn-info-toggle.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--blue);
+    color: #7dd3fc;
+  }
+
+  .advanced-details {
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 8px;
+  }
+  .advanced-details summary {
+    cursor: pointer;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    user-select: none;
+  }
+  .advanced-details summary::-webkit-details-marker { display: none; }
+  .advanced-details summary::before {
+    content: '▸';
+    display: inline-block;
+    font-size: 0.75rem;
+    transition: transform 0.15s;
+  }
+  .advanced-details[open] summary::before {
+    transform: rotate(90deg);
+  }
+  .advanced-details[open] summary {
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+
   .midi-preview-pill {
     font-family: var(--mono);
     font-size: 0.82rem;
@@ -861,6 +922,12 @@
   .midi-preview-pill strong { color: #fff; }
 
   /* CC Rows */
+  .cc-presets-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 4px;
+  }
   .cc-list {
     display: flex;
     flex-direction: column;
@@ -887,6 +954,18 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+  .cc-row-adv {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .cc-row-adv-btn.active {
+    border-color: var(--blue);
+    color: #7dd3fc;
   }
   .cc-slider {
     flex: 1 1 140px;
@@ -931,9 +1010,12 @@
     .container { padding: 10px; gap: 10px; }
     #midiStatusText { max-width: 145px; }
     .midi-actions {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      display: flex;
+      flex-wrap: wrap;
       width: 100%;
+    }
+    .midi-actions button {
+      flex: 1 1 auto;
     }
     .setlist-main { flex-direction: column; align-items: stretch; }
     .setlist-select-wrap { flex: none; width: 100%; }
@@ -950,23 +1032,18 @@
     .song-grid { grid-template-columns: 1fr; gap: 7px; }
 
     .transport { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
-    .transport-inner { grid-template-columns: 84px minmax(0, 1fr) 84px; gap: 6px; }
-    .transport-btn { min-height: 66px; font-size: 0.94rem; padding: 6px 8px; white-space: nowrap; }
-    .transport-center { min-height: 66px; padding: 6px 8px; gap: 7px; overflow: hidden; }
+    .transport-inner { grid-template-columns: 76px minmax(0, 1fr) 76px; gap: 6px; }
+    .transport-btn { min-height: 66px; font-size: 0.88rem; padding: 6px; white-space: nowrap; }
+    .transport-center { min-height: 66px; padding: 6px 8px; gap: 3px; overflow: hidden; }
 
     .modal-backdrop { padding: 6px; }
     .modal { max-height: 95dvh; border-radius: 12px; }
     .modal-header { padding: 10px 12px; }
     .modal-body { padding: 12px; gap: 12px; }
     .section-box { padding: 11px; gap: 10px; }
-    .prog-mode-tabs {
-      display: grid;
-      grid-template-columns: 1.35fr 0.8fr 1fr;
-      width: 100%;
-    }
     .prog-mode-tabs button {
-      font-size: 0.76rem;
-      padding: 5px 4px;
+      font-size: 0.84rem;
+      padding: 6px 6px;
       line-height: 1.15;
     }
     .modal-footer { padding: 10px 12px; flex-direction: column; align-items: stretch; }
@@ -996,7 +1073,6 @@
           <span id="midiStatusText">Инициализация...</span>
           <span class="caret" aria-hidden="true">▾</span>
         </button>
-        <button id="btnToggleMidiMenu" type="button" class="btn-icon menu-toggle" aria-expanded="false" title="Меню MIDI и инструментов">☰</button>
       </div>
     </div>
 
@@ -1009,11 +1085,6 @@
           <button id="btnRefreshPorts" type="button" title="Обновить список MIDI-портов">Обновить</button>
         </div>
 
-        <div class="ch-group">
-          <label for="globalChannelSelect">Global Ch:</label>
-          <select id="globalChannelSelect" aria-label="Global MIDI Channel"></select>
-        </div>
-
         <div id="txLed" class="tx-led" title="Индикатор отправки MIDI">
           <span class="dot"></span>
           <span id="txLedLabel">TX</span>
@@ -1021,7 +1092,6 @@
 
         <div class="midi-actions">
           <button id="btnPanic" type="button" class="btn-warn" title="All Notes Off (CC123), All Sound Off (CC120), Sustain Off (CC64)">Panic / All Off</button>
-          <button id="btnQuickTest" type="button" title="Отправить тестовый Sustain Off (CC64=0) в выбранный порт">Тест MIDI</button>
           <button id="btnToggleLog" type="button">MIDI Лог</button>
           <button id="btnOpenSettings" type="button">Настройки / JSON</button>
         </div>
@@ -1097,12 +1167,12 @@
 <footer class="transport" aria-label="Навигация по сет-листу">
   <div class="transport-inner">
     <button id="btnPrevSong" type="button" class="transport-btn">◀ Пред</button>
-    <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Нажмите для повторной отправки MIDI активной песни (Space)">
-      <div id="transportBadge" class="patch-badge" style="min-width:54px;font-size:0.9rem;padding:4px 8px;">—</div>
-      <div class="transport-song">
-        <div id="transportTitle" class="transport-song-title">Песня не выбрана</div>
-        <div id="transportSub" class="transport-song-sub">Нажмите песню для отправки MIDI</div>
+    <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Повторно отправить MIDI (Space)">
+      <div class="transport-top-row">
+        <div id="transportBadge" class="patch-badge transport-badge">—</div>
+        <div id="transportCounter" class="transport-counter hidden"></div>
       </div>
+      <div id="transportTitle" class="transport-song-title">Выберите песню</div>
     </div>
     <button id="btnNextSong" type="button" class="transport-btn">След ▶</button>
   </div>
@@ -1120,11 +1190,11 @@
       <div class="form-grid">
         <div class="field col-6">
           <label for="editSongTitle">Название песни</label>
-          <input id="editSongTitle" type="text" placeholder="Например: Intro / Rock Anthem">
+          <input id="editSongTitle" type="text" placeholder="Название">
         </div>
         <div class="field col-3 col-sm-6">
           <label for="editSongKey">Тональность</label>
-          <input id="editSongKey" type="text" placeholder="Am, C#, Eb">
+          <input id="editSongKey" type="text" placeholder="Am">
         </div>
         <div class="field col-3 col-sm-6">
           <label for="editSongBpm">BPM</label>
@@ -1132,7 +1202,7 @@
         </div>
         <div class="field col-12">
           <label for="editSongNote">Заметка для сцены</label>
-          <input id="editSongNote" type="text" placeholder="Напр.: Вступление на пиано, припев Layer Scene II">
+          <input id="editSongNote" type="text" placeholder="Интро">
         </div>
       </div>
 
@@ -1140,21 +1210,20 @@
       <div class="section-box">
         <div class="section-head">
           <div class="section-title">
-            <span>Патч Nord Stage 4 (Bank + Program)</span>
+            <span>Патч</span>
+            <button id="btnToggleMidiInfo" type="button" class="btn-sm btn-ghost btn-info-toggle" aria-expanded="false" title="Показать расшифровку MIDI">i</button>
           </div>
           <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
             <input id="editProgEnabled" type="checkbox">
-            <span>Переключать программу</span>
+            <span>Вкл</span>
           </label>
         </div>
 
         <div id="progConfigWrap" style="display:flex;flex-direction:column;gap:12px;">
-          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-            <div class="seg-switch prog-mode-tabs" role="group" aria-label="Режим выбора программы">
-              <button id="tabProgNord" type="button" class="active">Программа (A 11–H 88)</button>
-              <button id="tabProgLive" type="button">Live (1–8)</button>
-              <button id="tabProgRaw" type="button">Ручной PC/Bank</button>
-            </div>
+          <div class="seg-switch prog-mode-tabs" role="group" aria-label="Режим выбора программы">
+            <button id="tabProgNord" type="button" class="active">Программа</button>
+            <button id="tabProgLive" type="button">Live</button>
+            <button id="tabProgRaw" type="button">Ручной</button>
           </div>
 
           <!-- Nord Program A11-H88 -->
@@ -1162,26 +1231,25 @@
             <div class="quick-patch-row">
               <label for="quickPatchInput" style="font-size:0.82rem;color:var(--text-muted);font-weight:600;">Быстрый ввод:</label>
               <input id="quickPatchInput" type="text" placeholder="B 13" maxlength="10">
-              <span style="font-size:0.78rem;color:var(--text-dim);">Введите <code style="color:#fff">B 13</code>, <code style="color:#fff">A 26</code>, <code style="color:#fff">H:88</code> или выберите кнопками ниже</span>
             </div>
 
             <div class="picker-group">
-              <div class="picker-label">Bank (A–H)</div>
+              <div class="picker-label">Банк</div>
               <div id="bankButtons" class="btn-grid-8"></div>
             </div>
             <div class="picker-group">
-              <div class="picker-label">Page (1–8)</div>
+              <div class="picker-label">Страница</div>
               <div id="pageButtons" class="btn-grid-8"></div>
             </div>
             <div class="picker-group">
-              <div class="picker-label">Program Slot (1–8)</div>
+              <div class="picker-label">Слот</div>
               <div id="slotButtons" class="btn-grid-8"></div>
             </div>
           </div>
 
           <!-- Nord Live 1-8 -->
           <div id="paneProgLive" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
-            <div class="picker-label">Выберите слот Live Mode (MSB=1, LSB=0, PC=0–7)</div>
+            <div class="picker-label">Слот Live</div>
             <div id="liveButtons" class="btn-grid-8"></div>
           </div>
 
@@ -1205,47 +1273,62 @@
                 <input id="rawPcVal" type="number" min="0" max="127" value="0">
               </div>
             </div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.82rem;color:var(--text-muted);">
-              <span>Нумерация Program Change в интерфейсе:</span>
-              <button id="btnTogglePcNumbering" type="button" class="btn-sm">Переключить 0–127 / 1–128</button>
-            </div>
           </div>
 
           <!-- Live MIDI Preview Badge -->
-          <div id="progMidiPreview" class="midi-preview-pill"></div>
+          <div id="progMidiPreview" class="midi-preview-pill hidden"></div>
 
-          <div class="form-grid">
-            <div class="field col-4 col-sm-6">
-              <label for="editProgChannel">MIDI-канал программы</label>
-              <select id="editProgChannel"></select>
+          <details id="progAdvancedDetails" class="advanced-details">
+            <summary>Дополнительно</summary>
+            <div class="form-grid">
+              <div class="field col-4 col-sm-6">
+                <label for="editProgChannel">MIDI-канал программы</label>
+                <select id="editProgChannel"></select>
+              </div>
+              <div class="field col-4 col-sm-6">
+                <label for="editProgDelay">Пауза после PC (ms)</label>
+                <input id="editProgDelay" type="number" min="0" max="5000" step="10" value="50">
+              </div>
+              <div class="field col-4">
+                <label for="editProgOrder">Порядок относительно CC</label>
+                <select id="editProgOrder">
+                  <option value="before_cc">Сначала Program, затем CC</option>
+                  <option value="after_cc">Сначала CC, затем Program</option>
+                </select>
+              </div>
             </div>
-            <div class="field col-4 col-sm-6">
-              <label for="editProgDelay">Пауза после PC (ms)</label>
-              <input id="editProgDelay" type="number" min="0" max="5000" step="10" value="0">
-            </div>
-            <div class="field col-4">
-              <label for="editProgOrder">Порядок относительно CC</label>
-              <select id="editProgOrder">
-                <option value="before_cc">Сначала Program, затем CC</option>
-                <option value="after_cc">Сначала CC, затем Program</option>
-              </select>
-            </div>
-          </div>
+          </details>
         </div>
       </div>
 
       <!-- CC Commands List -->
       <div class="section-box">
         <div class="section-head">
-          <div class="section-title">MIDI Control Change (CC) команды</div>
-          <button id="btnAddCc" type="button" class="btn-sm btn-primary">+ Добавить CC</button>
+          <div class="section-title">CC-команды</div>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button id="btnToggleCcPresets" type="button" class="btn-sm btn-ghost" aria-expanded="false">Пресеты ▾</button>
+            <button id="btnAddCc" type="button" class="btn-sm btn-primary">+ CC</button>
+          </div>
         </div>
 
-        <div class="quick-helpers">
-          <span class="quick-helpers-label">Быстро добавить:</span>
-          <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="0" data-quick-label="Layer Scene">Layer Scene I (CC 8=0)</button>
-          <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="127" data-quick-label="Layer Scene">Layer Scene II (CC 8=127)</button>
-          <button type="button" class="btn-sm" data-quick-cc="7" data-quick-val="127" data-quick-label="Main Volume">Volume 100% (CC 7=127)</button>
+        <div id="ccPresetsWrap" class="cc-presets-wrap hidden">
+          <div class="quick-helpers">
+            <span class="quick-helpers-label">Быстрые:</span>
+            <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="0" data-quick-label="Layer Scene">Scene I</button>
+            <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="127" data-quick-label="Layer Scene">Scene II</button>
+            <button type="button" class="btn-sm" data-quick-cc="7" data-quick-val="127" data-quick-label="Main Volume">Vol 100%</button>
+          </div>
+
+          <div class="quick-helpers">
+            <span class="quick-helpers-label">Громкость слоёв:</span>
+            <button type="button" class="btn-sm" data-quick-cc="13" data-quick-val="127" data-quick-label="Organ A Level">Organ A</button>
+            <button type="button" class="btn-sm" data-quick-cc="14" data-quick-val="127" data-quick-label="Organ B Level">Organ B</button>
+            <button type="button" class="btn-sm" data-quick-cc="34" data-quick-val="127" data-quick-label="Piano A Level">Piano A</button>
+            <button type="button" class="btn-sm" data-quick-cc="63" data-quick-val="127" data-quick-label="Piano B Level">Piano B</button>
+            <button type="button" class="btn-sm" data-quick-cc="43" data-quick-val="127" data-quick-label="Synth A Level">Synth A</button>
+            <button type="button" class="btn-sm" data-quick-cc="37" data-quick-val="127" data-quick-label="Synth B Level">Synth B</button>
+            <button type="button" class="btn-sm" data-quick-cc="39" data-quick-val="127" data-quick-label="Synth C Level">Synth C</button>
+          </div>
         </div>
 
         <div id="ccListContainer" class="cc-list"></div>
@@ -1275,8 +1358,12 @@
 
     <div class="modal-body">
       <div class="section-box">
-        <div class="section-title">Параметры Nord Stage 4 и сцены</div>
+        <div class="section-title">Параметры</div>
         <div class="form-grid">
+          <div class="field col-6">
+            <label for="globalChannelSelect">Global MIDI Channel</label>
+            <select id="globalChannelSelect" aria-label="Global MIDI Channel"></select>
+          </div>
           <div class="field col-6">
             <label for="settingBankMode">Маппинг банков A–H</label>
             <select id="settingBankMode">
@@ -1299,25 +1386,13 @@
       </div>
 
       <div class="section-box">
-        <div class="section-title">Экспорт и импорт конфигурации (JSON)</div>
+        <div class="section-title">Бэкап (JSON)</div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button id="btnExportJson" type="button" class="btn-primary">Скачать JSON-бэкап</button>
+          <button id="btnExportJson" type="button" class="btn-primary">Скачать JSON</button>
           <button id="btnImportJson" type="button">Загрузить JSON</button>
           <input id="importFileInput" type="file" accept=".json,application/json" class="hidden">
-          <button id="btnResetDemo" type="button" class="btn-danger">Сброс к демо-сет-листу</button>
+          <button id="btnResetDemo" type="button" class="btn-danger">Сброс к демо</button>
         </div>
-        <div style="font-size:0.8rem;color:var(--text-muted);line-height:1.45;">
-          Все изменения автоматически сохраняются локально в памяти браузера (<code>localStorage</code>). Экспорт сохраняет все сет-листы, песни, настройки каналов и CC-команды.
-        </div>
-      </div>
-
-      <div class="section-box">
-        <div class="section-title">Памятка по Nord Stage 4</div>
-        <ul style="margin:0;padding-left:18px;font-size:0.83rem;color:var(--text-muted);line-height:1.5;">
-          <li>Подключите Nord Stage 4 по USB к ПК или к телефону/планшету через OTG/USB-адаптер.</li>
-          <li>В меню синтезатора <strong>MIDI</strong>: задайте <strong>Global Channel</strong> (по умолчанию Ch 1) и включите <strong>Program Change Receive = On</strong> и <strong>Ctrl Change = On</strong>.</li>
-          <li>Для работы Web MIDI API используйте Chrome, Edge или Android Chrome (на iOS Safari Web MIDI не поддерживается без стороннего браузера вроде Web MIDI Browser).</li>
-        </ul>
       </div>
     </div>
 
@@ -1337,6 +1412,7 @@
 
   const STORAGE_KEY = 'nord_stage4_sheets_v1';
   const BANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+  const DEFAULT_PROG_DELAY_MS = 50;
 
   const CC_PRESETS = [
     { cc: 7,   name: 'Main Volume' },
@@ -1347,6 +1423,11 @@
     { cc: 12,  name: 'Octave Shift' },
     { cc: 13,  name: 'Organ A Level' },
     { cc: 14,  name: 'Organ B Level' },
+    { cc: 34,  name: 'Piano A Level' },
+    { cc: 63,  name: 'Piano B Level' },
+    { cc: 43,  name: 'Synth A Level' },
+    { cc: 37,  name: 'Synth B Level' },
+    { cc: 39,  name: 'Synth C Level' },
     { cc: 31,  name: 'Section FX Focus' },
     { cc: 64,  name: 'Sustain Pedal' },
     { cc: 66,  name: 'Sostenuto Pedal' },
@@ -1498,7 +1579,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 20,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 13 }
               },
               ccList: [
@@ -1519,7 +1600,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 20,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 66 }
               },
               ccList: [
@@ -1539,7 +1620,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 0,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 1, pc: 25 }
               },
               ccList: [
@@ -1559,7 +1640,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 30,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 1, pc: 68 }
               },
               ccList: [
@@ -1579,7 +1660,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 0,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 1, sendLsb: true, lsb: 0, pc: 0 }
               },
               ccList: []
@@ -1603,7 +1684,7 @@
                 liveSlot: 1,
                 channel: null,
                 order: 'before_cc',
-                delayAfterMs: 0,
+                delayAfterMs: 50,
                 raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 0 }
               },
               ccList: []
@@ -1631,7 +1712,7 @@
         liveSlot: clampMidi(p.liveSlot ?? 1, 1, 8),
         channel: p.channel ? clampMidi(p.channel, 1, 16) : null,
         order: p.order === 'after_cc' ? 'after_cc' : 'before_cc',
-        delayAfterMs: clampMidi(p.delayAfterMs ?? 0, 0, 5000),
+        delayAfterMs: clampMidi(p.delayAfterMs ?? DEFAULT_PROG_DELAY_MS, 0, 5000),
         raw: {
           sendMsb: p.raw?.sendMsb !== false,
           msb: clampMidi(p.raw?.msb ?? 0),
@@ -1706,7 +1787,6 @@
   const el = {
     midiStatusPill: document.getElementById('midiStatusPill'),
     midiStatusText: document.getElementById('midiStatusText'),
-    btnToggleMidiMenu: document.getElementById('btnToggleMidiMenu'),
     midiDrawer: document.getElementById('midiDrawer'),
     txLed: document.getElementById('txLed'),
     txLedLabel: document.getElementById('txLedLabel'),
@@ -1714,7 +1794,6 @@
     btnRefreshPorts: document.getElementById('btnRefreshPorts'),
     globalChannelSelect: document.getElementById('globalChannelSelect'),
     btnPanic: document.getElementById('btnPanic'),
-    btnQuickTest: document.getElementById('btnQuickTest'),
     btnToggleLog: document.getElementById('btnToggleLog'),
     btnOpenSettings: document.getElementById('btnOpenSettings'),
 
@@ -1748,8 +1827,8 @@
     btnNextSong: document.getElementById('btnNextSong'),
     transportCenter: document.getElementById('transportCenter'),
     transportBadge: document.getElementById('transportBadge'),
+    transportCounter: document.getElementById('transportCounter'),
     transportTitle: document.getElementById('transportTitle'),
-    transportSub: document.getElementById('transportSub'),
 
     songModalBackdrop: document.getElementById('songModalBackdrop'),
     songModalTitle: document.getElementById('songModalTitle'),
@@ -1777,11 +1856,14 @@
     rawLsbVal: document.getElementById('rawLsbVal'),
     rawPcVal: document.getElementById('rawPcVal'),
     rawPcRangeLabel: document.getElementById('rawPcRangeLabel'),
-    btnTogglePcNumbering: document.getElementById('btnTogglePcNumbering'),
+    btnToggleMidiInfo: document.getElementById('btnToggleMidiInfo'),
     progMidiPreview: document.getElementById('progMidiPreview'),
+    progAdvancedDetails: document.getElementById('progAdvancedDetails'),
     editProgChannel: document.getElementById('editProgChannel'),
     editProgOrder: document.getElementById('editProgOrder'),
     editProgDelay: document.getElementById('editProgDelay'),
+    btnToggleCcPresets: document.getElementById('btnToggleCcPresets'),
+    ccPresetsWrap: document.getElementById('ccPresetsWrap'),
     btnAddCc: document.getElementById('btnAddCc'),
     ccListContainer: document.getElementById('ccListContainer'),
     btnDeleteSongInModal: document.getElementById('btnDeleteSongInModal'),
@@ -2225,16 +2307,6 @@
       badge.textContent = patchText;
       right.appendChild(badge);
 
-      if (uiMode === 'stage') {
-        const btnEdit = document.createElement('button');
-        btnEdit.type = 'button';
-        btnEdit.className = 'btn-sm btn-ghost btn-icon song-edit-inline';
-        btnEdit.textContent = '✎';
-        btnEdit.title = 'Редактировать песню';
-        btnEdit.addEventListener('click', e => { e.stopPropagation(); openSongModal(song.id); });
-        right.appendChild(btnEdit);
-      }
-
       top.append(left, right);
       card.appendChild(top);
 
@@ -2303,20 +2375,17 @@
 
     if (idx === -1 || !songs[idx]) {
       el.transportBadge.textContent = '—';
+      el.transportCounter.textContent = songs.length ? `0/${songs.length}` : '';
+      el.transportCounter.classList.toggle('hidden', !songs.length);
       el.transportTitle.textContent = songs.length ? 'Выберите песню' : 'Сет-лист пуст';
-      el.transportSub.textContent = songs.length ? 'Пробел / нажатие — отправить' : 'Добавьте песню';
       return;
     }
 
     const song = songs[idx];
     el.transportBadge.textContent = formatNordPatch(song.program);
-    el.transportTitle.textContent = `${idx + 1}/${songs.length} · ${song.title}`;
-    const infoParts = [];
-    if (song.key) infoParts.push(song.key);
-    if (song.bpm) infoParts.push(`${song.bpm} BPM`);
-    const ccCount = (song.ccList || []).filter(c => c.enabled).length;
-    if (ccCount) infoParts.push(`${ccCount} CC`);
-    el.transportSub.textContent = infoParts.length ? infoParts.join(' · ') : 'Нажмите для повторной отправки';
+    el.transportCounter.textContent = `${idx + 1}/${songs.length}`;
+    el.transportCounter.classList.remove('hidden');
+    el.transportTitle.textContent = song.title;
   }
 
   function renderLog() {
@@ -2449,7 +2518,16 @@
     populateChannelSelect(el.editProgChannel, true);
     el.editProgChannel.value = draftSong.program.channel ? String(draftSong.program.channel) : '';
     el.editProgOrder.value = draftSong.program.order;
-    el.editProgDelay.value = String(draftSong.program.delayAfterMs || 0);
+    el.editProgDelay.value = String(draftSong.program.delayAfterMs ?? DEFAULT_PROG_DELAY_MS);
+    el.progAdvancedDetails.open = false;
+
+    el.progMidiPreview.classList.add('hidden');
+    el.btnToggleMidiInfo.classList.remove('active');
+    el.btnToggleMidiInfo.setAttribute('aria-expanded', 'false');
+
+    el.ccPresetsWrap.classList.add('hidden');
+    el.btnToggleCcPresets.classList.remove('active');
+    el.btnToggleCcPresets.setAttribute('aria-expanded', 'false');
 
     el.rawSendMsb.checked = draftSong.program.raw.sendMsb;
     el.rawMsbVal.value = String(draftSong.program.raw.msb);
@@ -2562,9 +2640,13 @@
     }
 
     // Preview computed MIDI bytes
+    el.btnToggleMidiInfo.classList.toggle('hidden', !p.enabled);
     const info = computeNordMidi(p, state.settings.bankMode);
     if (!info) {
-      el.progMidiPreview.textContent = 'Переключение программы отключено.';
+      el.progMidiPreview.textContent = '';
+      el.progMidiPreview.classList.add('hidden');
+      el.btnToggleMidiInfo.classList.remove('active');
+      el.btnToggleMidiInfo.setAttribute('aria-expanded', 'false');
     } else {
       const ch = p.channel || state.settings.globalChannel;
       const parts = [];
@@ -2582,7 +2664,7 @@
       const empty = document.createElement('div');
       empty.style.fontSize = '0.84rem';
       empty.style.color = 'var(--text-dim)';
-      empty.textContent = 'CC-команды не добавлены (будет отправлено только переключение патча, если оно включено).';
+      empty.textContent = 'Нет команд';
       el.ccListContainer.appendChild(empty);
       return;
     }
@@ -2591,7 +2673,7 @@
       const row = document.createElement('div');
       row.className = 'cc-row' + (item.enabled ? '' : ' disabled');
 
-      // Top row: enable, channel, preset, cc#, reorder, delete
+      // Top row: enable, preset, cc#, advanced toggle, delete
       const top = document.createElement('div');
       top.className = 'cc-row-top';
 
@@ -2604,16 +2686,8 @@
         row.classList.toggle('disabled', !item.enabled);
       });
 
-      const chSel = document.createElement('select');
-      chSel.style.width = '118px';
-      populateChannelSelect(chSel, true);
-      chSel.value = item.channel ? String(item.channel) : '';
-      chSel.addEventListener('change', () => {
-        item.channel = chSel.value ? parseInt(chSel.value, 10) : null;
-      });
-
       const presetSel = document.createElement('select');
-      presetSel.style.flex = '1 1 170px';
+      presetSel.style.flex = '1 1 150px';
       const customOpt = document.createElement('option');
       customOpt.value = '';
       customOpt.textContent = 'Свой CC#';
@@ -2631,7 +2705,7 @@
       ccInput.min = '0';
       ccInput.max = '127';
       ccInput.value = String(item.cc);
-      ccInput.style.width = '78px';
+      ccInput.style.width = '64px';
       ccInput.title = 'Номер CC (0–127)';
 
       presetSel.addEventListener('change', () => {
@@ -2648,27 +2722,13 @@
         presetSel.value = CC_NAME_MAP[item.cc] ? String(item.cc) : '';
       });
 
-      const btnUp = document.createElement('button');
-      btnUp.type = 'button';
-      btnUp.className = 'btn-sm btn-icon';
-      btnUp.textContent = '↑';
-      btnUp.disabled = idx === 0;
-      btnUp.addEventListener('click', () => {
-        const [x] = list.splice(idx, 1);
-        list.splice(idx - 1, 0, x);
-        renderCcEditorList();
-      });
-
-      const btnDown = document.createElement('button');
-      btnDown.type = 'button';
-      btnDown.className = 'btn-sm btn-icon';
-      btnDown.textContent = '↓';
-      btnDown.disabled = idx === list.length - 1;
-      btnDown.addEventListener('click', () => {
-        const [x] = list.splice(idx, 1);
-        list.splice(idx + 1, 0, x);
-        renderCcEditorList();
-      });
+      const hasCustomAdv = Boolean(item.channel) || (item.delayMs || 0) > 0;
+      const btnAdv = document.createElement('button');
+      btnAdv.type = 'button';
+      btnAdv.className = 'btn-sm btn-icon cc-row-adv-btn' + (hasCustomAdv ? ' active' : '');
+      btnAdv.textContent = '⋯';
+      btnAdv.title = 'Канал, задержка и порядок';
+      btnAdv.setAttribute('aria-expanded', 'false');
 
       const btnDel = document.createElement('button');
       btnDel.type = 'button';
@@ -2679,23 +2739,18 @@
         renderCcEditorList();
       });
 
-      top.append(chk, chSel, presetSel, ccInput, btnUp, btnDown, btnDel);
+      top.append(chk, presetSel, ccInput, btnAdv, btnDel);
 
-      // Bottom row: value number, slider, quick values (0, 64, 127), delay ms
+      // Bottom row: value number, slider, quick values (0, 64, 127)
       const bottom = document.createElement('div');
       bottom.className = 'cc-row-bottom';
-
-      const valLabel = document.createElement('span');
-      valLabel.style.fontSize = '0.8rem';
-      valLabel.style.color = 'var(--text-muted)';
-      valLabel.textContent = 'Val:';
 
       const valInput = document.createElement('input');
       valInput.type = 'number';
       valInput.min = '0';
       valInput.max = '127';
       valInput.value = String(item.value);
-      valInput.style.width = '74px';
+      valInput.style.width = '68px';
 
       const slider = document.createElement('input');
       slider.type = 'range';
@@ -2728,6 +2783,21 @@
         return qb;
       });
 
+      bottom.append(valInput, slider, ...quickVals);
+
+      // Hidden advanced row: channel, delay ms, reorder
+      const adv = document.createElement('div');
+      adv.className = 'cc-row-adv hidden';
+
+      const chSel = document.createElement('select');
+      chSel.style.width = '118px';
+      populateChannelSelect(chSel, true);
+      chSel.value = item.channel ? String(item.channel) : '';
+      chSel.addEventListener('change', () => {
+        item.channel = chSel.value ? parseInt(chSel.value, 10) : null;
+        btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
+      });
+
       const delayWrap = document.createElement('div');
       delayWrap.style.display = 'inline-flex';
       delayWrap.style.alignItems = 'center';
@@ -2742,14 +2812,47 @@
       delayInp.max = '10000';
       delayInp.step = '10';
       delayInp.value = String(item.delayMs || 0);
-      delayInp.style.width = '78px';
+      delayInp.style.width = '76px';
       delayInp.addEventListener('input', () => {
         item.delayMs = clampMidi(delayInp.value, 0, 10000);
+        btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
       });
       delayWrap.append(delayLbl, delayInp);
 
-      bottom.append(valLabel, valInput, slider, ...quickVals, delayWrap);
-      row.append(top, bottom);
+      adv.append(chSel, delayWrap);
+
+      if (list.length > 1) {
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.className = 'btn-sm btn-icon';
+        btnUp.textContent = '↑';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', () => {
+          const [x] = list.splice(idx, 1);
+          list.splice(idx - 1, 0, x);
+          renderCcEditorList();
+        });
+
+        const btnDown = document.createElement('button');
+        btnDown.type = 'button';
+        btnDown.className = 'btn-sm btn-icon';
+        btnDown.textContent = '↓';
+        btnDown.disabled = idx === list.length - 1;
+        btnDown.addEventListener('click', () => {
+          const [x] = list.splice(idx, 1);
+          list.splice(idx + 1, 0, x);
+          renderCcEditorList();
+        });
+
+        adv.append(btnUp, btnDown);
+      }
+
+      btnAdv.addEventListener('click', () => {
+        const isHidden = adv.classList.toggle('hidden');
+        btnAdv.setAttribute('aria-expanded', String(!isHidden));
+      });
+
+      row.append(top, bottom, adv);
       el.ccListContainer.appendChild(row);
     });
   }
@@ -2804,8 +2907,7 @@
   function toggleMidiDrawer(force) {
     const open = typeof force === 'boolean' ? force : el.midiDrawer.classList.contains('hidden');
     el.midiDrawer.classList.toggle('hidden', !open);
-    el.btnToggleMidiMenu.classList.toggle('active', open);
-    el.btnToggleMidiMenu.setAttribute('aria-expanded', String(open));
+    el.midiStatusPill.classList.toggle('open', open);
     el.midiStatusPill.setAttribute('aria-expanded', String(open));
   }
 
@@ -2817,7 +2919,6 @@
   }
 
   el.midiStatusPill.addEventListener('click', () => toggleMidiDrawer());
-  el.btnToggleMidiMenu.addEventListener('click', () => toggleMidiDrawer());
   el.btnToggleSetlistMenu.addEventListener('click', () => toggleSetlistMenu());
 
   el.midiPortSelect.addEventListener('change', () => {
@@ -2850,11 +2951,6 @@
   });
 
   el.btnPanic.addEventListener('click', sendPanic);
-
-  el.btnQuickTest.addEventListener('click', () => {
-    sendCC(state.settings.globalChannel, 64, 0, 'Test Sustain Off');
-    showToast('Тестовое сообщение CC 64=0 отправлено');
-  });
 
   el.btnToggleLog.addEventListener('click', () => {
     const willShow = el.logPanel.classList.contains('hidden');
@@ -2999,12 +3095,16 @@
       renderProgramEditor();
     }));
 
-  el.btnTogglePcNumbering.addEventListener('click', () => {
-    syncDraftFromFields();
-    state.settings.pcNumbering = state.settings.pcNumbering === '1-based' ? '0-based' : '1-based';
-    saveState();
-    syncRawPcInputFromWire();
-    renderProgramEditor();
+  el.btnToggleMidiInfo.addEventListener('click', () => {
+    const isHidden = el.progMidiPreview.classList.toggle('hidden');
+    el.btnToggleMidiInfo.classList.toggle('active', !isHidden);
+    el.btnToggleMidiInfo.setAttribute('aria-expanded', String(!isHidden));
+  });
+
+  el.btnToggleCcPresets.addEventListener('click', () => {
+    const isHidden = el.ccPresetsWrap.classList.toggle('hidden');
+    el.btnToggleCcPresets.classList.toggle('active', !isHidden);
+    el.btnToggleCcPresets.setAttribute('aria-expanded', String(!isHidden));
   });
 
   el.btnAddCc.addEventListener('click', () => {
@@ -3056,6 +3156,7 @@
   // Settings Modal
   el.btnOpenSettings.addEventListener('click', () => {
     toggleMidiDrawer(false);
+    el.globalChannelSelect.value = String(state.settings.globalChannel);
     el.settingBankMode.value = state.settings.bankMode;
     el.settingDoubleTap.value = String(state.settings.doubleTapGuardMs);
     el.settingPcNumbering.value = state.settings.pcNumbering;
