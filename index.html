@@ -1,0 +1,3187 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0b0d11">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/svg+xml" href="./icon.svg">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>NORD SHEETS · Stage 4 MIDI</title>
+<style>
+  :root {
+    --bg: #0b0d11;
+    --bg-elev: #12161e;
+    --card: #171c26;
+    --card-hover: #1e2533;
+    --border: #283142;
+    --border-strong: #3a475f;
+    --text: #f3f5f8;
+    --text-muted: #98a3b8;
+    --text-dim: #68748a;
+    --nord-red: #dc2632;
+    --nord-red-bright: #ef3b47;
+    --nord-red-glow: rgba(220, 38, 50, 0.24);
+    --green: #22c55e;
+    --green-bg: rgba(34, 197, 94, 0.14);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --blue: #38bdf8;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 102px; /* space for sticky bottom transport */
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    color: inherit;
+  }
+
+  button {
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    touch-action: manipulation;
+  }
+  button:hover { background: var(--card-hover); border-color: var(--border-strong); }
+  button:active { transform: scale(0.98); }
+  button:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
+
+  .btn-primary {
+    background: var(--nord-red);
+    border-color: var(--nord-red-bright);
+    color: #fff;
+  }
+  .btn-primary:hover { background: var(--nord-red-bright); border-color: #ff626c; }
+
+  .btn-ghost {
+    background: transparent;
+    border-color: var(--border);
+  }
+  .btn-warn {
+    background: rgba(245, 158, 11, 0.14);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fbbf24;
+  }
+  .btn-warn:hover { background: rgba(245, 158, 11, 0.24); }
+  .btn-danger {
+    background: rgba(220, 38, 50, 0.14);
+    border-color: rgba(220, 38, 50, 0.45);
+    color: #fda4af;
+  }
+  .btn-danger:hover { background: rgba(220, 38, 50, 0.26); }
+  .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 0.82rem; }
+  .btn-icon { width: 38px; padding: 0; }
+
+  input[type="text"], input[type="number"], select, textarea {
+    background: #0e1218;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 0.92rem;
+    min-height: 40px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--nord-red-bright);
+  }
+
+  /* Header & MIDI Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 13, 17, 0.96);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 8px 12px;
+  }
+
+  .topbar-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .brand-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-shrink: 0;
+  }
+  .brand-mark {
+    width: 10px;
+    height: 24px;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--nord-red-bright), #8b1119);
+    box-shadow: 0 0 12px var(--nord-red-glow);
+    flex-shrink: 0;
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1rem;
+    letter-spacing: 0.04em;
+    font-weight: 800;
+    white-space: nowrap;
+  }
+  .brand .brand-sub {
+    color: var(--text-muted);
+    font-weight: 500;
+    font-size: 0.84rem;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    min-height: 36px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    min-width: 0;
+    max-width: 100%;
+    transition: box-shadow 0.12s, border-color 0.12s, background 0.12s;
+  }
+  .status-pill.ok { border-color: rgba(34, 197, 94, 0.45); background: var(--green-bg); color: #86efac; }
+  .status-pill.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-bg); color: #fcd34d; }
+  .status-pill.err { border-color: rgba(239, 68, 68, 0.5); background: var(--red-bg); color: #fca5a5; }
+  .status-pill.tx-flash { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55); }
+  .status-pill.sim-flash { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55); }
+
+  #midiStatusText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 220px;
+  }
+  .status-pill .caret {
+    font-size: 0.7rem;
+    opacity: 0.75;
+    flex-shrink: 0;
+  }
+
+  .menu-toggle {
+    min-height: 36px;
+    width: 36px;
+    flex-shrink: 0;
+  }
+  .menu-toggle.active {
+    background: var(--nord-red);
+    border-color: var(--nord-red-bright);
+    color: #fff;
+  }
+
+  .led {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .status-pill.ok .led { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .status-pill.warn .led { background: var(--amber); }
+  .status-pill.err .led { background: var(--nord-red-bright); }
+
+  .tx-led {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    min-height: 34px;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-family: var(--mono);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .tx-led .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #333c4d;
+    transition: background 0.06s, box-shadow 0.06s;
+  }
+  .tx-led.active .dot {
+    background: var(--amber);
+    box-shadow: 0 0 10px var(--amber);
+  }
+  .tx-led.sim .dot {
+    background: var(--blue);
+    box-shadow: 0 0 10px var(--blue);
+  }
+
+  .midi-drawer {
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .midi-controls-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .midi-port-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 240px;
+    min-width: 0;
+  }
+  .midi-port-group select {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .ch-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .ch-group label {
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .midi-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* Diagnostics Banner (inside MIDI drawer) */
+  .banner {
+    width: 100%;
+  }
+  .banner-box {
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    background: rgba(245, 158, 11, 0.09);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 0.88rem;
+    line-height: 1.45;
+  }
+  .banner-box.error {
+    border-color: rgba(239, 68, 68, 0.5);
+    background: rgba(239, 68, 68, 0.1);
+  }
+  .banner-title { font-weight: 700; margin-bottom: 3px; color: #fde68a; }
+  .banner-box.error .banner-title { color: #fecaca; }
+  .banner-tips { margin: 4px 0 0; padding-left: 18px; color: var(--text-muted); }
+
+  /* Main Container */
+  .container {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* Setlist Controls Bar */
+  .setlist-bar {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 10px;
+  }
+
+  .setlist-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .setlist-select-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+  .setlist-select-wrap select {
+    flex: 1;
+    min-width: 0;
+    font-weight: 700;
+  }
+
+  .mode-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .setlist-actions-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+  }
+
+  .seg-switch {
+    display: inline-flex;
+    background: #0c0f15;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    gap: 3px;
+  }
+  .seg-switch button {
+    border: none;
+    background: transparent;
+    min-height: 32px;
+    padding: 4px 12px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+    border-radius: 6px;
+  }
+  .seg-switch button.active {
+    background: var(--nord-red);
+    color: #fff;
+  }
+
+  /* Song Grid */
+  .song-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 9px;
+  }
+
+  .song-card {
+    position: relative;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    padding: 9px 11px;
+    min-height: 54px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+    transition: border-color 0.12s, background 0.12s, box-shadow 0.15s, transform 0.08s;
+  }
+  .song-card:hover {
+    background: var(--card-hover);
+    border-color: var(--border-strong);
+  }
+  .song-card:active { transform: scale(0.985); }
+
+  .song-card.active {
+    border-color: var(--nord-red-bright);
+    background: linear-gradient(150deg, rgba(220, 38, 50, 0.18), var(--card) 65%);
+    box-shadow: 0 0 0 1px rgba(239, 59, 71, 0.35), 0 8px 26px rgba(220, 38, 50, 0.18);
+  }
+
+  .song-card.fired {
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55), 0 0 26px rgba(220, 38, 50, 0.35);
+  }
+
+  .song-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .song-index-title {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+  }
+  .song-title-line {
+    display: flex;
+    align-items: baseline;
+    gap: 7px;
+    min-width: 0;
+  }
+  .song-num {
+    font-size: 0.76rem;
+    font-family: var(--mono);
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+  .song-card.active .song-num { color: #fda4af; }
+
+  .song-title {
+    font-size: 1.02rem;
+    font-weight: 700;
+    line-height: 1.22;
+    word-break: break-word;
+  }
+
+  .song-card-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .patch-badge {
+    flex-shrink: 0;
+    font-family: var(--mono);
+    font-weight: 800;
+    font-size: 0.98rem;
+    letter-spacing: 0.04em;
+    padding: 5px 9px;
+    border-radius: 8px;
+    background: #0d1017;
+    border: 1px solid var(--border-strong);
+    color: #fff;
+    min-width: 58px;
+    text-align: center;
+  }
+  .song-card.active .patch-badge {
+    background: var(--nord-red);
+    border-color: #ff7780;
+    box-shadow: 0 2px 12px var(--nord-red-glow);
+  }
+  .patch-badge.cc-only {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+  }
+
+  .song-edit-inline {
+    width: 34px;
+    min-height: 34px;
+    opacity: 0.72;
+  }
+
+  .song-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 4px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    align-items: center;
+  }
+  .chip {
+    font-size: 0.75rem;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-muted);
+    font-family: var(--mono);
+  }
+  .chip.note {
+    font-family: var(--sans);
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .card-edit-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 36px 20px;
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+  }
+
+  /* MIDI Log Drawer / Section */
+  .log-panel {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .log-panel.hidden { display: none; }
+
+  .log-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    background: #10141c;
+  }
+  .log-header h2 {
+    margin: 0;
+    font-size: 0.94rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .log-table-wrap {
+    max-height: 260px;
+    overflow: auto;
+  }
+  table.log-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 0.79rem;
+  }
+  table.log-table th, table.log-table td {
+    text-align: left;
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    white-space: nowrap;
+  }
+  table.log-table th {
+    position: sticky;
+    top: 0;
+    background: #10141c;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .log-sim { color: #7dd3fc; }
+  .log-tx { color: #86efac; }
+  .log-warn { color: #fcd34d; }
+
+  /* Sticky Bottom Stage Transport */
+  .transport {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    background: rgba(11, 13, 17, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border-strong);
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  }
+  .transport-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: minmax(92px, 150px) 1fr minmax(92px, 150px);
+    align-items: center;
+    gap: 10px;
+  }
+  .transport-btn {
+    min-height: 68px;
+    font-size: 1.04rem;
+    font-weight: 700;
+    border-radius: 10px;
+  }
+  .transport-center {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 6px 12px;
+    min-height: 68px;
+    cursor: pointer;
+  }
+  .transport-center:hover { border-color: var(--nord-red); }
+  .transport-song {
+    min-width: 0;
+    text-align: center;
+  }
+  .transport-song-title {
+    font-weight: 700;
+    font-size: 0.96rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .transport-song-sub {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(5, 7, 10, 0.78);
+    backdrop-filter: blur(4px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+  }
+  .modal-backdrop.hidden { display: none; }
+
+  .modal {
+    width: 100%;
+    max-width: 760px;
+    max-height: 92vh;
+    min-width: 0;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .modal-header {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: #10141c;
+  }
+  .modal-header h2 { margin: 0; font-size: 1.05rem; }
+
+  .modal-body {
+    padding: 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .modal-footer {
+    padding: 12px 16px;
+    border-top: 1px solid var(--border);
+    background: #10141c;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .modal-footer-util,
+  .modal-footer-main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+  }
+  .field label {
+    font-size: 0.79rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .col-12 { grid-column: span 12; }
+  .col-6 { grid-column: span 6; }
+  .col-4 { grid-column: span 4; }
+  .col-3 { grid-column: span 3; }
+
+  .section-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: #11151d;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .section-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Nord Patch Picker */
+  .picker-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .picker-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+  .btn-grid-8 {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 5px;
+  }
+  .pick-btn {
+    min-height: 40px;
+    padding: 4px;
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    font-weight: 700;
+    background: #0d1017;
+    border-color: var(--border);
+  }
+  .pick-btn.selected {
+    background: var(--nord-red);
+    border-color: #ff7780;
+    color: #fff;
+  }
+
+  .quick-patch-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .quick-patch-row input {
+    width: 140px;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 1rem;
+    text-transform: uppercase;
+  }
+
+  .midi-preview-pill {
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    padding: 8px 11px;
+    border-radius: 8px;
+    background: #0a0d13;
+    border: 1px solid var(--border-strong);
+    color: #cbd5e1;
+    line-height: 1.45;
+  }
+  .midi-preview-pill strong { color: #fff; }
+
+  /* CC Rows */
+  .cc-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .cc-row {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--card);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .cc-row.disabled { opacity: 0.55; }
+  .cc-row-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .cc-row-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .cc-slider {
+    flex: 1 1 140px;
+    accent-color: var(--nord-red-bright);
+  }
+
+  .quick-helpers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .quick-helpers-label {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    flex: 0 0 100%;
+  }
+
+  .toast {
+    position: fixed;
+    right: 14px;
+    bottom: 96px;
+    z-index: 60;
+    background: #1b2230;
+    border: 1px solid var(--border-strong);
+    color: #fff;
+    padding: 10px 14px;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    font-size: 0.86rem;
+    opacity: 0;
+    transform: translateY(10px);
+    pointer-events: none;
+    transition: opacity 0.18s, transform 0.18s;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .hidden { display: none !important; }
+
+  @media (max-width: 640px) {
+    body { padding-bottom: 94px; }
+    .container { padding: 10px; gap: 10px; }
+    #midiStatusText { max-width: 145px; }
+    .midi-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      width: 100%;
+    }
+    .setlist-main { flex-direction: column; align-items: stretch; }
+    .setlist-select-wrap { flex: none; width: 100%; }
+    .mode-actions { justify-content: space-between; }
+    .mode-actions #btnAddSong { flex: 1; }
+    .setlist-actions-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+    }
+
+    .col-6, .col-4, .col-3 { grid-column: span 12; }
+    .col-sm-6 { grid-column: span 6; }
+    .btn-grid-8 { grid-template-columns: repeat(4, 1fr); }
+    .song-grid { grid-template-columns: 1fr; gap: 7px; }
+
+    .transport { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
+    .transport-inner { grid-template-columns: 84px minmax(0, 1fr) 84px; gap: 6px; }
+    .transport-btn { min-height: 66px; font-size: 0.94rem; padding: 6px 8px; white-space: nowrap; }
+    .transport-center { min-height: 66px; padding: 6px 8px; gap: 7px; overflow: hidden; }
+
+    .modal-backdrop { padding: 6px; }
+    .modal { max-height: 95dvh; border-radius: 12px; }
+    .modal-header { padding: 10px 12px; }
+    .modal-body { padding: 12px; gap: 12px; }
+    .section-box { padding: 11px; gap: 10px; }
+    .prog-mode-tabs {
+      display: grid;
+      grid-template-columns: 1.35fr 0.8fr 1fr;
+      width: 100%;
+    }
+    .prog-mode-tabs button {
+      font-size: 0.76rem;
+      padding: 5px 4px;
+      line-height: 1.15;
+    }
+    .modal-footer { padding: 10px 12px; flex-direction: column; align-items: stretch; }
+    .modal-footer-util, .modal-footer-main { width: 100%; }
+    .modal-footer-util button, .modal-footer-main button { flex: 1; }
+  }
+
+  @media (max-width: 520px) {
+    .brand .brand-sub { display: none; }
+    .brand h1 { font-size: 0.94rem; }
+    #midiStatusText { max-width: 120px; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand-row">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <h1>NORD SHEETS <span class="brand-sub">· Stage 4</span></h1>
+      </div>
+      <div class="header-right">
+        <button id="midiStatusPill" type="button" class="status-pill warn" aria-expanded="false" title="Подключение MIDI и инструменты">
+          <span class="led"></span>
+          <span id="midiStatusText">Инициализация...</span>
+          <span class="caret" aria-hidden="true">▾</span>
+        </button>
+        <button id="btnToggleMidiMenu" type="button" class="btn-icon menu-toggle" aria-expanded="false" title="Меню MIDI и инструментов">☰</button>
+      </div>
+    </div>
+
+    <div id="midiDrawer" class="midi-drawer hidden">
+      <div class="midi-controls-row">
+        <div class="midi-port-group">
+          <select id="midiPortSelect" aria-label="MIDI Output порт">
+            <option value="">— Выберите MIDI-выход —</option>
+          </select>
+          <button id="btnRefreshPorts" type="button" title="Обновить список MIDI-портов">Обновить</button>
+        </div>
+
+        <div class="ch-group">
+          <label for="globalChannelSelect">Global Ch:</label>
+          <select id="globalChannelSelect" aria-label="Global MIDI Channel"></select>
+        </div>
+
+        <div id="txLed" class="tx-led" title="Индикатор отправки MIDI">
+          <span class="dot"></span>
+          <span id="txLedLabel">TX</span>
+        </div>
+
+        <div class="midi-actions">
+          <button id="btnPanic" type="button" class="btn-warn" title="All Notes Off (CC123), All Sound Off (CC120), Sustain Off (CC64)">Panic / All Off</button>
+          <button id="btnQuickTest" type="button" title="Отправить тестовый Sustain Off (CC64=0) в выбранный порт">Тест MIDI</button>
+          <button id="btnToggleLog" type="button">MIDI Лог</button>
+          <button id="btnOpenSettings" type="button">Настройки / JSON</button>
+        </div>
+      </div>
+
+      <div id="diagBanner" class="banner hidden">
+        <div id="diagBannerBox" class="banner-box">
+          <div>
+            <div id="diagTitle" class="banner-title"></div>
+            <div id="diagBody"></div>
+            <ul id="diagTips" class="banner-tips"></ul>
+          </div>
+          <button id="btnRetryMidi" type="button" class="btn-sm">Повторить доступ к MIDI</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="setlist-bar" aria-label="Управление сет-листами">
+    <div class="setlist-main">
+      <div class="setlist-select-wrap">
+        <select id="setlistSelect" aria-label="Текущий сет-лист"></select>
+      </div>
+
+      <div class="mode-actions">
+        <div class="seg-switch" role="group" aria-label="Режим интерфейса">
+          <button id="btnModeStage" type="button" class="active">Сцена</button>
+          <button id="btnModeEdit" type="button">Правка</button>
+        </div>
+        <button id="btnAddSong" type="button" class="btn-primary">+ Песня</button>
+        <button id="btnToggleSetlistMenu" type="button" class="btn-icon menu-toggle" aria-expanded="false" title="Управление сет-листами">⋯</button>
+      </div>
+    </div>
+
+    <div id="setlistActionsRow" class="setlist-actions-row hidden">
+      <button id="btnNewSetlist" type="button" class="btn-sm">+ Сет-лист</button>
+      <button id="btnRenameSetlist" type="button" class="btn-sm">Переименовать</button>
+      <button id="btnDupSetlist" type="button" class="btn-sm">Дублировать</button>
+      <button id="btnDelSetlist" type="button" class="btn-sm btn-danger">Удалить</button>
+    </div>
+  </section>
+
+  <section id="songGrid" class="song-grid" aria-label="Список песен"></section>
+
+  <section id="logPanel" class="log-panel hidden" aria-label="MIDI Activity Log">
+    <div class="log-header">
+      <h2>MIDI Activity / Log <span id="logPortNote" style="font-weight:500;font-size:0.8rem;color:var(--text-muted)"></span></h2>
+      <div style="display:flex;gap:6px;">
+        <button id="btnClearLog" type="button" class="btn-sm">Очистить</button>
+        <button id="btnCloseLog" type="button" class="btn-sm">Скрыть</button>
+      </div>
+    </div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>Режим</th>
+            <th>Ch</th>
+            <th>Команда / CC#</th>
+            <th>Val</th>
+            <th>HEX</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer class="transport" aria-label="Навигация по сет-листу">
+  <div class="transport-inner">
+    <button id="btnPrevSong" type="button" class="transport-btn">◀ Пред</button>
+    <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Нажмите для повторной отправки MIDI активной песни (Space)">
+      <div id="transportBadge" class="patch-badge" style="min-width:54px;font-size:0.9rem;padding:4px 8px;">—</div>
+      <div class="transport-song">
+        <div id="transportTitle" class="transport-song-title">Песня не выбрана</div>
+        <div id="transportSub" class="transport-song-sub">Нажмите песню для отправки MIDI</div>
+      </div>
+    </div>
+    <button id="btnNextSong" type="button" class="transport-btn">След ▶</button>
+  </div>
+</footer>
+
+<!-- Song Editor Modal -->
+<div id="songModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="songModalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="songModalTitle">Настройка песни</h2>
+      <button id="btnCloseSongModal" type="button" class="btn-sm btn-ghost">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="field col-6">
+          <label for="editSongTitle">Название песни</label>
+          <input id="editSongTitle" type="text" placeholder="Например: Intro / Rock Anthem">
+        </div>
+        <div class="field col-3 col-sm-6">
+          <label for="editSongKey">Тональность</label>
+          <input id="editSongKey" type="text" placeholder="Am, C#, Eb">
+        </div>
+        <div class="field col-3 col-sm-6">
+          <label for="editSongBpm">BPM</label>
+          <input id="editSongBpm" type="text" placeholder="120">
+        </div>
+        <div class="field col-12">
+          <label for="editSongNote">Заметка для сцены</label>
+          <input id="editSongNote" type="text" placeholder="Напр.: Вступление на пиано, припев Layer Scene II">
+        </div>
+      </div>
+
+      <!-- Nord Stage 4 Program / Bank Select -->
+      <div class="section-box">
+        <div class="section-head">
+          <div class="section-title">
+            <span>Патч Nord Stage 4 (Bank + Program)</span>
+          </div>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
+            <input id="editProgEnabled" type="checkbox">
+            <span>Переключать программу</span>
+          </label>
+        </div>
+
+        <div id="progConfigWrap" style="display:flex;flex-direction:column;gap:12px;">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
+            <div class="seg-switch prog-mode-tabs" role="group" aria-label="Режим выбора программы">
+              <button id="tabProgNord" type="button" class="active">Программа (A 11–H 88)</button>
+              <button id="tabProgLive" type="button">Live (1–8)</button>
+              <button id="tabProgRaw" type="button">Ручной PC/Bank</button>
+            </div>
+          </div>
+
+          <!-- Nord Program A11-H88 -->
+          <div id="paneProgNord" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="quick-patch-row">
+              <label for="quickPatchInput" style="font-size:0.82rem;color:var(--text-muted);font-weight:600;">Быстрый ввод:</label>
+              <input id="quickPatchInput" type="text" placeholder="B 13" maxlength="10">
+              <span style="font-size:0.78rem;color:var(--text-dim);">Введите <code style="color:#fff">B 13</code>, <code style="color:#fff">A 26</code>, <code style="color:#fff">H:88</code> или выберите кнопками ниже</span>
+            </div>
+
+            <div class="picker-group">
+              <div class="picker-label">Bank (A–H)</div>
+              <div id="bankButtons" class="btn-grid-8"></div>
+            </div>
+            <div class="picker-group">
+              <div class="picker-label">Page (1–8)</div>
+              <div id="pageButtons" class="btn-grid-8"></div>
+            </div>
+            <div class="picker-group">
+              <div class="picker-label">Program Slot (1–8)</div>
+              <div id="slotButtons" class="btn-grid-8"></div>
+            </div>
+          </div>
+
+          <!-- Nord Live 1-8 -->
+          <div id="paneProgLive" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="picker-label">Выберите слот Live Mode (MSB=1, LSB=0, PC=0–7)</div>
+            <div id="liveButtons" class="btn-grid-8"></div>
+          </div>
+
+          <!-- Raw Manual PC / Bank -->
+          <div id="paneProgRaw" class="hidden" style="display:flex;flex-direction:column;gap:10px;">
+            <div class="form-grid">
+              <div class="field col-4">
+                <label style="display:flex;align-items:center;gap:6px;">
+                  <input id="rawSendMsb" type="checkbox"> Bank MSB (CC 0)
+                </label>
+                <input id="rawMsbVal" type="number" min="0" max="127" value="0">
+              </div>
+              <div class="field col-4">
+                <label style="display:flex;align-items:center;gap:6px;">
+                  <input id="rawSendLsb" type="checkbox"> Bank LSB (CC 32)
+                </label>
+                <input id="rawLsbVal" type="number" min="0" max="127" value="0">
+              </div>
+              <div class="field col-4">
+                <label for="rawPcVal">Program (<span id="rawPcRangeLabel">0–127</span>)</label>
+                <input id="rawPcVal" type="number" min="0" max="127" value="0">
+              </div>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:0.82rem;color:var(--text-muted);">
+              <span>Нумерация Program Change в интерфейсе:</span>
+              <button id="btnTogglePcNumbering" type="button" class="btn-sm">Переключить 0–127 / 1–128</button>
+            </div>
+          </div>
+
+          <!-- Live MIDI Preview Badge -->
+          <div id="progMidiPreview" class="midi-preview-pill"></div>
+
+          <div class="form-grid">
+            <div class="field col-4 col-sm-6">
+              <label for="editProgChannel">MIDI-канал программы</label>
+              <select id="editProgChannel"></select>
+            </div>
+            <div class="field col-4 col-sm-6">
+              <label for="editProgDelay">Пауза после PC (ms)</label>
+              <input id="editProgDelay" type="number" min="0" max="5000" step="10" value="0">
+            </div>
+            <div class="field col-4">
+              <label for="editProgOrder">Порядок относительно CC</label>
+              <select id="editProgOrder">
+                <option value="before_cc">Сначала Program, затем CC</option>
+                <option value="after_cc">Сначала CC, затем Program</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CC Commands List -->
+      <div class="section-box">
+        <div class="section-head">
+          <div class="section-title">MIDI Control Change (CC) команды</div>
+          <button id="btnAddCc" type="button" class="btn-sm btn-primary">+ Добавить CC</button>
+        </div>
+
+        <div class="quick-helpers">
+          <span class="quick-helpers-label">Быстро добавить:</span>
+          <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="0" data-quick-label="Layer Scene">Layer Scene I (CC 8=0)</button>
+          <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="127" data-quick-label="Layer Scene">Layer Scene II (CC 8=127)</button>
+          <button type="button" class="btn-sm" data-quick-cc="7" data-quick-val="127" data-quick-label="Main Volume">Volume 100% (CC 7=127)</button>
+        </div>
+
+        <div id="ccListContainer" class="cc-list"></div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="modal-footer-util">
+        <button id="btnTestSongMidi" type="button" class="btn-warn">Тест MIDI</button>
+        <button id="btnDeleteSongInModal" type="button" class="btn-danger">Удалить</button>
+      </div>
+      <div class="modal-footer-main">
+        <button id="btnCancelSongModal" type="button" class="btn-ghost">Отмена</button>
+        <button id="btnSaveSongModal" type="button" class="btn-primary">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Settings & Backup Modal -->
+<div id="settingsModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h2 id="settingsModalTitle">Настройки и JSON-бэкап</h2>
+      <button id="btnCloseSettings" type="button" class="btn-sm btn-ghost">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="section-box">
+        <div class="section-title">Параметры Nord Stage 4 и сцены</div>
+        <div class="form-grid">
+          <div class="field col-6">
+            <label for="settingBankMode">Маппинг банков A–H</label>
+            <select id="settingBankMode">
+              <option value="ns4">Стандарт Nord Stage 4 (LSB 0–3, 128 на блок)</option>
+              <option value="lsb_per_bank">Альтернатива (LSB = номер банка 0–7, PC 0–63)</option>
+            </select>
+          </div>
+          <div class="field col-6">
+            <label for="settingDoubleTap">Защита от двойного нажатия (ms)</label>
+            <input id="settingDoubleTap" type="number" min="0" max="2000" step="50" value="350">
+          </div>
+          <div class="field col-6">
+            <label for="settingPcNumbering">Отображение Program Change</label>
+            <select id="settingPcNumbering">
+              <option value="0-based">0–127 (стандарт MIDI)</option>
+              <option value="1-based">1–128 (пользовательский)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title">Экспорт и импорт конфигурации (JSON)</div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+          <button id="btnExportJson" type="button" class="btn-primary">Скачать JSON-бэкап</button>
+          <button id="btnImportJson" type="button">Загрузить JSON</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" class="hidden">
+          <button id="btnResetDemo" type="button" class="btn-danger">Сброс к демо-сет-листу</button>
+        </div>
+        <div style="font-size:0.8rem;color:var(--text-muted);line-height:1.45;">
+          Все изменения автоматически сохраняются локально в памяти браузера (<code>localStorage</code>). Экспорт сохраняет все сет-листы, песни, настройки каналов и CC-команды.
+        </div>
+      </div>
+
+      <div class="section-box">
+        <div class="section-title">Памятка по Nord Stage 4</div>
+        <ul style="margin:0;padding-left:18px;font-size:0.83rem;color:var(--text-muted);line-height:1.5;">
+          <li>Подключите Nord Stage 4 по USB к ПК или к телефону/планшету через OTG/USB-адаптер.</li>
+          <li>В меню синтезатора <strong>MIDI</strong>: задайте <strong>Global Channel</strong> (по умолчанию Ch 1) и включите <strong>Program Change Receive = On</strong> и <strong>Ctrl Change = On</strong>.</li>
+          <li>Для работы Web MIDI API используйте Chrome, Edge или Android Chrome (на iOS Safari Web MIDI не поддерживается без стороннего браузера вроде Web MIDI Browser).</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <div class="modal-footer-right">
+        <button id="btnSaveSettings" type="button" class="btn-primary">Готово</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'nord_stage4_sheets_v1';
+  const BANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+
+  const CC_PRESETS = [
+    { cc: 7,   name: 'Main Volume' },
+    { cc: 8,   name: 'Layer Scene' },
+    { cc: 11,  name: 'Control Pedal' },
+    { cc: 1,   name: 'Mod Wheel' },
+    { cc: 10,  name: 'Pan' },
+    { cc: 12,  name: 'Octave Shift' },
+    { cc: 13,  name: 'Organ A Level' },
+    { cc: 14,  name: 'Organ B Level' },
+    { cc: 31,  name: 'Section FX Focus' },
+    { cc: 64,  name: 'Sustain Pedal' },
+    { cc: 66,  name: 'Sostenuto Pedal' },
+    { cc: 67,  name: 'Soft Pedal' },
+    { cc: 118, name: 'Section Edit' }
+  ];
+
+  const CC_NAME_MAP = Object.fromEntries(CC_PRESETS.map(p => [p.cc, p.name]));
+
+  // ---------------- Pure Mapping & Parsing Helpers ----------------
+
+  function uid(prefix = 'id') {
+    return prefix + '_' + Math.random().toString(36).slice(2, 8) + Date.now().toString(36).slice(-4);
+  }
+
+  function clampMidi(val, min = 0, max = 127) {
+    const n = parseInt(val, 10);
+    if (Number.isNaN(n)) return min;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function parseNordPatch(input) {
+    if (typeof input !== 'string') return null;
+    const clean = input.trim().toUpperCase();
+    if (!clean) return null;
+
+    const liveMatch = clean.match(/^LIVE\s*[:\-]?\s*([1-8])$/);
+    if (liveMatch) {
+      return {
+        mode: 'nord_live',
+        liveSlot: parseInt(liveMatch[1], 10)
+      };
+    }
+
+    const progMatch = clean.match(/^([A-H])\s*[:\-\s]?\s*([1-8])\s*[:\-\s]?\s*([1-8])$/);
+    if (progMatch) {
+      return {
+        mode: 'nord_program',
+        bank: progMatch[1],
+        page: parseInt(progMatch[2], 10),
+        slot: parseInt(progMatch[3], 10)
+      };
+    }
+    return null;
+  }
+
+  function formatNordPatch(program) {
+    if (!program || !program.enabled) return 'CC';
+    if (program.mode === 'nord_live') return `LIVE ${program.liveSlot}`;
+    if (program.mode === 'raw') {
+      const pc = clampMidi(program.raw?.pc ?? 0, 0, 127);
+      return `PC ${pc}`;
+    }
+    const bank = BANKS.includes(program.bank) ? program.bank : 'A';
+    const page = clampMidi(program.page ?? 1, 1, 8);
+    const slot = clampMidi(program.slot ?? 1, 1, 8);
+    return `${bank} ${page}${slot}`;
+  }
+
+  function computeNordMidi(program, bankMode = 'ns4') {
+    if (!program || !program.enabled) return null;
+    if (program.mode === 'nord_live') {
+      const liveSlot = clampMidi(program.liveSlot ?? 1, 1, 8);
+      return {
+        sendMsb: true,
+        msb: 1,
+        sendLsb: true,
+        lsb: 0,
+        pc: liveSlot - 1,
+        label: `Live ${liveSlot}`
+      };
+    }
+    if (program.mode === 'raw') {
+      const r = program.raw || {};
+      return {
+        sendMsb: r.sendMsb !== false,
+        msb: clampMidi(r.msb ?? 0),
+        sendLsb: r.sendLsb !== false,
+        lsb: clampMidi(r.lsb ?? 0),
+        pc: clampMidi(r.pc ?? 0),
+        label: `Manual`
+      };
+    }
+
+    const bank = BANKS.includes(program.bank) ? program.bank : 'A';
+    const page = clampMidi(program.page ?? 1, 1, 8);
+    const slot = clampMidi(program.slot ?? 1, 1, 8);
+    const bankIdx = BANKS.indexOf(bank);
+    const offsetInBank = (page - 1) * 8 + (slot - 1);
+
+    if (bankMode === 'lsb_per_bank') {
+      return {
+        sendMsb: true,
+        msb: 0,
+        sendLsb: true,
+        lsb: bankIdx,
+        pc: offsetInBank,
+        label: `${bank} ${page}${slot}`
+      };
+    }
+
+    const absIdx = bankIdx * 64 + offsetInBank;
+    return {
+      sendMsb: true,
+      msb: 0,
+      sendLsb: true,
+      lsb: Math.floor(absIdx / 128),
+      pc: absIdx % 128,
+      label: `${bank} ${page}${slot}`
+    };
+  }
+
+  function toHexBytes(bytes) {
+    return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
+  }
+
+  // ---------------- Default Demo Data ----------------
+
+  function createDemoState() {
+    const sl1Id = uid('sl');
+    const sl2Id = uid('sl');
+    const s1 = uid('song');
+    return {
+      schemaVersion: 1,
+      settings: {
+        globalChannel: 1,
+        bankMode: 'ns4',
+        doubleTapGuardMs: 350,
+        selectedPortId: '',
+        selectedPortName: '',
+        pcNumbering: '0-based'
+      },
+      activeSetlistId: sl1Id,
+      setlists: [
+        {
+          id: sl1Id,
+          name: 'Сетлист — Демо Nord Stage 4',
+          songs: [
+            {
+              id: s1,
+              title: 'Intro / Piano Ballad',
+              key: 'Cmaj',
+              bpm: '74',
+              note: 'Мягкий рояль, Layer Scene I',
+              program: {
+                enabled: true,
+                mode: 'nord_program',
+                bank: 'A', page: 2, slot: 6,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 20,
+                raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 13 }
+              },
+              ccList: [
+                { id: uid('cc'), enabled: true, channel: null, cc: 8, value: 0, delayMs: 0, label: 'Layer Scene' },
+                { id: uid('cc'), enabled: true, channel: null, cc: 7, value: 118, delayMs: 0, label: 'Main Volume' }
+              ]
+            },
+            {
+              id: uid('song'),
+              title: 'Neon Drive',
+              key: 'Am',
+              bpm: '122',
+              note: 'Синт-лид + Layer Scene II в припеве',
+              program: {
+                enabled: true,
+                mode: 'nord_program',
+                bank: 'B', page: 1, slot: 3,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 20,
+                raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 66 }
+              },
+              ccList: [
+                { id: uid('cc'), enabled: true, channel: null, cc: 8, value: 127, delayMs: 0, label: 'Layer Scene' }
+              ]
+            },
+            {
+              id: uid('song'),
+              title: 'Funky Organ Groove',
+              key: 'Em',
+              bpm: '108',
+              note: 'B3 + Control Pedal на 100',
+              program: {
+                enabled: true,
+                mode: 'nord_program',
+                bank: 'C', page: 4, slot: 2,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 0,
+                raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 1, pc: 25 }
+              },
+              ccList: [
+                { id: uid('cc'), enabled: true, channel: null, cc: 11, value: 100, delayMs: 0, label: 'Control Pedal' }
+              ]
+            },
+            {
+              id: uid('song'),
+              title: 'Atmosphere Pad',
+              key: 'D',
+              bpm: '90',
+              note: 'Задержка CC после смены банка',
+              program: {
+                enabled: true,
+                mode: 'nord_program',
+                bank: 'D', page: 1, slot: 5,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 30,
+                raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 1, pc: 68 }
+              },
+              ccList: [
+                { id: uid('cc'), enabled: true, channel: null, cc: 7, value: 110, delayMs: 0, label: 'Main Volume' }
+              ]
+            },
+            {
+              id: uid('song'),
+              title: 'Live Jam Patch',
+              key: 'G',
+              bpm: '116',
+              note: 'Быстрый слот Live 1',
+              program: {
+                enabled: true,
+                mode: 'nord_live',
+                bank: 'A', page: 1, slot: 1,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 0,
+                raw: { sendMsb: true, msb: 1, sendLsb: true, lsb: 0, pc: 0 }
+              },
+              ccList: []
+            }
+          ]
+        },
+        {
+          id: sl2Id,
+          name: 'Акустика / Запасной',
+          songs: [
+            {
+              id: uid('song'),
+              title: 'Grand Piano Pure',
+              key: 'F',
+              bpm: '80',
+              note: 'Чистый рояль A 11',
+              program: {
+                enabled: true,
+                mode: 'nord_program',
+                bank: 'A', page: 1, slot: 1,
+                liveSlot: 1,
+                channel: null,
+                order: 'before_cc',
+                delayAfterMs: 0,
+                raw: { sendMsb: true, msb: 0, sendLsb: true, lsb: 0, pc: 0 }
+              },
+              ccList: []
+            }
+          ]
+        }
+      ]
+    };
+  }
+
+  function normalizeSong(rawSong) {
+    const p = rawSong.program || {};
+    return {
+      id: rawSong.id || uid('song'),
+      title: String(rawSong.title || 'Без названия'),
+      key: String(rawSong.key || ''),
+      bpm: String(rawSong.bpm || ''),
+      note: String(rawSong.note || ''),
+      program: {
+        enabled: p.enabled !== false,
+        mode: ['nord_program', 'nord_live', 'raw'].includes(p.mode) ? p.mode : 'nord_program',
+        bank: BANKS.includes(p.bank) ? p.bank : 'A',
+        page: clampMidi(p.page ?? 1, 1, 8),
+        slot: clampMidi(p.slot ?? 1, 1, 8),
+        liveSlot: clampMidi(p.liveSlot ?? 1, 1, 8),
+        channel: p.channel ? clampMidi(p.channel, 1, 16) : null,
+        order: p.order === 'after_cc' ? 'after_cc' : 'before_cc',
+        delayAfterMs: clampMidi(p.delayAfterMs ?? 0, 0, 5000),
+        raw: {
+          sendMsb: p.raw?.sendMsb !== false,
+          msb: clampMidi(p.raw?.msb ?? 0),
+          sendLsb: p.raw?.sendLsb !== false,
+          lsb: clampMidi(p.raw?.lsb ?? 0),
+          pc: clampMidi(p.raw?.pc ?? 0)
+        }
+      },
+      ccList: Array.isArray(rawSong.ccList) ? rawSong.ccList.map(c => ({
+        id: c.id || uid('cc'),
+        enabled: c.enabled !== false,
+        channel: c.channel ? clampMidi(c.channel, 1, 16) : null,
+        cc: clampMidi(c.cc ?? 7),
+        value: clampMidi(c.value ?? 127),
+        delayMs: clampMidi(c.delayMs ?? 0, 0, 10000),
+        label: String(c.label || '')
+      })) : []
+    };
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return createDemoState();
+      const parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.setlists) || parsed.setlists.length === 0) {
+        return createDemoState();
+      }
+      const s = parsed.settings || {};
+      const setlists = parsed.setlists.map(sl => ({
+        id: sl.id || uid('sl'),
+        name: String(sl.name || 'Сет-лист'),
+        songs: Array.isArray(sl.songs) ? sl.songs.map(normalizeSong) : []
+      }));
+      const activeId = setlists.some(sl => sl.id === parsed.activeSetlistId)
+        ? parsed.activeSetlistId
+        : setlists[0].id;
+      return {
+        schemaVersion: 1,
+        settings: {
+          globalChannel: clampMidi(s.globalChannel ?? 1, 1, 16),
+          bankMode: s.bankMode === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4',
+          doubleTapGuardMs: clampMidi(s.doubleTapGuardMs ?? 350, 0, 2000),
+          selectedPortId: String(s.selectedPortId || ''),
+          selectedPortName: String(s.selectedPortName || ''),
+          pcNumbering: s.pcNumbering === '1-based' ? '1-based' : '0-based'
+        },
+        activeSetlistId: activeId,
+        setlists
+      };
+    } catch {
+      return createDemoState();
+    }
+  }
+
+  // ---------------- App Runtime State ----------------
+
+  let state = loadState();
+  let uiMode = 'stage'; // 'stage' | 'edit'
+  let activeSongId = null;
+  let lastTriggerAt = 0;
+  let pendingTimers = [];
+  let midiAccess = null;
+  let midiSupported = typeof navigator.requestMIDIAccess === 'function';
+  let midiError = null;
+  let logEntries = [];
+  let editingSongId = null; // null = creating new
+  let draftSong = null;
+
+  // ---------------- DOM References ----------------
+
+  const el = {
+    midiStatusPill: document.getElementById('midiStatusPill'),
+    midiStatusText: document.getElementById('midiStatusText'),
+    btnToggleMidiMenu: document.getElementById('btnToggleMidiMenu'),
+    midiDrawer: document.getElementById('midiDrawer'),
+    txLed: document.getElementById('txLed'),
+    txLedLabel: document.getElementById('txLedLabel'),
+    midiPortSelect: document.getElementById('midiPortSelect'),
+    btnRefreshPorts: document.getElementById('btnRefreshPorts'),
+    globalChannelSelect: document.getElementById('globalChannelSelect'),
+    btnPanic: document.getElementById('btnPanic'),
+    btnQuickTest: document.getElementById('btnQuickTest'),
+    btnToggleLog: document.getElementById('btnToggleLog'),
+    btnOpenSettings: document.getElementById('btnOpenSettings'),
+
+    diagBanner: document.getElementById('diagBanner'),
+    diagBannerBox: document.getElementById('diagBannerBox'),
+    diagTitle: document.getElementById('diagTitle'),
+    diagBody: document.getElementById('diagBody'),
+    diagTips: document.getElementById('diagTips'),
+    btnRetryMidi: document.getElementById('btnRetryMidi'),
+
+    setlistSelect: document.getElementById('setlistSelect'),
+    btnToggleSetlistMenu: document.getElementById('btnToggleSetlistMenu'),
+    setlistActionsRow: document.getElementById('setlistActionsRow'),
+    btnNewSetlist: document.getElementById('btnNewSetlist'),
+    btnRenameSetlist: document.getElementById('btnRenameSetlist'),
+    btnDupSetlist: document.getElementById('btnDupSetlist'),
+    btnDelSetlist: document.getElementById('btnDelSetlist'),
+    btnModeStage: document.getElementById('btnModeStage'),
+    btnModeEdit: document.getElementById('btnModeEdit'),
+    btnAddSong: document.getElementById('btnAddSong'),
+
+    songGrid: document.getElementById('songGrid'),
+
+    logPanel: document.getElementById('logPanel'),
+    logPortNote: document.getElementById('logPortNote'),
+    logTableBody: document.getElementById('logTableBody'),
+    btnClearLog: document.getElementById('btnClearLog'),
+    btnCloseLog: document.getElementById('btnCloseLog'),
+
+    btnPrevSong: document.getElementById('btnPrevSong'),
+    btnNextSong: document.getElementById('btnNextSong'),
+    transportCenter: document.getElementById('transportCenter'),
+    transportBadge: document.getElementById('transportBadge'),
+    transportTitle: document.getElementById('transportTitle'),
+    transportSub: document.getElementById('transportSub'),
+
+    songModalBackdrop: document.getElementById('songModalBackdrop'),
+    songModalTitle: document.getElementById('songModalTitle'),
+    btnCloseSongModal: document.getElementById('btnCloseSongModal'),
+    editSongTitle: document.getElementById('editSongTitle'),
+    editSongKey: document.getElementById('editSongKey'),
+    editSongBpm: document.getElementById('editSongBpm'),
+    editSongNote: document.getElementById('editSongNote'),
+    editProgEnabled: document.getElementById('editProgEnabled'),
+    progConfigWrap: document.getElementById('progConfigWrap'),
+    tabProgNord: document.getElementById('tabProgNord'),
+    tabProgLive: document.getElementById('tabProgLive'),
+    tabProgRaw: document.getElementById('tabProgRaw'),
+    paneProgNord: document.getElementById('paneProgNord'),
+    paneProgLive: document.getElementById('paneProgLive'),
+    paneProgRaw: document.getElementById('paneProgRaw'),
+    quickPatchInput: document.getElementById('quickPatchInput'),
+    bankButtons: document.getElementById('bankButtons'),
+    pageButtons: document.getElementById('pageButtons'),
+    slotButtons: document.getElementById('slotButtons'),
+    liveButtons: document.getElementById('liveButtons'),
+    rawSendMsb: document.getElementById('rawSendMsb'),
+    rawMsbVal: document.getElementById('rawMsbVal'),
+    rawSendLsb: document.getElementById('rawSendLsb'),
+    rawLsbVal: document.getElementById('rawLsbVal'),
+    rawPcVal: document.getElementById('rawPcVal'),
+    rawPcRangeLabel: document.getElementById('rawPcRangeLabel'),
+    btnTogglePcNumbering: document.getElementById('btnTogglePcNumbering'),
+    progMidiPreview: document.getElementById('progMidiPreview'),
+    editProgChannel: document.getElementById('editProgChannel'),
+    editProgOrder: document.getElementById('editProgOrder'),
+    editProgDelay: document.getElementById('editProgDelay'),
+    btnAddCc: document.getElementById('btnAddCc'),
+    ccListContainer: document.getElementById('ccListContainer'),
+    btnDeleteSongInModal: document.getElementById('btnDeleteSongInModal'),
+    btnTestSongMidi: document.getElementById('btnTestSongMidi'),
+    btnCancelSongModal: document.getElementById('btnCancelSongModal'),
+    btnSaveSongModal: document.getElementById('btnSaveSongModal'),
+
+    settingsModalBackdrop: document.getElementById('settingsModalBackdrop'),
+    btnCloseSettings: document.getElementById('btnCloseSettings'),
+    settingBankMode: document.getElementById('settingBankMode'),
+    settingDoubleTap: document.getElementById('settingDoubleTap'),
+    settingPcNumbering: document.getElementById('settingPcNumbering'),
+    btnExportJson: document.getElementById('btnExportJson'),
+    btnImportJson: document.getElementById('btnImportJson'),
+    importFileInput: document.getElementById('importFileInput'),
+    btnResetDemo: document.getElementById('btnResetDemo'),
+    btnSaveSettings: document.getElementById('btnSaveSettings'),
+
+    toast: document.getElementById('toast')
+  };
+
+  // ---------------- Persistence & Notifications ----------------
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (err) {
+      showToast('Ошибка сохранения в localStorage: ' + err.message);
+    }
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+  }
+
+  function getActiveSetlist() {
+    return state.setlists.find(s => s.id === state.activeSetlistId) || state.setlists[0];
+  }
+
+  // ---------------- Web MIDI Engine ----------------
+
+  function getSelectedOutputPort() {
+    if (!midiAccess) return null;
+    const id = state.settings.selectedPortId;
+    if (id && midiAccess.outputs.has(id)) {
+      const port = midiAccess.outputs.get(id);
+      if (port.state === 'connected') return port;
+    }
+    return null;
+  }
+
+  function flashTxLed(isSimulation) {
+    el.txLed.classList.remove('active', 'sim');
+    el.txLed.classList.add(isSimulation ? 'sim' : 'active');
+    el.txLedLabel.textContent = isSimulation ? 'SIM' : 'TX';
+    el.midiStatusPill.classList.remove('tx-flash', 'sim-flash');
+    el.midiStatusPill.classList.add(isSimulation ? 'sim-flash' : 'tx-flash');
+    clearTimeout(flashTxLed._t);
+    flashTxLed._t = setTimeout(() => {
+      el.txLed.classList.remove('active', 'sim');
+      el.txLedLabel.textContent = 'TX';
+      el.midiStatusPill.classList.remove('tx-flash', 'sim-flash');
+    }, 240);
+  }
+
+  function appendLog(entry) {
+    logEntries.unshift(entry);
+    if (logEntries.length > 150) logEntries.length = 150;
+    renderLog();
+  }
+
+  function sendMidiBytes(bytes, meta) {
+    const now = new Date();
+    const timeStr = now.toTimeString().slice(0, 8) + '.' + String(now.getMilliseconds()).padStart(3, '0');
+    const port = getSelectedOutputPort();
+    let modeText = 'TX';
+    let modeClass = 'log-tx';
+
+    if (port) {
+      try {
+        port.send(bytes);
+        flashTxLed(false);
+      } catch (err) {
+        modeText = 'ERR';
+        modeClass = 'log-warn';
+        showToast('Ошибка отправки MIDI: ' + err.message);
+      }
+    } else {
+      modeText = 'НЕТ ПОРТА (SIM)';
+      modeClass = 'log-sim';
+      flashTxLed(true);
+    }
+
+    appendLog({
+      time: timeStr,
+      modeText,
+      modeClass,
+      ch: meta.ch,
+      cmd: meta.cmd,
+      val: meta.val,
+      hex: toHexBytes(bytes)
+    });
+  }
+
+  function sendCC(channel, cc, value, label) {
+    const ch = clampMidi(channel || state.settings.globalChannel, 1, 16);
+    const ccNum = clampMidi(cc, 0, 127);
+    const val = clampMidi(value, 0, 127);
+    const bytes = [0xB0 | (ch - 1), ccNum, val];
+    const presetName = label || CC_NAME_MAP[ccNum] || '';
+    const cmdText = presetName ? `CC ${ccNum} (${presetName})` : `CC ${ccNum}`;
+    sendMidiBytes(bytes, { ch, cmd: cmdText, val: String(val) });
+  }
+
+  function sendProgramChange(channel, pc) {
+    const ch = clampMidi(channel || state.settings.globalChannel, 1, 16);
+    const pcNum = clampMidi(pc, 0, 127);
+    const bytes = [0xC0 | (ch - 1), pcNum];
+    sendMidiBytes(bytes, { ch, cmd: 'Program Change', val: `${pcNum} (#${pcNum + 1})` });
+  }
+
+  function clearPendingTimers() {
+    for (const t of pendingTimers) clearTimeout(t);
+    pendingTimers = [];
+  }
+
+  function scheduleAction(delayMs, fn) {
+    if (delayMs <= 0) {
+      fn();
+    } else {
+      const id = setTimeout(fn, delayMs);
+      pendingTimers.push(id);
+    }
+  }
+
+  function triggerSongMidi(song, { isTest = false } = {}) {
+    clearPendingTimers();
+    const port = getSelectedOutputPort();
+    if (!port && !isTest) {
+      showToast('Порт MIDI не выбран — команды записаны в MIDI Лог (SIM)');
+    }
+
+    const globalCh = state.settings.globalChannel;
+    const progInfo = computeNordMidi(song.program, state.settings.bankMode);
+    const progCh = song.program.channel || globalCh;
+    const enabledCCs = (song.ccList || []).filter(c => c.enabled);
+
+    const dispatchProgram = (baseDelay) => {
+      if (!progInfo) return 0;
+      scheduleAction(baseDelay, () => {
+        if (progInfo.sendMsb) sendCC(progCh, 0, progInfo.msb, 'Bank MSB');
+        if (progInfo.sendLsb) sendCC(progCh, 32, progInfo.lsb, 'Bank LSB');
+        sendProgramChange(progCh, progInfo.pc);
+      });
+      return song.program.delayAfterMs || 0;
+    };
+
+    const dispatchCCs = (baseDelay) => {
+      let maxOffset = 0;
+      enabledCCs.forEach(item => {
+        const d = clampMidi(item.delayMs ?? 0, 0, 10000);
+        if (d > maxOffset) maxOffset = d;
+        scheduleAction(baseDelay + d, () => {
+          sendCC(item.channel || globalCh, item.cc, item.value, item.label);
+        });
+      });
+      return maxOffset;
+    };
+
+    if (song.program.order === 'after_cc') {
+      const ccSpan = dispatchCCs(0);
+      dispatchProgram(ccSpan);
+    } else {
+      const progPause = dispatchProgram(0);
+      dispatchCCs(progPause);
+    }
+  }
+
+  function sendPanic() {
+    clearPendingTimers();
+    const ch = state.settings.globalChannel;
+    sendCC(ch, 123, 0, 'All Notes Off');
+    sendCC(ch, 120, 0, 'All Sound Off');
+    sendCC(ch, 64, 0, 'Sustain Off');
+    showToast(`Panic отправлен на канал ${ch}`);
+  }
+
+  // ---------------- Web MIDI Access & Diagnostics ----------------
+
+  function refreshMidiPorts() {
+    const select = el.midiPortSelect;
+    const prevValue = state.settings.selectedPortId;
+    select.innerHTML = '<option value="">— Выберите MIDI-выход —</option>';
+
+    if (!midiAccess) {
+      updateMidiDiagnosticsUI();
+      return;
+    }
+
+    const outputs = Array.from(midiAccess.outputs.values()).filter(o => o.state === 'connected');
+    outputs.forEach(out => {
+      const opt = document.createElement('option');
+      opt.value = out.id;
+      opt.textContent = out.name || `MIDI Output (${out.id.slice(0, 6)})`;
+      select.appendChild(opt);
+    });
+
+    let matched = outputs.find(o => o.id === prevValue);
+    if (!matched && state.settings.selectedPortName) {
+      matched = outputs.find(o => o.name === state.settings.selectedPortName);
+    }
+    if (!matched) {
+      matched = outputs.find(o => /nord/i.test(o.name || ''));
+    }
+
+    if (matched) {
+      select.value = matched.id;
+      state.settings.selectedPortId = matched.id;
+      state.settings.selectedPortName = matched.name || '';
+      saveState();
+    } else if (outputs.length === 1 && !prevValue) {
+      select.value = outputs[0].id;
+      state.settings.selectedPortId = outputs[0].id;
+      state.settings.selectedPortName = outputs[0].name || '';
+      saveState();
+    } else {
+      select.value = '';
+    }
+
+    updateMidiDiagnosticsUI();
+  }
+
+  function updateMidiDiagnosticsUI() {
+    const port = getSelectedOutputPort();
+    const outputsCount = midiAccess
+      ? Array.from(midiAccess.outputs.values()).filter(o => o.state === 'connected').length
+      : 0;
+
+    el.diagTips.innerHTML = '';
+    if (!midiSupported) {
+      el.midiStatusPill.className = 'status-pill err';
+      el.midiStatusText.textContent = 'Нет Web MIDI';
+      el.diagBanner.classList.remove('hidden');
+      el.diagBannerBox.classList.add('error');
+      el.diagTitle.textContent = 'Браузер не поддерживает Web MIDI API';
+      el.diagBody.textContent = 'Передача MIDI по USB невозможна в этом браузере, но вы можете редактировать сет-листы и проверять команды в MIDI Логе.';
+      [
+        'На ПК / Android откройте файл в Chrome, Edge или Opera.',
+        'На iOS Safari не поддерживает Web MIDI API (требуется специальный браузер с поддержкой Web MIDI).'
+      ].forEach(t => { const li = document.createElement('li'); li.textContent = t; el.diagTips.appendChild(li); });
+      el.logPortNote.textContent = '· порт не подключён (режим симуляции)';
+      return;
+    }
+
+    if (midiError) {
+      el.midiStatusPill.className = 'status-pill err';
+      el.midiStatusText.textContent = 'Нет доступа MIDI';
+      el.diagBanner.classList.remove('hidden');
+      el.diagBannerBox.classList.add('error');
+      el.diagTitle.textContent = 'Доступ к Web MIDI отклонён или недоступен';
+      el.diagBody.textContent = midiError;
+      [
+        'Разрешите доступ к MIDI-устройствам в настройках сайта в браузере.',
+        'Если открыто через http:// (не localhost), перейдите на HTTPS или откройте файл локально.'
+      ].forEach(t => { const li = document.createElement('li'); li.textContent = t; el.diagTips.appendChild(li); });
+      el.logPortNote.textContent = '· нет доступа к MIDI';
+      return;
+    }
+
+    if (!midiAccess) {
+      el.midiStatusPill.className = 'status-pill warn';
+      el.midiStatusText.textContent = 'Ожидание MIDI...';
+      el.diagBanner.classList.add('hidden');
+      return;
+    }
+
+    if (outputsCount === 0) {
+      el.midiStatusPill.className = 'status-pill warn';
+      el.midiStatusText.textContent = 'Нет устройств';
+      el.diagBanner.classList.remove('hidden');
+      el.diagBannerBox.classList.remove('error');
+      el.diagTitle.textContent = 'Nord Stage 4 не обнаружен по USB MIDI';
+      el.diagBody.textContent = 'Подключите синтезатор по USB и нажмите «Обновить». Пока порт не выбран, команды записываются в MIDI Лог в режиме симуляции.';
+      [
+        'Проверьте USB-кабель (или OTG-адаптер на телефоне/планшете) и питание Nord Stage 4.',
+        'В меню Nord Stage 4 (MIDI) проверьте Global Channel и Program Change Receive = On.'
+      ].forEach(t => { const li = document.createElement('li'); li.textContent = t; el.diagTips.appendChild(li); });
+      el.logPortNote.textContent = '· порт не выбран (режим симуляции)';
+      return;
+    }
+
+    if (!port) {
+      el.midiStatusPill.className = 'status-pill warn';
+      el.midiStatusText.textContent = 'Порт не выбран';
+      el.diagBanner.classList.remove('hidden');
+      el.diagBannerBox.classList.remove('error');
+      el.diagTitle.textContent = 'Выберите MIDI-выход в списке выше';
+      el.diagBody.textContent = 'Найдено доступных MIDI-портов: ' + outputsCount + '. Выберите Nord Stage 4 для отправки команд.';
+      el.logPortNote.textContent = '· порт не выбран (режим симуляции)';
+      return;
+    }
+
+    el.midiStatusPill.className = 'status-pill ok';
+    el.midiStatusText.textContent = port.name || 'MIDI';
+    el.diagBanner.classList.add('hidden');
+    el.logPortNote.textContent = '→ ' + (port.name || 'MIDI');
+  }
+
+  async function initMidi() {
+    if (!midiSupported) {
+      updateMidiDiagnosticsUI();
+      return;
+    }
+    midiError = null;
+    try {
+      midiAccess = await navigator.requestMIDIAccess({ sysex: false });
+      midiAccess.onstatechange = () => {
+        refreshMidiPorts();
+      };
+      refreshMidiPorts();
+    } catch (err) {
+      midiError = err && err.message ? err.message : String(err);
+      updateMidiDiagnosticsUI();
+    }
+  }
+
+  // ---------------- UI Rendering ----------------
+
+  function populateChannelSelect(selectEl, includeGlobal = false) {
+    selectEl.innerHTML = '';
+    if (includeGlobal) {
+      const opt = document.createElement('option');
+      opt.value = '';
+      opt.textContent = `Global (Ch ${state.settings.globalChannel})`;
+      selectEl.appendChild(opt);
+    }
+    for (let ch = 1; ch <= 16; ch++) {
+      const opt = document.createElement('option');
+      opt.value = String(ch);
+      opt.textContent = `Ch ${ch}`;
+      selectEl.appendChild(opt);
+    }
+  }
+
+  function renderSetlistSelect() {
+    el.setlistSelect.innerHTML = '';
+    state.setlists.forEach(sl => {
+      const opt = document.createElement('option');
+      opt.value = sl.id;
+      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      el.setlistSelect.appendChild(opt);
+    });
+    el.setlistSelect.value = state.activeSetlistId;
+    el.btnDelSetlist.disabled = state.setlists.length <= 1;
+  }
+
+  function renderModeSwitch() {
+    el.btnModeStage.classList.toggle('active', uiMode === 'stage');
+    el.btnModeEdit.classList.toggle('active', uiMode === 'edit');
+  }
+
+  function renderSongs() {
+    const sl = getActiveSetlist();
+    const songs = sl ? sl.songs : [];
+    el.songGrid.innerHTML = '';
+
+    if (songs.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML = 'В этом сет-листе пока нет песен. Нажмите <strong>+ Песня</strong>, чтобы добавить первую кнопку.';
+      el.songGrid.appendChild(empty);
+      renderTransport();
+      return;
+    }
+
+    songs.forEach((song, idx) => {
+      const card = document.createElement('div');
+      card.className = 'song-card' + (song.id === activeSongId ? ' active' : '');
+      card.dataset.songId = song.id;
+      card.setAttribute('role', 'button');
+      card.setAttribute('tabindex', '0');
+
+      const top = document.createElement('div');
+      top.className = 'song-card-top';
+
+      const left = document.createElement('div');
+      left.className = 'song-index-title';
+      const titleLine = document.createElement('div');
+      titleLine.className = 'song-title-line';
+      const num = document.createElement('span');
+      num.className = 'song-num';
+      num.textContent = `#${idx + 1}`;
+      const title = document.createElement('span');
+      title.className = 'song-title';
+      title.textContent = song.title;
+      titleLine.append(num, title);
+      left.appendChild(titleLine);
+
+      const chips = document.createElement('div');
+      chips.className = 'chips';
+      if (song.key) {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = song.key;
+        chips.appendChild(c);
+      }
+      if (song.bpm) {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = `${song.bpm} BPM`;
+        chips.appendChild(c);
+      }
+      const ccCount = (song.ccList || []).filter(c => c.enabled).length;
+      if (ccCount > 0) {
+        const c = document.createElement('span');
+        c.className = 'chip';
+        c.textContent = `${ccCount} CC`;
+        chips.appendChild(c);
+      }
+      if (song.note) {
+        const c = document.createElement('span');
+        c.className = 'chip note';
+        c.title = song.note;
+        c.textContent = song.note;
+        chips.appendChild(c);
+      }
+      if (chips.childElementCount > 0) {
+        left.appendChild(chips);
+      }
+
+      const right = document.createElement('div');
+      right.className = 'song-card-right';
+
+      const badge = document.createElement('div');
+      const patchText = formatNordPatch(song.program);
+      badge.className = 'patch-badge' + (!song.program.enabled ? ' cc-only' : '');
+      badge.textContent = patchText;
+      right.appendChild(badge);
+
+      if (uiMode === 'stage') {
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.className = 'btn-sm btn-ghost btn-icon song-edit-inline';
+        btnEdit.textContent = '✎';
+        btnEdit.title = 'Редактировать песню';
+        btnEdit.addEventListener('click', e => { e.stopPropagation(); openSongModal(song.id); });
+        right.appendChild(btnEdit);
+      }
+
+      top.append(left, right);
+      card.appendChild(top);
+
+      if (uiMode === 'edit') {
+        const metaRow = document.createElement('div');
+        metaRow.className = 'song-meta-row';
+
+        const controls = document.createElement('div');
+        controls.className = 'card-edit-controls';
+
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.className = 'btn-sm btn-icon';
+        btnUp.textContent = '↑';
+        btnUp.title = 'Переместить выше';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', e => { e.stopPropagation(); moveSong(idx, -1); });
+
+        const btnDown = document.createElement('button');
+        btnDown.type = 'button';
+        btnDown.className = 'btn-sm btn-icon';
+        btnDown.textContent = '↓';
+        btnDown.title = 'Переместить ниже';
+        btnDown.disabled = idx === songs.length - 1;
+        btnDown.addEventListener('click', e => { e.stopPropagation(); moveSong(idx, 1); });
+
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.className = 'btn-sm';
+        btnEdit.textContent = 'Изм.';
+        btnEdit.addEventListener('click', e => { e.stopPropagation(); openSongModal(song.id); });
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'btn-sm btn-danger btn-icon';
+        btnDel.textContent = '✕';
+        btnDel.title = 'Удалить песню';
+        btnDel.addEventListener('click', e => { e.stopPropagation(); deleteSong(song.id); });
+
+        controls.append(btnUp, btnDown, btnEdit, btnDel);
+        metaRow.appendChild(controls);
+        card.appendChild(metaRow);
+      }
+
+      card.addEventListener('click', () => handleSongPress(song.id, card));
+      card.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          handleSongPress(song.id, card);
+        }
+      });
+
+      el.songGrid.appendChild(card);
+    });
+
+    renderTransport();
+  }
+
+  function renderTransport() {
+    const sl = getActiveSetlist();
+    const songs = sl ? sl.songs : [];
+    const idx = songs.findIndex(s => s.id === activeSongId);
+
+    el.btnPrevSong.disabled = songs.length === 0 || idx <= 0;
+    el.btnNextSong.disabled = songs.length === 0 || (idx >= songs.length - 1 && idx !== -1);
+
+    if (idx === -1 || !songs[idx]) {
+      el.transportBadge.textContent = '—';
+      el.transportTitle.textContent = songs.length ? 'Выберите песню' : 'Сет-лист пуст';
+      el.transportSub.textContent = songs.length ? 'Пробел / нажатие — отправить' : 'Добавьте песню';
+      return;
+    }
+
+    const song = songs[idx];
+    el.transportBadge.textContent = formatNordPatch(song.program);
+    el.transportTitle.textContent = `${idx + 1}/${songs.length} · ${song.title}`;
+    const infoParts = [];
+    if (song.key) infoParts.push(song.key);
+    if (song.bpm) infoParts.push(`${song.bpm} BPM`);
+    const ccCount = (song.ccList || []).filter(c => c.enabled).length;
+    if (ccCount) infoParts.push(`${ccCount} CC`);
+    el.transportSub.textContent = infoParts.length ? infoParts.join(' · ') : 'Нажмите для повторной отправки';
+  }
+
+  function renderLog() {
+    el.logTableBody.innerHTML = '';
+    if (logEntries.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 6;
+      td.style.color = 'var(--text-dim)';
+      td.textContent = 'Сообщений пока нет. Нажмите любую песню или «Тест MIDI».';
+      tr.appendChild(td);
+      el.logTableBody.appendChild(tr);
+      return;
+    }
+
+    logEntries.forEach(item => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${item.time}</td>
+        <td class="${item.modeClass}">${item.modeText}</td>
+        <td>Ch ${item.ch}</td>
+        <td>${escapeHtml(item.cmd)}</td>
+        <td>${escapeHtml(item.val)}</td>
+        <td>${item.hex}</td>
+      `;
+      el.logTableBody.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // ---------------- Stage Actions ----------------
+
+  function handleSongPress(songId, cardElement) {
+    const now = performance.now();
+    const guard = state.settings.doubleTapGuardMs || 0;
+    if (guard > 0 && now - lastTriggerAt < guard) {
+      return;
+    }
+    lastTriggerAt = now;
+
+    const sl = getActiveSetlist();
+    const song = sl?.songs.find(s => s.id === songId);
+    if (!song) return;
+
+    activeSongId = song.id;
+    renderSongs();
+    triggerSongMidi(song);
+
+    // Visual fire feedback on freshly rendered card
+    const newCard = el.songGrid.querySelector(`[data-song-id="${song.id}"]`);
+    const targetCard = newCard || cardElement;
+    if (targetCard) {
+      targetCard.classList.add('fired');
+      setTimeout(() => targetCard.classList.remove('fired'), 260);
+    }
+  }
+
+  function stepSong(delta) {
+    const sl = getActiveSetlist();
+    const songs = sl ? sl.songs : [];
+    if (songs.length === 0) return;
+
+    const curIdx = songs.findIndex(s => s.id === activeSongId);
+    let nextIdx = curIdx === -1 ? 0 : curIdx + delta;
+    nextIdx = Math.max(0, Math.min(songs.length - 1, nextIdx));
+    if (nextIdx === curIdx && curIdx !== -1) return;
+    handleSongPress(songs[nextIdx].id);
+  }
+
+  function moveSong(idx, delta) {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const target = idx + delta;
+    if (target < 0 || target >= sl.songs.length) return;
+    const [item] = sl.songs.splice(idx, 1);
+    sl.songs.splice(target, 0, item);
+    saveState();
+    renderSongs();
+  }
+
+  function deleteSong(songId) {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const song = sl.songs.find(s => s.id === songId);
+    if (!song) return;
+    if (!confirm(`Удалить песню «${song.title}»?`)) return;
+    sl.songs = sl.songs.filter(s => s.id !== songId);
+    if (activeSongId === songId) activeSongId = null;
+    saveState();
+    renderSetlistSelect();
+    renderSongs();
+  }
+
+  // ---------------- Song Editor Modal ----------------
+
+  function cloneSong(song) {
+    return JSON.parse(JSON.stringify(song));
+  }
+
+  function openSongModal(songId = null) {
+    editingSongId = songId;
+    const sl = getActiveSetlist();
+    if (songId) {
+      const existing = sl.songs.find(s => s.id === songId);
+      if (!existing) return;
+      draftSong = cloneSong(existing);
+      el.songModalTitle.textContent = 'Редактировать песню';
+      el.btnDeleteSongInModal.classList.remove('hidden');
+    } else {
+      draftSong = normalizeSong({
+        title: `Песня ${(sl?.songs.length || 0) + 1}`,
+        program: { enabled: true, mode: 'nord_program', bank: 'A', page: 1, slot: 1 }
+      });
+      el.songModalTitle.textContent = 'Новая песня';
+      el.btnDeleteSongInModal.classList.add('hidden');
+    }
+
+    el.editSongTitle.value = draftSong.title;
+    el.editSongKey.value = draftSong.key;
+    el.editSongBpm.value = draftSong.bpm;
+    el.editSongNote.value = draftSong.note;
+    el.editProgEnabled.checked = draftSong.program.enabled;
+
+    populateChannelSelect(el.editProgChannel, true);
+    el.editProgChannel.value = draftSong.program.channel ? String(draftSong.program.channel) : '';
+    el.editProgOrder.value = draftSong.program.order;
+    el.editProgDelay.value = String(draftSong.program.delayAfterMs || 0);
+
+    el.rawSendMsb.checked = draftSong.program.raw.sendMsb;
+    el.rawMsbVal.value = String(draftSong.program.raw.msb);
+    el.rawSendLsb.checked = draftSong.program.raw.sendLsb;
+    el.rawLsbVal.value = String(draftSong.program.raw.lsb);
+    syncRawPcInputFromWire();
+
+    syncQuickPatchInput();
+    renderProgramEditor();
+    renderCcEditorList();
+
+    el.songModalBackdrop.classList.remove('hidden');
+  }
+
+  function closeSongModal() {
+    el.songModalBackdrop.classList.add('hidden');
+    draftSong = null;
+    editingSongId = null;
+  }
+
+  function syncRawPcInputFromWire() {
+    const wire = clampMidi(draftSong.program.raw.pc ?? 0, 0, 127);
+    const isOneBased = state.settings.pcNumbering === '1-based';
+    el.rawPcRangeLabel.textContent = isOneBased ? '1–128' : '0–127';
+    el.rawPcVal.min = isOneBased ? '1' : '0';
+    el.rawPcVal.max = isOneBased ? '128' : '127';
+    el.rawPcVal.value = String(isOneBased ? wire + 1 : wire);
+  }
+
+  function syncQuickPatchInput() {
+    if (draftSong.program.mode === 'nord_live') {
+      el.quickPatchInput.value = `Live ${draftSong.program.liveSlot}`;
+    } else if (draftSong.program.mode === 'nord_program') {
+      el.quickPatchInput.value = `${draftSong.program.bank} ${draftSong.program.page}${draftSong.program.slot}`;
+    } else {
+      el.quickPatchInput.value = '';
+    }
+  }
+
+  function renderProgramEditor() {
+    const p = draftSong.program;
+    el.progConfigWrap.classList.toggle('hidden', !p.enabled);
+
+    el.tabProgNord.classList.toggle('active', p.mode === 'nord_program');
+    el.tabProgLive.classList.toggle('active', p.mode === 'nord_live');
+    el.tabProgRaw.classList.toggle('active', p.mode === 'raw');
+
+    el.paneProgNord.classList.toggle('hidden', p.mode !== 'nord_program');
+    el.paneProgLive.classList.toggle('hidden', p.mode !== 'nord_live');
+    el.paneProgRaw.classList.toggle('hidden', p.mode !== 'raw');
+
+    // Bank buttons A-H
+    el.bankButtons.innerHTML = '';
+    BANKS.forEach(b => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-btn' + (p.bank === b ? ' selected' : '');
+      btn.textContent = b;
+      btn.addEventListener('click', () => {
+        p.bank = b;
+        syncQuickPatchInput();
+        renderProgramEditor();
+      });
+      el.bankButtons.appendChild(btn);
+    });
+
+    // Page buttons 1-8
+    el.pageButtons.innerHTML = '';
+    for (let pg = 1; pg <= 8; pg++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-btn' + (p.page === pg ? ' selected' : '');
+      btn.textContent = String(pg);
+      btn.addEventListener('click', () => {
+        p.page = pg;
+        syncQuickPatchInput();
+        renderProgramEditor();
+      });
+      el.pageButtons.appendChild(btn);
+    }
+
+    // Slot buttons 1-8
+    el.slotButtons.innerHTML = '';
+    for (let sl = 1; sl <= 8; sl++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-btn' + (p.slot === sl ? ' selected' : '');
+      btn.textContent = String(sl);
+      btn.addEventListener('click', () => {
+        p.slot = sl;
+        syncQuickPatchInput();
+        renderProgramEditor();
+      });
+      el.slotButtons.appendChild(btn);
+    }
+
+    // Live buttons 1-8
+    el.liveButtons.innerHTML = '';
+    for (let lv = 1; lv <= 8; lv++) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pick-btn' + (p.liveSlot === lv ? ' selected' : '');
+      btn.textContent = `L${lv}`;
+      btn.addEventListener('click', () => {
+        p.liveSlot = lv;
+        syncQuickPatchInput();
+        renderProgramEditor();
+      });
+      el.liveButtons.appendChild(btn);
+    }
+
+    // Preview computed MIDI bytes
+    const info = computeNordMidi(p, state.settings.bankMode);
+    if (!info) {
+      el.progMidiPreview.textContent = 'Переключение программы отключено.';
+    } else {
+      const ch = p.channel || state.settings.globalChannel;
+      const parts = [];
+      if (info.sendMsb) parts.push(`CC0=${info.msb}`);
+      if (info.sendLsb) parts.push(`CC32=${info.lsb}`);
+      parts.push(`PC=${info.pc} (1–128: #${info.pc + 1})`);
+      el.progMidiPreview.innerHTML = `<strong>${escapeHtml(formatNordPatch(p))}</strong> → Ch ${ch} · ${parts.join(' · ')}`;
+    }
+  }
+
+  function renderCcEditorList() {
+    const list = draftSong.ccList;
+    el.ccListContainer.innerHTML = '';
+    if (list.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.fontSize = '0.84rem';
+      empty.style.color = 'var(--text-dim)';
+      empty.textContent = 'CC-команды не добавлены (будет отправлено только переключение патча, если оно включено).';
+      el.ccListContainer.appendChild(empty);
+      return;
+    }
+
+    list.forEach((item, idx) => {
+      const row = document.createElement('div');
+      row.className = 'cc-row' + (item.enabled ? '' : ' disabled');
+
+      // Top row: enable, channel, preset, cc#, reorder, delete
+      const top = document.createElement('div');
+      top.className = 'cc-row-top';
+
+      const chk = document.createElement('input');
+      chk.type = 'checkbox';
+      chk.checked = item.enabled;
+      chk.title = 'Включить/выключить команду';
+      chk.addEventListener('change', () => {
+        item.enabled = chk.checked;
+        row.classList.toggle('disabled', !item.enabled);
+      });
+
+      const chSel = document.createElement('select');
+      chSel.style.width = '118px';
+      populateChannelSelect(chSel, true);
+      chSel.value = item.channel ? String(item.channel) : '';
+      chSel.addEventListener('change', () => {
+        item.channel = chSel.value ? parseInt(chSel.value, 10) : null;
+      });
+
+      const presetSel = document.createElement('select');
+      presetSel.style.flex = '1 1 170px';
+      const customOpt = document.createElement('option');
+      customOpt.value = '';
+      customOpt.textContent = 'Свой CC#';
+      presetSel.appendChild(customOpt);
+      CC_PRESETS.forEach(pr => {
+        const opt = document.createElement('option');
+        opt.value = String(pr.cc);
+        opt.textContent = `CC ${pr.cc} · ${pr.name}`;
+        presetSel.appendChild(opt);
+      });
+      presetSel.value = CC_NAME_MAP[item.cc] ? String(item.cc) : '';
+
+      const ccInput = document.createElement('input');
+      ccInput.type = 'number';
+      ccInput.min = '0';
+      ccInput.max = '127';
+      ccInput.value = String(item.cc);
+      ccInput.style.width = '78px';
+      ccInput.title = 'Номер CC (0–127)';
+
+      presetSel.addEventListener('change', () => {
+        if (presetSel.value !== '') {
+          item.cc = clampMidi(presetSel.value);
+          item.label = CC_NAME_MAP[item.cc] || '';
+          ccInput.value = String(item.cc);
+        }
+      });
+
+      ccInput.addEventListener('input', () => {
+        item.cc = clampMidi(ccInput.value);
+        item.label = CC_NAME_MAP[item.cc] || '';
+        presetSel.value = CC_NAME_MAP[item.cc] ? String(item.cc) : '';
+      });
+
+      const btnUp = document.createElement('button');
+      btnUp.type = 'button';
+      btnUp.className = 'btn-sm btn-icon';
+      btnUp.textContent = '↑';
+      btnUp.disabled = idx === 0;
+      btnUp.addEventListener('click', () => {
+        const [x] = list.splice(idx, 1);
+        list.splice(idx - 1, 0, x);
+        renderCcEditorList();
+      });
+
+      const btnDown = document.createElement('button');
+      btnDown.type = 'button';
+      btnDown.className = 'btn-sm btn-icon';
+      btnDown.textContent = '↓';
+      btnDown.disabled = idx === list.length - 1;
+      btnDown.addEventListener('click', () => {
+        const [x] = list.splice(idx, 1);
+        list.splice(idx + 1, 0, x);
+        renderCcEditorList();
+      });
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-sm btn-danger btn-icon';
+      btnDel.textContent = '✕';
+      btnDel.addEventListener('click', () => {
+        list.splice(idx, 1);
+        renderCcEditorList();
+      });
+
+      top.append(chk, chSel, presetSel, ccInput, btnUp, btnDown, btnDel);
+
+      // Bottom row: value number, slider, quick values (0, 64, 127), delay ms
+      const bottom = document.createElement('div');
+      bottom.className = 'cc-row-bottom';
+
+      const valLabel = document.createElement('span');
+      valLabel.style.fontSize = '0.8rem';
+      valLabel.style.color = 'var(--text-muted)';
+      valLabel.textContent = 'Val:';
+
+      const valInput = document.createElement('input');
+      valInput.type = 'number';
+      valInput.min = '0';
+      valInput.max = '127';
+      valInput.value = String(item.value);
+      valInput.style.width = '74px';
+
+      const slider = document.createElement('input');
+      slider.type = 'range';
+      slider.min = '0';
+      slider.max = '127';
+      slider.value = String(item.value);
+      slider.className = 'cc-slider';
+
+      valInput.addEventListener('input', () => {
+        const v = clampMidi(valInput.value);
+        item.value = v;
+        slider.value = String(v);
+      });
+      slider.addEventListener('input', () => {
+        const v = clampMidi(slider.value);
+        item.value = v;
+        valInput.value = String(v);
+      });
+
+      const quickVals = [0, 64, 127].map(qv => {
+        const qb = document.createElement('button');
+        qb.type = 'button';
+        qb.className = 'btn-sm';
+        qb.textContent = String(qv);
+        qb.addEventListener('click', () => {
+          item.value = qv;
+          valInput.value = String(qv);
+          slider.value = String(qv);
+        });
+        return qb;
+      });
+
+      const delayWrap = document.createElement('div');
+      delayWrap.style.display = 'inline-flex';
+      delayWrap.style.alignItems = 'center';
+      delayWrap.style.gap = '4px';
+      const delayLbl = document.createElement('span');
+      delayLbl.style.fontSize = '0.78rem';
+      delayLbl.style.color = 'var(--text-muted)';
+      delayLbl.textContent = 'Задержка (ms):';
+      const delayInp = document.createElement('input');
+      delayInp.type = 'number';
+      delayInp.min = '0';
+      delayInp.max = '10000';
+      delayInp.step = '10';
+      delayInp.value = String(item.delayMs || 0);
+      delayInp.style.width = '78px';
+      delayInp.addEventListener('input', () => {
+        item.delayMs = clampMidi(delayInp.value, 0, 10000);
+      });
+      delayWrap.append(delayLbl, delayInp);
+
+      bottom.append(valLabel, valInput, slider, ...quickVals, delayWrap);
+      row.append(top, bottom);
+      el.ccListContainer.appendChild(row);
+    });
+  }
+
+  function syncDraftFromFields() {
+    if (!draftSong) return;
+    draftSong.title = el.editSongTitle.value.trim() || 'Без названия';
+    draftSong.key = el.editSongKey.value.trim();
+    draftSong.bpm = el.editSongBpm.value.trim();
+    draftSong.note = el.editSongNote.value.trim();
+
+    draftSong.program.enabled = el.editProgEnabled.checked;
+    draftSong.program.channel = el.editProgChannel.value ? parseInt(el.editProgChannel.value, 10) : null;
+    draftSong.program.order = el.editProgOrder.value === 'after_cc' ? 'after_cc' : 'before_cc';
+    draftSong.program.delayAfterMs = clampMidi(el.editProgDelay.value, 0, 5000);
+
+    draftSong.program.raw.sendMsb = el.rawSendMsb.checked;
+    draftSong.program.raw.msb = clampMidi(el.rawMsbVal.value);
+    draftSong.program.raw.sendLsb = el.rawSendLsb.checked;
+    draftSong.program.raw.lsb = clampMidi(el.rawLsbVal.value);
+
+    const rawPcInput = parseInt(el.rawPcVal.value, 10);
+    if (!Number.isNaN(rawPcInput)) {
+      const wirePc = state.settings.pcNumbering === '1-based' ? rawPcInput - 1 : rawPcInput;
+      draftSong.program.raw.pc = clampMidi(wirePc, 0, 127);
+    }
+  }
+
+  function saveDraftSong() {
+    syncDraftFromFields();
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const normalized = normalizeSong(draftSong);
+
+    if (editingSongId) {
+      const idx = sl.songs.findIndex(s => s.id === editingSongId);
+      if (idx !== -1) sl.songs[idx] = normalized;
+    } else {
+      sl.songs.push(normalized);
+      activeSongId = normalized.id;
+    }
+
+    saveState();
+    renderSetlistSelect();
+    renderSongs();
+    closeSongModal();
+    showToast('Песня сохранена');
+  }
+
+  // ---------------- Event Wiring ----------------
+
+  function toggleMidiDrawer(force) {
+    const open = typeof force === 'boolean' ? force : el.midiDrawer.classList.contains('hidden');
+    el.midiDrawer.classList.toggle('hidden', !open);
+    el.btnToggleMidiMenu.classList.toggle('active', open);
+    el.btnToggleMidiMenu.setAttribute('aria-expanded', String(open));
+    el.midiStatusPill.setAttribute('aria-expanded', String(open));
+  }
+
+  function toggleSetlistMenu(force) {
+    const open = typeof force === 'boolean' ? force : el.setlistActionsRow.classList.contains('hidden');
+    el.setlistActionsRow.classList.toggle('hidden', !open);
+    el.btnToggleSetlistMenu.classList.toggle('active', open);
+    el.btnToggleSetlistMenu.setAttribute('aria-expanded', String(open));
+  }
+
+  el.midiStatusPill.addEventListener('click', () => toggleMidiDrawer());
+  el.btnToggleMidiMenu.addEventListener('click', () => toggleMidiDrawer());
+  el.btnToggleSetlistMenu.addEventListener('click', () => toggleSetlistMenu());
+
+  el.midiPortSelect.addEventListener('change', () => {
+    const id = el.midiPortSelect.value;
+    state.settings.selectedPortId = id;
+    const port = midiAccess && id ? midiAccess.outputs.get(id) : null;
+    state.settings.selectedPortName = port ? (port.name || '') : '';
+    saveState();
+    updateMidiDiagnosticsUI();
+  });
+
+  el.btnRefreshPorts.addEventListener('click', () => {
+    if (!midiAccess) initMidi();
+    else refreshMidiPorts();
+    showToast('Список MIDI-портов обновлён');
+  });
+
+  el.btnRetryMidi.addEventListener('click', initMidi);
+
+  el.globalChannelSelect.addEventListener('change', () => {
+    state.settings.globalChannel = clampMidi(el.globalChannelSelect.value, 1, 16);
+    saveState();
+    if (draftSong) {
+      populateChannelSelect(el.editProgChannel, true);
+      el.editProgChannel.value = draftSong.program.channel ? String(draftSong.program.channel) : '';
+      renderProgramEditor();
+      renderCcEditorList();
+    }
+    showToast(`Global MIDI Channel: ${state.settings.globalChannel}`);
+  });
+
+  el.btnPanic.addEventListener('click', sendPanic);
+
+  el.btnQuickTest.addEventListener('click', () => {
+    sendCC(state.settings.globalChannel, 64, 0, 'Test Sustain Off');
+    showToast('Тестовое сообщение CC 64=0 отправлено');
+  });
+
+  el.btnToggleLog.addEventListener('click', () => {
+    const willShow = el.logPanel.classList.contains('hidden');
+    el.logPanel.classList.toggle('hidden');
+    if (willShow) toggleMidiDrawer(false);
+  });
+  el.btnCloseLog.addEventListener('click', () => {
+    el.logPanel.classList.add('hidden');
+  });
+  el.btnClearLog.addEventListener('click', () => {
+    logEntries = [];
+    renderLog();
+  });
+
+  // Setlist controls
+  el.setlistSelect.addEventListener('change', () => {
+    state.activeSetlistId = el.setlistSelect.value;
+    activeSongId = null;
+    saveState();
+    renderSongs();
+  });
+
+  el.btnNewSetlist.addEventListener('click', () => {
+    const name = prompt('Название нового сет-листа:', `Сет-лист ${state.setlists.length + 1}`);
+    if (!name || !name.trim()) return;
+    const newSl = { id: uid('sl'), name: name.trim(), songs: [] };
+    state.setlists.push(newSl);
+    state.activeSetlistId = newSl.id;
+    activeSongId = null;
+    saveState();
+    renderSetlistSelect();
+    renderSongs();
+    toggleSetlistMenu(false);
+  });
+
+  el.btnRenameSetlist.addEventListener('click', () => {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const name = prompt('Новое название сет-листа:', sl.name);
+    if (!name || !name.trim()) return;
+    sl.name = name.trim();
+    saveState();
+    renderSetlistSelect();
+    toggleSetlistMenu(false);
+  });
+
+  el.btnDupSetlist.addEventListener('click', () => {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const copy = {
+      id: uid('sl'),
+      name: sl.name + ' (копия)',
+      songs: sl.songs.map(s => {
+        const c = cloneSong(s);
+        c.id = uid('song');
+        c.ccList = c.ccList.map(cc => ({ ...cc, id: uid('cc') }));
+        return c;
+      })
+    };
+    state.setlists.push(copy);
+    state.activeSetlistId = copy.id;
+    activeSongId = null;
+    saveState();
+    renderSetlistSelect();
+    renderSongs();
+    toggleSetlistMenu(false);
+    showToast('Сет-лист дублирован');
+  });
+
+  el.btnDelSetlist.addEventListener('click', () => {
+    if (state.setlists.length <= 1) return;
+    const sl = getActiveSetlist();
+    if (!sl || !confirm(`Удалить сет-лист «${sl.name}»?`)) return;
+    state.setlists = state.setlists.filter(x => x.id !== sl.id);
+    state.activeSetlistId = state.setlists[0].id;
+    activeSongId = null;
+    saveState();
+    renderSetlistSelect();
+    renderSongs();
+    toggleSetlistMenu(false);
+  });
+
+  el.btnModeStage.addEventListener('click', () => { uiMode = 'stage'; renderModeSwitch(); renderSongs(); });
+  el.btnModeEdit.addEventListener('click', () => { uiMode = 'edit'; renderModeSwitch(); renderSongs(); });
+  el.btnAddSong.addEventListener('click', () => openSongModal(null));
+
+  // Transport
+  el.btnPrevSong.addEventListener('click', () => stepSong(-1));
+  el.btnNextSong.addEventListener('click', () => stepSong(1));
+  el.transportCenter.addEventListener('click', () => {
+    const sl = getActiveSetlist();
+    const song = sl?.songs.find(s => s.id === activeSongId) || sl?.songs[0];
+    if (song) handleSongPress(song.id);
+  });
+
+  // Song modal events
+  el.btnCloseSongModal.addEventListener('click', closeSongModal);
+  el.btnCancelSongModal.addEventListener('click', closeSongModal);
+  el.songModalBackdrop.addEventListener('click', e => {
+    if (e.target === el.songModalBackdrop) closeSongModal();
+  });
+
+  el.editProgEnabled.addEventListener('change', () => {
+    draftSong.program.enabled = el.editProgEnabled.checked;
+    renderProgramEditor();
+  });
+
+  el.tabProgNord.addEventListener('click', () => {
+    draftSong.program.mode = 'nord_program';
+    syncQuickPatchInput();
+    renderProgramEditor();
+  });
+  el.tabProgLive.addEventListener('click', () => {
+    draftSong.program.mode = 'nord_live';
+    syncQuickPatchInput();
+    renderProgramEditor();
+  });
+  el.tabProgRaw.addEventListener('click', () => {
+    draftSong.program.mode = 'raw';
+    syncRawPcInputFromWire();
+    renderProgramEditor();
+  });
+
+  el.quickPatchInput.addEventListener('input', () => {
+    const parsed = parseNordPatch(el.quickPatchInput.value);
+    if (!parsed) return;
+    if (parsed.mode === 'nord_live') {
+      draftSong.program.mode = 'nord_live';
+      draftSong.program.liveSlot = parsed.liveSlot;
+    } else {
+      draftSong.program.mode = 'nord_program';
+      draftSong.program.bank = parsed.bank;
+      draftSong.program.page = parsed.page;
+      draftSong.program.slot = parsed.slot;
+    }
+    renderProgramEditor();
+  });
+
+  [el.rawSendMsb, el.rawMsbVal, el.rawSendLsb, el.rawLsbVal, el.rawPcVal, el.editProgChannel]
+    .forEach(inputEl => inputEl.addEventListener('input', () => {
+      syncDraftFromFields();
+      renderProgramEditor();
+    }));
+
+  el.btnTogglePcNumbering.addEventListener('click', () => {
+    syncDraftFromFields();
+    state.settings.pcNumbering = state.settings.pcNumbering === '1-based' ? '0-based' : '1-based';
+    saveState();
+    syncRawPcInputFromWire();
+    renderProgramEditor();
+  });
+
+  el.btnAddCc.addEventListener('click', () => {
+    draftSong.ccList.push({
+      id: uid('cc'),
+      enabled: true,
+      channel: null,
+      cc: 7,
+      value: 127,
+      delayMs: 0,
+      label: 'Main Volume'
+    });
+    renderCcEditorList();
+  });
+
+  document.querySelectorAll('[data-quick-cc]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!draftSong) return;
+      draftSong.ccList.push({
+        id: uid('cc'),
+        enabled: true,
+        channel: null,
+        cc: parseInt(btn.dataset.quickCc, 10),
+        value: parseInt(btn.dataset.quickVal, 10),
+        delayMs: 0,
+        label: btn.dataset.quickLabel || ''
+      });
+      renderCcEditorList();
+    });
+  });
+
+  el.btnTestSongMidi.addEventListener('click', () => {
+    syncDraftFromFields();
+    triggerSongMidi(draftSong, { isTest: true });
+    const port = getSelectedOutputPort();
+    showToast(port
+      ? `Отправлено в ${port.name}`
+      : 'Порт не выбран — проверено в MIDI Логе (симуляция)');
+  });
+
+  el.btnSaveSongModal.addEventListener('click', saveDraftSong);
+  el.btnDeleteSongInModal.addEventListener('click', () => {
+    if (!editingSongId) return;
+    const id = editingSongId;
+    closeSongModal();
+    deleteSong(id);
+  });
+
+  // Settings Modal
+  el.btnOpenSettings.addEventListener('click', () => {
+    toggleMidiDrawer(false);
+    el.settingBankMode.value = state.settings.bankMode;
+    el.settingDoubleTap.value = String(state.settings.doubleTapGuardMs);
+    el.settingPcNumbering.value = state.settings.pcNumbering;
+    el.settingsModalBackdrop.classList.remove('hidden');
+  });
+
+  function closeSettings() {
+    state.settings.bankMode = el.settingBankMode.value === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4';
+    state.settings.doubleTapGuardMs = clampMidi(el.settingDoubleTap.value, 0, 2000);
+    state.settings.pcNumbering = el.settingPcNumbering.value === '1-based' ? '1-based' : '0-based';
+    saveState();
+    el.settingsModalBackdrop.classList.add('hidden');
+  }
+
+  el.btnCloseSettings.addEventListener('click', closeSettings);
+  el.btnSaveSettings.addEventListener('click', closeSettings);
+  el.settingsModalBackdrop.addEventListener('click', e => {
+    if (e.target === el.settingsModalBackdrop) closeSettings();
+  });
+
+  el.btnExportJson.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `nord-stage4-setlists-${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON-бэкап скачан');
+  });
+
+  el.btnImportJson.addEventListener('click', () => el.importFileInput.click());
+  el.importFileInput.addEventListener('change', async () => {
+    const file = el.importFileInput.files?.[0];
+    el.importFileInput.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      if (!parsed || !Array.isArray(parsed.setlists) || parsed.setlists.length === 0) {
+        throw new Error('Файл не содержит корректных сет-листов');
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+      state = loadState();
+      activeSongId = null;
+      populateChannelSelect(el.globalChannelSelect, false);
+      el.globalChannelSelect.value = String(state.settings.globalChannel);
+      renderSetlistSelect();
+      renderSongs();
+      refreshMidiPorts();
+      el.settingsModalBackdrop.classList.add('hidden');
+      showToast('Конфигурация импортирована');
+    } catch (err) {
+      alert('Ошибка импорта JSON: ' + err.message);
+    }
+  });
+
+  el.btnResetDemo.addEventListener('click', () => {
+    if (!confirm('Сбросить все сет-листы к демо-примерам?')) return;
+    const prevPortId = state.settings.selectedPortId;
+    const prevPortName = state.settings.selectedPortName;
+    state = createDemoState();
+    state.settings.selectedPortId = prevPortId;
+    state.settings.selectedPortName = prevPortName;
+    activeSongId = null;
+    saveState();
+    populateChannelSelect(el.globalChannelSelect, false);
+    el.globalChannelSelect.value = String(state.settings.globalChannel);
+    renderSetlistSelect();
+    renderSongs();
+    el.settingsModalBackdrop.classList.add('hidden');
+    showToast('Загружен демо-сет-лист');
+  });
+
+  // Keyboard shortcuts for stage / desktop testing
+  document.addEventListener('keydown', e => {
+    const modalOpen =
+      !el.songModalBackdrop.classList.contains('hidden') ||
+      !el.settingsModalBackdrop.classList.contains('hidden');
+    if (modalOpen) {
+      if (e.key === 'Escape') {
+        if (!el.songModalBackdrop.classList.contains('hidden')) closeSongModal();
+        if (!el.settingsModalBackdrop.classList.contains('hidden')) closeSettings();
+      }
+      return;
+    }
+
+    if (e.key === 'Escape') {
+      toggleMidiDrawer(false);
+      toggleSetlistMenu(false);
+      return;
+    }
+
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      stepSong(1);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      stepSong(-1);
+    } else if (e.key === ' ') {
+      e.preventDefault();
+      const sl = getActiveSetlist();
+      const song = sl?.songs.find(s => s.id === activeSongId) || sl?.songs[0];
+      if (song) handleSongPress(song.id);
+    }
+  });
+
+  // Expose pure helpers on window for diagnostics/testing if needed
+  window.__nordSheets = { parseNordPatch, computeNordMidi, formatNordPatch };
+
+  // ---------------- Boot ----------------
+  populateChannelSelect(el.globalChannelSelect, false);
+  el.globalChannelSelect.value = String(state.settings.globalChannel);
+  renderSetlistSelect();
+  renderModeSwitch();
+  renderSongs();
+  renderLog();
+  initMidi();
+
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
