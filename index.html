@@ -185,6 +185,53 @@
     flex-shrink: 1;
   }
 
+  .sync-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 9px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-elev);
+    color: var(--text-muted);
+    font-size: 0.88rem;
+    flex-shrink: 0;
+    transition: border-color 0.15s, background 0.15s, color 0.15s;
+  }
+  .sync-pill .sync-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .sync-pill.synced {
+    border-color: rgba(34, 197, 94, 0.4);
+    color: #bbf7d0;
+  }
+  .sync-pill.synced .sync-dot {
+    background: var(--green);
+    box-shadow: 0 0 7px var(--green);
+  }
+  .sync-pill.syncing {
+    border-color: rgba(245, 158, 11, 0.5);
+    color: #fde68a;
+  }
+  .sync-pill.syncing .sync-dot {
+    background: var(--amber);
+    box-shadow: 0 0 7px var(--amber);
+  }
+  .sync-pill.error {
+    border-color: rgba(239, 68, 68, 0.5);
+    color: #fecaca;
+  }
+  .sync-pill.error .sync-dot {
+    background: var(--nord-red-bright);
+  }
+
   .status-pill {
     display: inline-flex;
     align-items: center;
@@ -875,7 +922,7 @@
     gap: 8px;
   }
 
-  /* Nord Patch Picker */
+  /* Nord Patch Picker (Variant 1: Left Bank + Readout, Right 3x3 Calculator) */
   .picker-group {
     display: flex;
     flex-direction: column;
@@ -885,6 +932,7 @@
     font-size: 0.78rem;
     color: var(--text-muted);
     font-weight: 600;
+    letter-spacing: 0.04em;
   }
   .btn-grid-8 {
     display: grid;
@@ -906,40 +954,112 @@
     color: #fff;
   }
 
-  .quick-patch-row {
+  .patch-calc-layout {
     display: flex;
-    flex-wrap: nowrap;
-    align-items: center;
-    gap: 8px;
+    align-items: stretch;
+    gap: 10px;
   }
-  .quick-patch-label {
-    font-size: 0.8rem;
-    color: var(--text-muted);
-    font-weight: 600;
-    white-space: nowrap;
+  .patch-calc-left {
+    width: 118px;
     flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    background: #0c1017;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 8px;
   }
-  .quick-patch-row input {
-    width: 88px;
-    min-width: 72px;
-    flex: 0 1 100px;
-    min-height: 38px;
-    height: 38px;
-    padding: 6px 8px;
+  .bank-select-btn {
+    width: 100%;
+    min-height: 44px;
     font-family: var(--mono);
-    font-weight: 700;
-    font-size: 0.96rem;
-    text-align: center;
-    text-transform: uppercase;
+    font-size: 1.25rem;
+    font-weight: 800;
+    background: #171e2b;
+    border: 1px solid var(--border-strong);
+    color: #fff;
+    border-radius: 8px;
+    letter-spacing: 0.04em;
   }
-  .quick-patch-test {
-    margin-left: auto;
-    min-height: 38px;
-    height: 38px;
-    padding: 0 11px;
-    font-size: 0.8rem;
-    white-space: nowrap;
-    flex-shrink: 0;
+  .bank-select-btn.open {
+    border-color: var(--nord-red-bright);
+    background: rgba(220, 38, 50, 0.22);
+  }
+  .patch-calc-display {
+    flex: 1;
+    min-height: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    color: #fff;
+    background: #070a0f;
+    border: 1px solid #222b3a;
+    border-radius: 8px;
+    padding: 4px 6px;
+    text-shadow: 0 0 10px rgba(255, 255, 255, 0.16);
+  }
+  .patch-calc-display.pending {
+    color: #fde68a;
+    border-color: rgba(245, 158, 11, 0.55);
+  }
+  .patch-calc-right {
+    flex: 1;
+    min-width: 0;
+  }
+  .calc-pad-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    height: 100%;
+  }
+  .calc-key {
+    min-height: 46px;
+    font-family: var(--mono);
+    font-size: 1.15rem;
+    font-weight: 800;
+    background: #0d1119;
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    color: #f8fafc;
+    touch-action: manipulation;
+  }
+  .calc-key:hover { background: #1a2232; }
+  .calc-key.active-digit {
+    background: var(--nord-red);
+    border-color: #ff7780;
+    color: #fff;
+    box-shadow: 0 0 10px var(--nord-red-glow);
+  }
+  .calc-key.backspace {
+    background: #171a22;
+    color: #fca5a5;
+    font-size: 1.05rem;
+  }
+  .bank-popover-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    padding: 8px;
+    background: #0b0e15;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+  }
+
+  .prog-head-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .patch-test-btn {
+    min-height: 30px;
+    padding: 3px 10px;
+    font-size: 0.78rem;
   }
 
   .prog-mode-tabs {
@@ -1005,6 +1125,268 @@
     line-height: 1.45;
   }
   .midi-preview-pill strong { color: #fff; }
+
+  /* Nord Stage 4 7-Fader Mixer */
+  .ns4-mixer {
+    display: grid;
+    grid-template-columns: 2fr 2fr 3fr;
+    gap: 6px;
+    width: 100%;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .ns4-section {
+    background: #222c39;
+    border: 1px solid #3c4b5e;
+    border-radius: 9px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .ns4-section-header {
+    background: #9fb0c2;
+    color: #131922;
+    font-size: 0.72rem;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-align: center;
+    padding: 3px 4px;
+    text-transform: uppercase;
+  }
+  .ns4-faders-row {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    padding: 8px 4px 6px;
+    flex: 1;
+  }
+  .ns4-fader-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+  }
+  .ns4-fader-val {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1;
+    color: #e2e8f0;
+    min-height: 12px;
+  }
+  .ns4-fader-col:not(.active) .ns4-fader-val {
+    color: #64748b;
+  }
+  .ns4-fader-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    width: 100%;
+  }
+  .ns4-fader-track {
+    position: relative;
+    width: 24px;
+    height: 126px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: ns-resize;
+    touch-action: none;
+    outline: none;
+  }
+  .ns4-fader-track:focus-visible .ns4-fader-slot {
+    box-shadow: 0 0 0 2px var(--blue);
+  }
+  .ns4-fader-slot {
+    width: 4px;
+    height: 112px;
+    border-radius: 2px;
+    background: #080b10;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  }
+  .ns4-fader-cap {
+    position: absolute;
+    left: 50%;
+    width: 21px;
+    height: 15px;
+    transform: translate(-50%, 50%);
+    border-radius: 3px;
+    background: linear-gradient(180deg, #b8c1cc 0%, #8b95a3 52%, #687280 100%);
+    border: 1px solid #d5dce4;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+    transition: opacity 0.12s;
+  }
+  .ns4-fader-cap::after {
+    content: '';
+    position: absolute;
+    left: 2px;
+    right: 2px;
+    top: 50%;
+    height: 1px;
+    background: #2f3846;
+    transform: translateY(-50%);
+  }
+  .ns4-fader-col:not(.active) .ns4-fader-cap {
+    opacity: 0.48;
+  }
+  .ns4-led-bar {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2.5px;
+    padding: 3px 2px;
+    background: #0d1218;
+    border: 1px solid #1b2430;
+    border-radius: 3px;
+  }
+  .ns4-led-sq {
+    width: 8px;
+    height: 7.5px;
+    border-radius: 1.2px;
+    background: #202833;
+    box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
+    transition: background 0.05s, box-shadow 0.05s, opacity 0.05s;
+  }
+  .ns4-led-sq.lit {
+    background: #a3e635;
+    box-shadow: 0 0 6px rgba(163, 230, 53, 0.75), inset 0 0 2px #ecfccb;
+  }
+  .ns4-layer-label {
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #f1f5f9;
+    line-height: 1;
+  }
+  .ns4-fader-col:not(.active) .ns4-layer-label {
+    color: #94a3b8;
+  }
+  .ns4-on-btn {
+    width: 100%;
+    max-width: 38px;
+    min-height: 26px;
+    height: 26px;
+    padding: 0 4px;
+    border-radius: 5px;
+    background: #171d26;
+    border: 1px solid #414e61;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    color: #94a3b8;
+    touch-action: manipulation;
+  }
+  .ns4-on-btn .on-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #333e4d;
+    border: 1px solid #11161d;
+    flex-shrink: 0;
+  }
+  .ns4-fader-col.active .ns4-on-btn {
+    background: #273241;
+    border-color: #6b7d94;
+    color: #f8fafc;
+  }
+  .ns4-fader-col.active .ns4-on-btn .on-dot {
+    background: #a3e635;
+    box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+
+  .cc-subhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-top: 4px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+  .cc-subhead-title {
+    font-size: 0.79rem;
+    font-weight: 700;
+    color: var(--text-muted);
+  }
+
+  .cc-test-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .cc-test-footer button {
+    width: 100%;
+    min-height: 42px;
+  }
+
+  /* Sync UI in Settings */
+  .sync-status-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: #0c1017;
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+  .sync-status-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .sync-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    font-size: 0.83rem;
+  }
+  .sync-badge .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+  }
+  .sync-badge.ok .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+  .sync-badge.warn .dot { background: var(--amber); }
+  .sync-badge.err .dot { background: var(--nord-red-bright); }
+  .sync-code-box {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    background: #080b10;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 7px 9px;
+    word-break: break-all;
+    color: #cbd5e1;
+  }
+  .sync-actions-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .sync-join-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .sync-join-row input {
+    flex: 1;
+    min-width: 0;
+  }
 
   /* CC Rows */
   .cc-presets-wrap {
@@ -1113,6 +1495,17 @@
     .col-6, .col-4, .col-3 { grid-column: span 12; }
     .col-sm-6 { grid-column: span 6; }
     .btn-grid-8 { grid-template-columns: repeat(4, 1fr); }
+    .patch-calc-layout { gap: 8px; }
+    .patch-calc-left { width: 104px; padding: 6px; }
+    .patch-calc-display { font-size: 1.24rem; }
+    .calc-key { min-height: 44px; font-size: 1.08rem; }
+    .ns4-mixer { gap: 4px; }
+    .ns4-faders-row { padding: 6px 2px 5px; gap: 1px; }
+    .ns4-fader-track { width: 22px; height: 118px; }
+    .ns4-fader-slot { height: 104px; }
+    .ns4-fader-cap { width: 19px; height: 14px; }
+    .ns4-led-sq { width: 7px; height: 7px; }
+    .ns4-on-btn { max-width: 34px; font-size: 0.6rem; }
     .song-grid { grid-template-columns: 1fr; gap: 7px; }
 
     .transport { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
@@ -1153,6 +1546,10 @@
         <h1>NORD SHEETS <span class="brand-sub">· Stage 4</span></h1>
       </div>
       <div class="header-right">
+        <button id="syncStatusBtn" type="button" class="sync-pill" title="Синхронизация телефонов">
+          <span class="sync-dot"></span>
+          <span aria-hidden="true">☁</span>
+        </button>
         <button id="midiStatusPill" type="button" class="status-pill warn" aria-expanded="false" title="Подключение MIDI и инструменты">
           <span class="led"></span>
           <span id="midiStatusText">Инициализация...</span>
@@ -1298,10 +1695,13 @@
             <span>Патч</span>
             <button id="btnToggleMidiInfo" type="button" class="btn-sm btn-ghost btn-info-toggle" aria-expanded="false" title="Показать расшифровку MIDI">i</button>
           </div>
-          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
-            <input id="editProgEnabled" type="checkbox">
-            <span>Вкл</span>
-          </label>
+          <div class="prog-head-actions">
+            <button id="btnTestSongMidi" type="button" class="btn-sm btn-warn patch-test-btn">Тест MIDI</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
+              <input id="editProgEnabled" type="checkbox">
+              <span>Вкл</span>
+            </label>
+          </div>
         </div>
 
         <div id="progConfigWrap" style="display:flex;flex-direction:column;gap:12px;">
@@ -1311,26 +1711,29 @@
             <button id="tabProgRaw" type="button">Ручной</button>
           </div>
 
-          <!-- Nord Program A11-H88 -->
-          <div id="paneProgNord" style="display:flex;flex-direction:column;gap:10px;">
-            <div class="quick-patch-row">
-              <label for="quickPatchInput" class="quick-patch-label">Быстрый ввод:</label>
-              <input id="quickPatchInput" type="text" placeholder="B 13" maxlength="10">
-              <button id="btnTestSongMidi" type="button" class="btn-sm btn-warn quick-patch-test">Тест MIDI</button>
+          <!-- Nord Program A11-H88 (Variant 1: Bank + 3x3 Calculator) -->
+          <div id="paneProgNord" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="patch-calc-layout">
+              <div class="patch-calc-left">
+                <div class="picker-label">БАНК</div>
+                <button id="btnBankDropdown" type="button" class="bank-select-btn" aria-expanded="false">A ▾</button>
+                <div id="patchCalcDisplay" class="patch-calc-display">A 11</div>
+              </div>
+              <div class="patch-calc-right">
+                <div id="calcPadGrid" class="calc-pad-grid" role="group" aria-label="Ввод номера патча 11–88">
+                  <button type="button" class="calc-key" data-digit="1">1</button>
+                  <button type="button" class="calc-key" data-digit="2">2</button>
+                  <button type="button" class="calc-key" data-digit="3">3</button>
+                  <button type="button" class="calc-key" data-digit="4">4</button>
+                  <button type="button" class="calc-key" data-digit="5">5</button>
+                  <button type="button" class="calc-key" data-digit="6">6</button>
+                  <button type="button" class="calc-key" data-digit="7">7</button>
+                  <button type="button" class="calc-key" data-digit="8">8</button>
+                  <button type="button" class="calc-key backspace" data-action="backspace" title="Стереть цифру">⌫</button>
+                </div>
+              </div>
             </div>
-
-            <div class="picker-group">
-              <div class="picker-label">Банк</div>
-              <div id="bankButtons" class="btn-grid-8"></div>
-            </div>
-            <div class="picker-group">
-              <div class="picker-label">Страница</div>
-              <div id="pageButtons" class="btn-grid-8"></div>
-            </div>
-            <div class="picker-group">
-              <div class="picker-label">Слот</div>
-              <div id="slotButtons" class="btn-grid-8"></div>
-            </div>
+            <div id="bankButtons" class="bank-popover-grid hidden" role="group" aria-label="Выбор банка A–H"></div>
           </div>
 
           <!-- Nord Live 1-8 -->
@@ -1387,37 +1790,38 @@
         </div>
       </div>
 
-      <!-- CC Commands List -->
+      <!-- CC Commands List & Nord Stage 4 Layer Faders -->
       <div class="section-box">
         <div class="section-head">
-          <div class="section-title">CC-команды</div>
+          <div class="section-title">Громкость слоёв и CC</div>
           <div style="display:flex;align-items:center;gap:6px;">
             <button id="btnToggleCcPresets" type="button" class="btn-sm btn-ghost" aria-expanded="false">Пресеты ▾</button>
             <button id="btnAddCc" type="button" class="btn-sm btn-primary">+ CC</button>
           </div>
         </div>
 
+        <div id="ns4FaderPanel" class="ns4-mixer" aria-label="Громкость слоёв Nord Stage 4"></div>
+
         <div id="ccPresetsWrap" class="cc-presets-wrap hidden">
           <div class="quick-helpers">
-            <span class="quick-helpers-label">Быстрые:</span>
+            <span class="quick-helpers-label">Быстрые CC:</span>
             <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="0" data-quick-label="Layer Scene">Scene I</button>
             <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="127" data-quick-label="Layer Scene">Scene II</button>
             <button type="button" class="btn-sm" data-quick-cc="7" data-quick-val="127" data-quick-label="Main Volume">Vol 100%</button>
-          </div>
-
-          <div class="quick-helpers">
-            <span class="quick-helpers-label">Громкость слоёв:</span>
-            <button type="button" class="btn-sm" data-quick-cc="13" data-quick-val="127" data-quick-label="Organ A Level">Organ A</button>
-            <button type="button" class="btn-sm" data-quick-cc="14" data-quick-val="127" data-quick-label="Organ B Level">Organ B</button>
-            <button type="button" class="btn-sm" data-quick-cc="34" data-quick-val="127" data-quick-label="Piano A Level">Piano A</button>
-            <button type="button" class="btn-sm" data-quick-cc="63" data-quick-val="127" data-quick-label="Piano B Level">Piano B</button>
-            <button type="button" class="btn-sm" data-quick-cc="43" data-quick-val="127" data-quick-label="Synth A Level">Synth A</button>
-            <button type="button" class="btn-sm" data-quick-cc="37" data-quick-val="127" data-quick-label="Synth B Level">Synth B</button>
-            <button type="button" class="btn-sm" data-quick-cc="39" data-quick-val="127" data-quick-label="Synth C Level">Synth C</button>
+            <button type="button" class="btn-sm" data-quick-cc="11" data-quick-val="127" data-quick-label="Control Pedal">Pedal</button>
           </div>
         </div>
 
-        <div id="ccListContainer" class="cc-list"></div>
+        <div id="extraCcWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <div class="cc-subhead">
+            <span class="cc-subhead-title">Другие CC-команды</span>
+          </div>
+          <div id="ccListContainer" class="cc-list"></div>
+        </div>
+
+        <div class="cc-test-footer">
+          <button id="btnTestCcMidi" type="button" class="btn-warn">Тест MIDI (Патч + активные CC)</button>
+        </div>
       </div>
     </div>
 
@@ -1439,6 +1843,47 @@
     </div>
 
     <div class="modal-body">
+      <div id="syncSectionBox" class="section-box">
+        <div class="section-head">
+          <div class="section-title">Синхронизация двух телефонов</div>
+        </div>
+
+        <div id="syncStatusCard" class="sync-status-card">
+          <div class="sync-status-row">
+            <span id="syncStatusBadge" class="sync-badge"><span class="dot"></span><span id="syncStatusLabel">Не подключена</span></span>
+            <span id="syncLastTime" style="font-size:0.78rem;color:var(--text-muted);"></span>
+          </div>
+          <div id="syncDetailText" style="color:var(--text-muted);line-height:1.4;">
+            Создайте облачную пару, чтобы все сет-листы автоматически обновлялись между вашими телефонами.
+          </div>
+          <div id="syncCodePreview" class="sync-code-box hidden"></div>
+        </div>
+
+        <div id="syncUnpairedControls" style="display:flex;flex-direction:column;gap:10px;">
+          <button id="btnCreateSyncPair" type="button" class="btn-primary">Создать пару для 2-го телефона</button>
+          <div class="sync-join-row">
+            <input id="syncPairInput" type="text" placeholder="Вставьте #sync=... ссылку или код пары">
+            <button id="btnJoinSyncPair" type="button">Подключить</button>
+          </div>
+          <details id="syncCustomServerDetails" class="advanced-details">
+            <summary>Свой Sync-сервер (для продакшна)</summary>
+            <div class="field">
+              <label for="syncCustomUrlInput">URL сервера (пусто = облако по умолчанию)</label>
+              <input id="syncCustomUrlInput" type="text" placeholder="https://sync.example.com">
+            </div>
+          </details>
+        </div>
+
+        <div id="syncPairedControls" class="sync-actions-grid hidden">
+          <button id="btnShareSyncLink" type="button" class="btn-primary">Поделиться ссылкой</button>
+          <button id="btnCopySyncCode" type="button">Копировать код</button>
+          <button id="btnSyncNow" type="button">Синхр. сейчас</button>
+          <button id="btnUnpairSync" type="button" class="btn-danger">Отключить пару</button>
+        </div>
+
+        <button id="btnRestoreSyncBackup" type="button" class="btn-sm btn-warn hidden">Откатить локальную копию до синхронизации</button>
+      </div>
+
       <div class="section-box">
         <div class="section-title">Параметры</div>
         <div class="form-grid">
@@ -1493,8 +1938,24 @@
   'use strict';
 
   const STORAGE_KEY = 'nord_stage4_sheets_v1';
+  const SYNC_CONFIG_KEY = 'nord_stage4_sync_cfg_v1';
+  const BACKUP_STORAGE_KEY = 'nord_stage4_sheets_prev_backup_v1';
+  const DEFAULT_SYNC_API_URL = '';
+  const JSONBLOB_API_URL = 'https://jsonblob.com/api/jsonBlob';
   const BANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const DEFAULT_PROG_DELAY_MS = 50;
+  const LED_SEGMENTS = 11;
+
+  const LAYER_FADERS = [
+    { section: 'ORGAN', layer: 'A', cc: 13, label: 'Organ A Level' },
+    { section: 'ORGAN', layer: 'B', cc: 14, label: 'Organ B Level' },
+    { section: 'PIANO', layer: 'A', cc: 34, label: 'Piano A Level' },
+    { section: 'PIANO', layer: 'B', cc: 63, label: 'Piano B Level' },
+    { section: 'SYNTH', layer: 'A', cc: 43, label: 'Synth A Level' },
+    { section: 'SYNTH', layer: 'B', cc: 37, label: 'Synth B Level' },
+    { section: 'SYNTH', layer: 'C', cc: 39, label: 'Synth C Level' }
+  ];
+  const LAYER_FADER_CC_SET = new Set(LAYER_FADERS.map(f => f.cc));
 
   const CC_PRESETS = [
     { cc: 7,   name: 'Main Volume' },
@@ -1626,6 +2087,57 @@
     return bytes.map(b => b.toString(16).toUpperCase().padStart(2, '0')).join(' ');
   }
 
+  function computeLedSegments(value, enabled) {
+    const v = clampMidi(value ?? 0, 0, 127);
+    if (!enabled || v <= 0) {
+      return Array.from({ length: LED_SEGMENTS }, () => ({ lit: false, opacity: 0 }));
+    }
+    const exact = (v / 127) * LED_SEGMENTS;
+    const full = Math.floor(exact);
+    const frac = exact - full;
+    return Array.from({ length: LED_SEGMENTS }, (_, idx) => {
+      const segNum = idx + 1;
+      if (segNum <= full) return { lit: true, opacity: 1 };
+      if (segNum === full + 1 && frac > 0) {
+        return { lit: true, opacity: Number((0.45 + 0.55 * frac).toFixed(2)) };
+      }
+      return { lit: false, opacity: 0 };
+    });
+  }
+
+  let lastHapticAt = 0;
+  function triggerHaptic(kind = 'tap', value = 0, prevValue = null) {
+    if (typeof navigator.vibrate !== 'function') return;
+    try {
+      if (kind === 'confirm') {
+        navigator.vibrate([10, 24, 14]);
+        return;
+      }
+      if (kind === 'tap') {
+        navigator.vibrate(10);
+        return;
+      }
+      if (kind === 'fader') {
+        if (prevValue === value) return;
+        const now = performance.now();
+        const atEdge = value === 0 || value === 127;
+        if (!atEdge && now - lastHapticAt < 32) return;
+        const segNew = value <= 0 ? 0 : Math.ceil((value / 127) * LED_SEGMENTS);
+        const segPrev = prevValue == null || prevValue <= 0 ? 0 : Math.ceil((prevValue / 127) * LED_SEGMENTS);
+        if (atEdge) {
+          lastHapticAt = now;
+          navigator.vibrate(14);
+        } else if (segNew !== segPrev) {
+          lastHapticAt = now;
+          navigator.vibrate(8);
+        } else if (prevValue != null && Math.floor(value / 4) !== Math.floor(prevValue / 4)) {
+          lastHapticAt = now;
+          navigator.vibrate(3);
+        }
+      }
+    } catch {}
+  }
+
   // ---------------- Default Demo Data ----------------
 
   function createDemoState() {
@@ -1634,13 +2146,15 @@
     const s1 = uid('song');
     return {
       schemaVersion: 1,
+      updatedAt: 0,
       settings: {
         globalChannel: 1,
         bankMode: 'ns4',
         doubleTapGuardMs: 350,
         selectedPortId: '',
         selectedPortName: '',
-        pcNumbering: '0-based'
+        pcNumbering: '0-based',
+        lastBank: 'A'
       },
       activeSetlistId: sl1Id,
       setlists: [
@@ -1815,36 +2329,43 @@
     };
   }
 
+  function normalizeStateObject(parsed, fallbackUpdatedAt = 1) {
+    if (!parsed || !Array.isArray(parsed.setlists) || parsed.setlists.length === 0) {
+      return null;
+    }
+    const s = parsed.settings || {};
+    const setlists = parsed.setlists.map(sl => ({
+      id: sl.id || uid('sl'),
+      name: String(sl.name || 'Сет-лист'),
+      songs: Array.isArray(sl.songs) ? sl.songs.map(normalizeSong) : []
+    }));
+    const activeId = setlists.some(sl => sl.id === parsed.activeSetlistId)
+      ? parsed.activeSetlistId
+      : setlists[0].id;
+    const rawUpdatedAt = Number(parsed.updatedAt);
+    return {
+      schemaVersion: 1,
+      updatedAt: Number.isFinite(rawUpdatedAt) && rawUpdatedAt >= 0 ? rawUpdatedAt : fallbackUpdatedAt,
+      settings: {
+        globalChannel: clampMidi(s.globalChannel ?? 1, 1, 16),
+        bankMode: s.bankMode === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4',
+        doubleTapGuardMs: clampMidi(s.doubleTapGuardMs ?? 350, 0, 2000),
+        selectedPortId: String(s.selectedPortId || ''),
+        selectedPortName: String(s.selectedPortName || ''),
+        pcNumbering: s.pcNumbering === '1-based' ? '1-based' : '0-based',
+        lastBank: BANKS.includes(s.lastBank) ? s.lastBank : 'A'
+      },
+      activeSetlistId: activeId,
+      setlists
+    };
+  }
+
   function loadState() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (!raw) return createDemoState();
       const parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.setlists) || parsed.setlists.length === 0) {
-        return createDemoState();
-      }
-      const s = parsed.settings || {};
-      const setlists = parsed.setlists.map(sl => ({
-        id: sl.id || uid('sl'),
-        name: String(sl.name || 'Сет-лист'),
-        songs: Array.isArray(sl.songs) ? sl.songs.map(normalizeSong) : []
-      }));
-      const activeId = setlists.some(sl => sl.id === parsed.activeSetlistId)
-        ? parsed.activeSetlistId
-        : setlists[0].id;
-      return {
-        schemaVersion: 1,
-        settings: {
-          globalChannel: clampMidi(s.globalChannel ?? 1, 1, 16),
-          bankMode: s.bankMode === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4',
-          doubleTapGuardMs: clampMidi(s.doubleTapGuardMs ?? 350, 0, 2000),
-          selectedPortId: String(s.selectedPortId || ''),
-          selectedPortName: String(s.selectedPortName || ''),
-          pcNumbering: s.pcNumbering === '1-based' ? '1-based' : '0-based'
-        },
-        activeSetlistId: activeId,
-        setlists
-      };
+      return normalizeStateObject(parsed, 1) || createDemoState();
     } catch {
       return createDemoState();
     }
@@ -1863,10 +2384,14 @@
   let logEntries = [];
   let editingSongId = null; // null = creating new
   let draftSong = null;
+  let calcPendingPage = null;
+  let calcCleared = false;
+  let bankPickerOpen = false;
 
   // ---------------- DOM References ----------------
 
   const el = {
+    syncStatusBtn: document.getElementById('syncStatusBtn'),
     midiStatusPill: document.getElementById('midiStatusPill'),
     midiStatusText: document.getElementById('midiStatusText'),
     midiDrawer: document.getElementById('midiDrawer'),
@@ -1927,10 +2452,10 @@
     paneProgNord: document.getElementById('paneProgNord'),
     paneProgLive: document.getElementById('paneProgLive'),
     paneProgRaw: document.getElementById('paneProgRaw'),
-    quickPatchInput: document.getElementById('quickPatchInput'),
+    btnBankDropdown: document.getElementById('btnBankDropdown'),
+    patchCalcDisplay: document.getElementById('patchCalcDisplay'),
+    calcPadGrid: document.getElementById('calcPadGrid'),
     bankButtons: document.getElementById('bankButtons'),
-    pageButtons: document.getElementById('pageButtons'),
-    slotButtons: document.getElementById('slotButtons'),
     liveButtons: document.getElementById('liveButtons'),
     rawSendMsb: document.getElementById('rawSendMsb'),
     rawMsbVal: document.getElementById('rawMsbVal'),
@@ -1944,16 +2469,37 @@
     editProgChannel: document.getElementById('editProgChannel'),
     editProgOrder: document.getElementById('editProgOrder'),
     editProgDelay: document.getElementById('editProgDelay'),
+    ns4FaderPanel: document.getElementById('ns4FaderPanel'),
     btnToggleCcPresets: document.getElementById('btnToggleCcPresets'),
     ccPresetsWrap: document.getElementById('ccPresetsWrap'),
     btnAddCc: document.getElementById('btnAddCc'),
+    extraCcWrap: document.getElementById('extraCcWrap'),
     ccListContainer: document.getElementById('ccListContainer'),
     btnTestSongMidi: document.getElementById('btnTestSongMidi'),
+    btnTestCcMidi: document.getElementById('btnTestCcMidi'),
     btnCancelSongModal: document.getElementById('btnCancelSongModal'),
     btnSaveSongModal: document.getElementById('btnSaveSongModal'),
 
     settingsModalBackdrop: document.getElementById('settingsModalBackdrop'),
     btnCloseSettings: document.getElementById('btnCloseSettings'),
+    syncSectionBox: document.getElementById('syncSectionBox'),
+    syncStatusBadge: document.getElementById('syncStatusBadge'),
+    syncStatusLabel: document.getElementById('syncStatusLabel'),
+    syncLastTime: document.getElementById('syncLastTime'),
+    syncDetailText: document.getElementById('syncDetailText'),
+    syncCodePreview: document.getElementById('syncCodePreview'),
+    syncUnpairedControls: document.getElementById('syncUnpairedControls'),
+    syncPairedControls: document.getElementById('syncPairedControls'),
+    btnCreateSyncPair: document.getElementById('btnCreateSyncPair'),
+    syncPairInput: document.getElementById('syncPairInput'),
+    btnJoinSyncPair: document.getElementById('btnJoinSyncPair'),
+    syncCustomServerDetails: document.getElementById('syncCustomServerDetails'),
+    syncCustomUrlInput: document.getElementById('syncCustomUrlInput'),
+    btnShareSyncLink: document.getElementById('btnShareSyncLink'),
+    btnCopySyncCode: document.getElementById('btnCopySyncCode'),
+    btnSyncNow: document.getElementById('btnSyncNow'),
+    btnUnpairSync: document.getElementById('btnUnpairSync'),
+    btnRestoreSyncBackup: document.getElementById('btnRestoreSyncBackup'),
     settingBankMode: document.getElementById('settingBankMode'),
     settingDoubleTap: document.getElementById('settingDoubleTap'),
     settingPcNumbering: document.getElementById('settingPcNumbering'),
@@ -1974,6 +2520,12 @@
     } catch (err) {
       showToast('Ошибка сохранения в localStorage: ' + err.message);
     }
+  }
+
+  function touchAndSaveState() {
+    state.updatedAt = Date.now();
+    saveState();
+    scheduleSyncPush();
   }
 
   let toastTimer = null;
@@ -2549,7 +3101,7 @@
     if (target < 0 || target >= sl.songs.length) return;
     const [item] = sl.songs.splice(idx, 1);
     sl.songs.splice(target, 0, item);
-    saveState();
+    touchAndSaveState();
     renderSongs();
   }
 
@@ -2561,7 +3113,7 @@
     if (!confirm(`Удалить песню «${song.title}»?`)) return;
     sl.songs = sl.songs.filter(s => s.id !== songId);
     if (activeSongId === songId) activeSongId = null;
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
   }
@@ -2570,6 +3122,15 @@
 
   function cloneSong(song) {
     return JSON.parse(JSON.stringify(song));
+  }
+
+  function getDefaultBankForNewSong(setlist) {
+    if (BANKS.includes(state.settings.lastBank)) return state.settings.lastBank;
+    const lastSong = setlist?.songs?.length ? setlist.songs[setlist.songs.length - 1] : null;
+    if (lastSong?.program?.bank && BANKS.includes(lastSong.program.bank)) {
+      return lastSong.program.bank;
+    }
+    return 'A';
   }
 
   function openSongModal(songId = null) {
@@ -2581,12 +3142,17 @@
       draftSong = cloneSong(existing);
       el.songModalTitle.textContent = 'Редактировать песню';
     } else {
+      const rememberedBank = getDefaultBankForNewSong(sl);
       draftSong = normalizeSong({
         title: `Песня ${(sl?.songs.length || 0) + 1}`,
-        program: { enabled: true, mode: 'nord_program', bank: 'A', page: 1, slot: 1 }
+        program: { enabled: true, mode: 'nord_program', bank: rememberedBank, page: 1, slot: 1 }
       });
       el.songModalTitle.textContent = 'Новая песня';
     }
+
+    calcPendingPage = null;
+    calcCleared = false;
+    bankPickerOpen = false;
 
     el.editSongTitle.value = draftSong.title;
     el.editSongKey.value = draftSong.key;
@@ -2614,7 +3180,6 @@
     el.rawLsbVal.value = String(draftSong.program.raw.lsb);
     syncRawPcInputFromWire();
 
-    syncQuickPatchInput();
     renderProgramEditor();
     renderCcEditorList();
 
@@ -2625,6 +3190,13 @@
     el.songModalBackdrop.classList.add('hidden');
     draftSong = null;
     editingSongId = null;
+    calcPendingPage = null;
+    calcCleared = false;
+    bankPickerOpen = false;
+    if (pendingRemoteApplyAfterEdit) {
+      pendingRemoteApplyAfterEdit = false;
+      syncNow({ interactive: false });
+    }
   }
 
   function syncRawPcInputFromWire() {
@@ -2636,14 +3208,43 @@
     el.rawPcVal.value = String(isOneBased ? wire + 1 : wire);
   }
 
-  function syncQuickPatchInput() {
-    if (draftSong.program.mode === 'nord_live') {
-      el.quickPatchInput.value = `Live ${draftSong.program.liveSlot}`;
-    } else if (draftSong.program.mode === 'nord_program') {
-      el.quickPatchInput.value = `${draftSong.program.bank} ${draftSong.program.page}${draftSong.program.slot}`;
+  function commitPendingCalcDigit() {
+    if (!draftSong || calcPendingPage === null) return;
+    draftSong.program.page = calcPendingPage;
+    draftSong.program.slot = clampMidi(draftSong.program.slot ?? 1, 1, 8);
+    calcPendingPage = null;
+    calcCleared = false;
+  }
+
+  function handleCalcDigit(digit) {
+    if (!draftSong) return;
+    const d = clampMidi(digit, 1, 8);
+    draftSong.program.mode = 'nord_program';
+    if (calcPendingPage === null) {
+      calcPendingPage = d;
+      calcCleared = false;
+      triggerHaptic('tap');
     } else {
-      el.quickPatchInput.value = '';
+      draftSong.program.page = calcPendingPage;
+      draftSong.program.slot = d;
+      calcPendingPage = null;
+      calcCleared = false;
+      triggerHaptic('confirm');
     }
+    renderProgramEditor();
+  }
+
+  function handleCalcBackspace() {
+    if (!draftSong) return;
+    draftSong.program.mode = 'nord_program';
+    if (calcPendingPage !== null) {
+      calcPendingPage = null;
+      calcCleared = true;
+    } else if (!calcCleared) {
+      calcPendingPage = clampMidi(draftSong.program.page ?? 1, 1, 8);
+    }
+    triggerHaptic('tap');
+    renderProgramEditor();
   }
 
   function renderProgramEditor() {
@@ -2658,7 +3259,29 @@
     el.paneProgLive.classList.toggle('hidden', p.mode !== 'nord_live');
     el.paneProgRaw.classList.toggle('hidden', p.mode !== 'raw');
 
-    // Bank buttons A-H
+    // Variant 1 Bank button + Calculator readout
+    el.btnBankDropdown.textContent = `${p.bank} ▾`;
+    el.btnBankDropdown.classList.toggle('open', bankPickerOpen);
+    el.btnBankDropdown.setAttribute('aria-expanded', String(bankPickerOpen));
+
+    if (calcPendingPage !== null) {
+      el.patchCalcDisplay.textContent = `${p.bank} ${calcPendingPage}_`;
+      el.patchCalcDisplay.classList.add('pending');
+    } else if (calcCleared) {
+      el.patchCalcDisplay.textContent = `${p.bank} __`;
+      el.patchCalcDisplay.classList.add('pending');
+    } else {
+      el.patchCalcDisplay.textContent = `${p.bank} ${p.page}${p.slot}`;
+      el.patchCalcDisplay.classList.remove('pending');
+    }
+
+    el.calcPadGrid.querySelectorAll('[data-digit]').forEach(btn => {
+      const d = parseInt(btn.dataset.digit, 10);
+      btn.classList.toggle('active-digit', calcPendingPage !== null && calcPendingPage === d);
+    });
+
+    // Collapsible Bank buttons A-H (4x2)
+    el.bankButtons.classList.toggle('hidden', !bankPickerOpen);
     el.bankButtons.innerHTML = '';
     BANKS.forEach(b => {
       const btn = document.createElement('button');
@@ -2667,41 +3290,13 @@
       btn.textContent = b;
       btn.addEventListener('click', () => {
         p.bank = b;
-        syncQuickPatchInput();
+        state.settings.lastBank = b;
+        bankPickerOpen = false;
+        triggerHaptic('tap');
         renderProgramEditor();
       });
       el.bankButtons.appendChild(btn);
     });
-
-    // Page buttons 1-8
-    el.pageButtons.innerHTML = '';
-    for (let pg = 1; pg <= 8; pg++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pick-btn' + (p.page === pg ? ' selected' : '');
-      btn.textContent = String(pg);
-      btn.addEventListener('click', () => {
-        p.page = pg;
-        syncQuickPatchInput();
-        renderProgramEditor();
-      });
-      el.pageButtons.appendChild(btn);
-    }
-
-    // Slot buttons 1-8
-    el.slotButtons.innerHTML = '';
-    for (let sl = 1; sl <= 8; sl++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'pick-btn' + (p.slot === sl ? ' selected' : '');
-      btn.textContent = String(sl);
-      btn.addEventListener('click', () => {
-        p.slot = sl;
-        syncQuickPatchInput();
-        renderProgramEditor();
-      });
-      el.slotButtons.appendChild(btn);
-    }
 
     // Live buttons 1-8
     el.liveButtons.innerHTML = '';
@@ -2712,7 +3307,7 @@
       btn.textContent = `L${lv}`;
       btn.addEventListener('click', () => {
         p.liveSlot = lv;
-        syncQuickPatchInput();
+        triggerHaptic('tap');
         renderProgramEditor();
       });
       el.liveButtons.appendChild(btn);
@@ -2736,19 +3331,238 @@
     }
   }
 
-  function renderCcEditorList() {
-    const list = draftSong.ccList;
-    el.ccListContainer.innerHTML = '';
-    if (list.length === 0) {
-      const empty = document.createElement('div');
-      empty.style.fontSize = '0.84rem';
-      empty.style.color = 'var(--text-dim)';
-      empty.textContent = 'Нет команд';
-      el.ccListContainer.appendChild(empty);
-      return;
+  function findPrimaryLayerIds(ccList) {
+    const ids = new Set();
+    LAYER_FADERS.forEach(fader => {
+      const match = ccList.find(c => c.cc === fader.cc && !c.channel && !(c.delayMs > 0))
+        || ccList.find(c => c.cc === fader.cc);
+      if (match) ids.add(match.id);
+    });
+    return ids;
+  }
+
+  function findPrimaryLayerItem(ccList, cc) {
+    return ccList.find(c => c.cc === cc && !c.channel && !(c.delayMs > 0))
+      || ccList.find(c => c.cc === cc)
+      || null;
+  }
+
+  function ensurePrimaryLayerItem(ccList, faderDef) {
+    let item = findPrimaryLayerItem(ccList, faderDef.cc);
+    if (!item) {
+      item = {
+        id: uid('cc'),
+        enabled: false,
+        channel: null,
+        cc: faderDef.cc,
+        value: 100,
+        delayMs: 0,
+        label: faderDef.label
+      };
+      ccList.push(item);
+    }
+    return item;
+  }
+
+  function updateFaderColVisual(colEl, item) {
+    const enabled = Boolean(item && item.enabled);
+    const value = clampMidi(item ? item.value : 100, 0, 127);
+
+    colEl.classList.toggle('active', enabled);
+
+    const valEl = colEl.querySelector('.ns4-fader-val');
+    if (valEl) valEl.textContent = enabled ? String(value) : '—';
+
+    const trackEl = colEl.querySelector('.ns4-fader-track');
+    if (trackEl) {
+      trackEl.setAttribute('aria-valuenow', String(value));
+      trackEl.setAttribute('aria-valuetext', enabled ? String(value) : 'Выключен');
     }
 
-    list.forEach((item, idx) => {
+    const capEl = colEl.querySelector('.ns4-fader-cap');
+    if (capEl) {
+      const pct = (value / 127) * 86 + 7; // keeps cap nicely inside 112px slot
+      capEl.style.bottom = `${pct.toFixed(2)}%`;
+    }
+
+    const ledSquares = colEl.querySelectorAll('.ns4-led-sq');
+    const segments = computeLedSegments(value, enabled);
+    ledSquares.forEach((sq, idx) => {
+      const seg = segments[idx];
+      sq.classList.toggle('lit', seg.lit);
+      sq.style.opacity = seg.lit ? String(seg.opacity) : '';
+    });
+
+    const onBtn = colEl.querySelector('.ns4-on-btn');
+    if (onBtn) {
+      onBtn.setAttribute('aria-pressed', String(enabled));
+    }
+  }
+
+  function renderNs4FaderPanel() {
+    el.ns4FaderPanel.innerHTML = '';
+    const list = draftSong.ccList;
+    const sections = ['ORGAN', 'PIANO', 'SYNTH'];
+
+    sections.forEach(secName => {
+      const secBox = document.createElement('div');
+      secBox.className = 'ns4-section';
+
+      const secHeader = document.createElement('div');
+      secHeader.className = 'ns4-section-header';
+      secHeader.textContent = secName;
+
+      const row = document.createElement('div');
+      row.className = 'ns4-faders-row';
+
+      LAYER_FADERS.filter(f => f.section === secName).forEach(faderDef => {
+        const col = document.createElement('div');
+        col.className = 'ns4-fader-col';
+        col.dataset.cc = String(faderDef.cc);
+
+        const valLabel = document.createElement('div');
+        valLabel.className = 'ns4-fader-val';
+
+        const body = document.createElement('div');
+        body.className = 'ns4-fader-body';
+
+        const track = document.createElement('div');
+        track.className = 'ns4-fader-track';
+        track.setAttribute('role', 'slider');
+        track.setAttribute('tabindex', '0');
+        track.setAttribute('aria-valuemin', '0');
+        track.setAttribute('aria-valuemax', '127');
+        track.setAttribute('aria-label', `${faderDef.section} ${faderDef.layer} (CC ${faderDef.cc})`);
+
+        const slot = document.createElement('div');
+        slot.className = 'ns4-fader-slot';
+        const cap = document.createElement('div');
+        cap.className = 'ns4-fader-cap';
+        track.append(slot, cap);
+
+        const ledBar = document.createElement('div');
+        ledBar.className = 'ns4-led-bar';
+        for (let s = 0; s < LED_SEGMENTS; s++) {
+          const sq = document.createElement('div');
+          sq.className = 'ns4-led-sq';
+          ledBar.appendChild(sq);
+        }
+
+        body.append(track, ledBar);
+
+        const layerLbl = document.createElement('div');
+        layerLbl.className = 'ns4-layer-label';
+        layerLbl.textContent = faderDef.layer;
+
+        const onBtn = document.createElement('button');
+        onBtn.type = 'button';
+        onBtn.className = 'ns4-on-btn';
+        onBtn.title = `Вкл/выкл ${faderDef.label} (CC ${faderDef.cc})`;
+        const dot = document.createElement('span');
+        dot.className = 'on-dot';
+        const onTxt = document.createElement('span');
+        onTxt.textContent = 'ON';
+        onBtn.append(dot, onTxt);
+
+        const applyPointerValue = (clientY, isInitial) => {
+          const rect = track.getBoundingClientRect();
+          const pad = 8;
+          const usable = Math.max(1, rect.height - pad * 2);
+          const rel = 1 - (clientY - (rect.top + pad)) / usable;
+          const clamped = Math.max(0, Math.min(1, rel));
+          const nextVal = Math.round(clamped * 127);
+
+          const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
+          const wasEnabled = item.enabled;
+          const prevVal = item.value;
+          if (!item.enabled) item.enabled = true;
+          item.value = nextVal;
+
+          updateFaderColVisual(col, item);
+          if (isInitial && !wasEnabled) {
+            triggerHaptic('tap');
+          } else {
+            triggerHaptic('fader', nextVal, prevVal);
+          }
+        };
+
+        let activePointerId = null;
+        track.addEventListener('pointerdown', e => {
+          e.preventDefault();
+          activePointerId = e.pointerId;
+          try { track.setPointerCapture(e.pointerId); } catch {}
+          applyPointerValue(e.clientY, true);
+        });
+        track.addEventListener('pointermove', e => {
+          if (activePointerId !== e.pointerId) return;
+          applyPointerValue(e.clientY, false);
+        });
+        const endDrag = e => {
+          if (activePointerId !== e.pointerId) return;
+          activePointerId = null;
+          try { track.releasePointerCapture(e.pointerId); } catch {}
+        };
+        track.addEventListener('pointerup', endDrag);
+        track.addEventListener('pointercancel', endDrag);
+
+        track.addEventListener('keydown', e => {
+          const step = e.shiftKey ? 8 : 1;
+          if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
+            const prev = item.value;
+            item.enabled = true;
+            item.value = clampMidi(item.value + step, 0, 127);
+            updateFaderColVisual(col, item);
+            triggerHaptic('fader', item.value, prev);
+          } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
+            const prev = item.value;
+            item.enabled = true;
+            item.value = clampMidi(item.value - step, 0, 127);
+            updateFaderColVisual(col, item);
+            triggerHaptic('fader', item.value, prev);
+          }
+        });
+
+        onBtn.addEventListener('click', () => {
+          const existing = findPrimaryLayerItem(draftSong.ccList, faderDef.cc);
+          if (existing) {
+            existing.enabled = !existing.enabled;
+            updateFaderColVisual(col, existing);
+          } else {
+            const created = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
+            created.enabled = true;
+            updateFaderColVisual(col, created);
+          }
+          triggerHaptic('tap');
+        });
+
+        col.append(valLabel, body, layerLbl, onBtn);
+        updateFaderColVisual(col, findPrimaryLayerItem(list, faderDef.cc));
+        row.appendChild(col);
+      });
+
+      secBox.append(secHeader, row);
+      el.ns4FaderPanel.appendChild(secBox);
+    });
+  }
+
+  function renderCcEditorList() {
+    renderNs4FaderPanel();
+
+    const list = draftSong.ccList;
+    const primaryIds = findPrimaryLayerIds(list);
+    const extraEntries = list
+      .map((item, origIdx) => ({ item, origIdx }))
+      .filter(({ item }) => !primaryIds.has(item.id));
+
+    el.extraCcWrap.classList.toggle('hidden', extraEntries.length === 0);
+    el.ccListContainer.innerHTML = '';
+    if (extraEntries.length === 0) return;
+
+    extraEntries.forEach(({ item, origIdx }) => {
       const row = document.createElement('div');
       row.className = 'cc-row' + (item.enabled ? '' : ' disabled');
 
@@ -2792,6 +3606,7 @@
           item.cc = clampMidi(presetSel.value);
           item.label = CC_NAME_MAP[item.cc] || '';
           ccInput.value = String(item.cc);
+          if (LAYER_FADER_CC_SET.has(item.cc)) renderNs4FaderPanel();
         }
       });
 
@@ -2814,7 +3629,7 @@
       btnDel.className = 'btn-sm btn-danger btn-icon';
       btnDel.textContent = '✕';
       btnDel.addEventListener('click', () => {
-        list.splice(idx, 1);
+        list.splice(origIdx, 1);
         renderCcEditorList();
       });
 
@@ -2905,10 +3720,10 @@
         btnUp.type = 'button';
         btnUp.className = 'btn-sm btn-icon';
         btnUp.textContent = '↑';
-        btnUp.disabled = idx === 0;
+        btnUp.disabled = origIdx === 0;
         btnUp.addEventListener('click', () => {
-          const [x] = list.splice(idx, 1);
-          list.splice(idx - 1, 0, x);
+          const [x] = list.splice(origIdx, 1);
+          list.splice(origIdx - 1, 0, x);
           renderCcEditorList();
         });
 
@@ -2916,10 +3731,10 @@
         btnDown.type = 'button';
         btnDown.className = 'btn-sm btn-icon';
         btnDown.textContent = '↓';
-        btnDown.disabled = idx === list.length - 1;
+        btnDown.disabled = origIdx === list.length - 1;
         btnDown.addEventListener('click', () => {
-          const [x] = list.splice(idx, 1);
-          list.splice(idx + 1, 0, x);
+          const [x] = list.splice(origIdx, 1);
+          list.splice(origIdx + 1, 0, x);
           renderCcEditorList();
         });
 
@@ -2961,10 +3776,14 @@
   }
 
   function saveDraftSong() {
+    commitPendingCalcDigit();
     syncDraftFromFields();
     const sl = getActiveSetlist();
     if (!sl) return;
     const normalized = normalizeSong(draftSong);
+    if (normalized.program.mode === 'nord_program') {
+      state.settings.lastBank = normalized.program.bank;
+    }
 
     if (editingSongId) {
       const idx = sl.songs.findIndex(s => s.id === editingSongId);
@@ -2974,11 +3793,469 @@
       activeSongId = normalized.id;
     }
 
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
     closeSongModal();
+    triggerHaptic('confirm');
     showToast('Песня сохранена');
+  }
+
+  function handleTestDraftMidi() {
+    if (!draftSong) return;
+    commitPendingCalcDigit();
+    syncDraftFromFields();
+    renderProgramEditor();
+    triggerSongMidi(draftSong, { isTest: true });
+    triggerHaptic('confirm');
+    const port = getSelectedOutputPort();
+    showToast(port
+      ? `Отправлено в ${port.name}`
+      : 'Порт не выбран — проверено в MIDI Логе (симуляция)');
+  }
+
+  // ---------------- Cloud Sync Engine (Two-Phone Sync) ----------------
+
+  let syncPushTimer = null;
+  let syncInFlight = false;
+  let lastAutoPullAt = 0;
+  let pendingRemoteApplyAfterEdit = false;
+  let syncUiState = 'off'; // 'off' | 'synced' | 'syncing' | 'error'
+  let syncLastError = '';
+
+  function loadSyncConfig() {
+    const def = {
+      enabled: false,
+      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'jsonblob',
+      apiBaseUrl: DEFAULT_SYNC_API_URL,
+      roomId: '',
+      writeKey: '',
+      lastSyncedAt: 0
+    };
+    try {
+      const raw = localStorage.getItem(SYNC_CONFIG_KEY);
+      if (!raw) return def;
+      const p = JSON.parse(raw);
+      return {
+        enabled: Boolean(p.enabled && p.roomId),
+        provider: p.provider === 'custom' ? 'custom' : 'jsonblob',
+        apiBaseUrl: String(p.apiBaseUrl || DEFAULT_SYNC_API_URL || '').replace(/\/+$/, ''),
+        roomId: String(p.roomId || ''),
+        writeKey: String(p.writeKey || ''),
+        lastSyncedAt: Number(p.lastSyncedAt) || 0
+      };
+    } catch {
+      return def;
+    }
+  }
+
+  let syncConfig = loadSyncConfig();
+
+  function saveSyncConfig() {
+    try {
+      localStorage.setItem(SYNC_CONFIG_KEY, JSON.stringify(syncConfig));
+    } catch {}
+    updateSyncUI();
+  }
+
+  function hasSyncBackup() {
+    try {
+      return Boolean(localStorage.getItem(BACKUP_STORAGE_KEY));
+    } catch {
+      return false;
+    }
+  }
+
+  function backupBeforeSync(reason) {
+    try {
+      localStorage.setItem(BACKUP_STORAGE_KEY, JSON.stringify({
+        backedUpAt: Date.now(),
+        reason,
+        state
+      }));
+    } catch {}
+  }
+
+  function restoreSyncBackup() {
+    try {
+      const raw = localStorage.getItem(BACKUP_STORAGE_KEY);
+      if (!raw) {
+        showToast('Резервная копия не найдена');
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      const restored = normalizeStateObject(parsed?.state, Date.now());
+      if (!restored) throw new Error('Некорректный формат резервной копии');
+
+      restored.settings.selectedPortId = state.settings.selectedPortId;
+      restored.settings.selectedPortName = state.settings.selectedPortName;
+      restored.updatedAt = Date.now();
+      state = restored;
+      activeSongId = null;
+      touchAndSaveState();
+
+      populateChannelSelect(el.globalChannelSelect, false);
+      el.globalChannelSelect.value = String(state.settings.globalChannel);
+      renderSetlistSelect();
+      renderSongs();
+      updateSyncUI();
+      showToast('Локальная копия восстановлена');
+    } catch (err) {
+      showToast('Ошибка отката: ' + err.message);
+    }
+  }
+
+  function utf8ToBase64Url(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function base64UrlToUtf8(b64u) {
+    let b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function encodeSyncToken(cfg) {
+    const payload = {
+      p: cfg.provider === 'custom' ? 'c' : 'j',
+      id: cfg.roomId
+    };
+    if (cfg.writeKey) payload.k = cfg.writeKey;
+    if (cfg.provider === 'custom' && cfg.apiBaseUrl) payload.u = cfg.apiBaseUrl;
+    return utf8ToBase64Url(JSON.stringify(payload));
+  }
+
+  function decodeSyncToken(tokenStr) {
+    const clean = String(tokenStr || '').trim();
+    if (!clean) return null;
+    const hashMatch = clean.match(/#sync=([A-Za-z0-9\-_]+)/);
+    const token = hashMatch ? hashMatch[1] : clean.replace(/^sync=/i, '');
+    try {
+      const obj = JSON.parse(base64UrlToUtf8(token));
+      if (!obj || !obj.id) return null;
+      const provider = obj.p === 'c' ? 'custom' : 'jsonblob';
+      const apiBaseUrl = provider === 'custom'
+        ? String(obj.u || DEFAULT_SYNC_API_URL || '').replace(/\/+$/, '')
+        : '';
+      if (provider === 'custom' && !apiBaseUrl) return null;
+      return {
+        enabled: true,
+        provider,
+        apiBaseUrl,
+        roomId: String(obj.id),
+        writeKey: String(obj.k || ''),
+        lastSyncedAt: 0
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function buildShareSyncUrl() {
+    if (!syncConfig.enabled || !syncConfig.roomId) return '';
+    const token = encodeSyncToken(syncConfig);
+    return `${location.origin}${location.pathname}#sync=${token}`;
+  }
+
+  function buildCloudPayload() {
+    const clone = JSON.parse(JSON.stringify(state));
+    if (clone.settings) {
+      delete clone.settings.selectedPortId;
+      delete clone.settings.selectedPortName;
+    }
+    return {
+      app: 'nord-sheets',
+      updatedAt: Number(state.updatedAt) || 0,
+      state: clone
+    };
+  }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: ctrl.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function cloudCreateRoom(cfg) {
+    const payload = buildCloudPayload();
+    if (cfg.provider === 'custom') {
+      const base = cfg.apiBaseUrl.replace(/\/+$/, '');
+      const res = await fetchWithTimeout(`${base}/api/sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data?.id) throw new Error('Сервер не вернул ID комнаты');
+      return {
+        roomId: String(data.id),
+        writeKey: String(data.writeKey || ''),
+        updatedAt: Number(data.updatedAt) || payload.updatedAt
+      };
+    }
+
+    const res = await fetchWithTimeout(JSONBLOB_API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`Облако вернуло HTTP ${res.status}`);
+    let roomId = res.headers.get('X-jsonblob-id') || '';
+    if (!roomId) {
+      const loc = res.headers.get('Location') || '';
+      const m = loc.match(/([A-Za-z0-9_-]+)\/?$/);
+      if (m) roomId = m[1];
+    }
+    if (!roomId) throw new Error('Не удалось получить ID облачной комнаты');
+    return { roomId, writeKey: '', updatedAt: payload.updatedAt };
+  }
+
+  async function cloudPullRoom(cfg) {
+    const url = cfg.provider === 'custom'
+      ? `${cfg.apiBaseUrl.replace(/\/+$/, '')}/api/sync/${encodeURIComponent(cfg.roomId)}`
+      : `${JSONBLOB_API_URL}/${encodeURIComponent(cfg.roomId)}`;
+    const res = await fetchWithTimeout(url, { method: 'GET' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = await res.json();
+    if (!data || !data.state) throw new Error('В облаке нет данных сет-листов');
+    return {
+      updatedAt: Number(data.updatedAt ?? data.state?.updatedAt) || 0,
+      state: data.state
+    };
+  }
+
+  async function cloudPushRoom(cfg) {
+    const payload = buildCloudPayload();
+    if (cfg.provider === 'custom') {
+      const url = `${cfg.apiBaseUrl.replace(/\/+$/, '')}/api/sync/${encodeURIComponent(cfg.roomId)}`;
+      const headers = { 'Content-Type': 'application/json' };
+      if (cfg.writeKey) headers['X-Sync-Key'] = cfg.writeKey;
+      const res = await fetchWithTimeout(url, {
+        method: 'PUT',
+        headers,
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return;
+    }
+
+    const url = `${JSONBLOB_API_URL}/${encodeURIComponent(cfg.roomId)}`;
+    const res = await fetchWithTimeout(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  }
+
+  function applyRemoteState(remoteStateObj, remoteUpdatedAt) {
+    const normalized = normalizeStateObject(remoteStateObj, remoteUpdatedAt || Date.now());
+    if (!normalized) throw new Error('Некорректный формат удалённых данных');
+
+    if (state.updatedAt > 0) {
+      backupBeforeSync('remote_pull');
+    }
+
+    normalized.settings.selectedPortId = state.settings.selectedPortId;
+    normalized.settings.selectedPortName = state.settings.selectedPortName;
+    normalized.updatedAt = remoteUpdatedAt || normalized.updatedAt || Date.now();
+    state = normalized;
+
+    const sl = getActiveSetlist();
+    if (activeSongId && !sl?.songs.some(s => s.id === activeSongId)) {
+      activeSongId = null;
+    }
+
+    saveState();
+    populateChannelSelect(el.globalChannelSelect, false);
+    el.globalChannelSelect.value = String(state.settings.globalChannel);
+    renderSetlistSelect();
+    renderSongs();
+  }
+
+  async function syncNow({ interactive = false } = {}) {
+    if (!syncConfig.enabled || !syncConfig.roomId) return;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    syncUiState = 'syncing';
+    syncLastError = '';
+    updateSyncUI();
+
+    try {
+      const remote = await cloudPullRoom(syncConfig);
+      const remoteTs = Number(remote.updatedAt) || 0;
+      const localTs = Number(state.updatedAt) || 0;
+
+      if (remoteTs > localTs) {
+        const modalEditing = !el.songModalBackdrop.classList.contains('hidden');
+        if (modalEditing) {
+          pendingRemoteApplyAfterEdit = true;
+          syncUiState = 'synced';
+          if (interactive) showToast('Обновление применится после закрытия редактора');
+        } else {
+          applyRemoteState(remote.state, remoteTs);
+          syncConfig.lastSyncedAt = Date.now();
+          saveSyncConfig();
+          syncUiState = 'synced';
+          showToast('Синхронизировано из облака');
+        }
+      } else if (localTs > remoteTs) {
+        await cloudPushRoom(syncConfig);
+        syncConfig.lastSyncedAt = Date.now();
+        saveSyncConfig();
+        syncUiState = 'synced';
+        if (interactive) showToast('Изменения отправлены в облако');
+      } else {
+        syncConfig.lastSyncedAt = Date.now();
+        saveSyncConfig();
+        syncUiState = 'synced';
+        if (interactive) showToast('Всё уже синхронизировано');
+      }
+    } catch (err) {
+      syncUiState = 'error';
+      syncLastError = err && err.name === 'AbortError' ? 'Таймаут сети' : (err?.message || 'Ошибка сети');
+      if (interactive) showToast('Ошибка синхронизации: ' + syncLastError);
+    } finally {
+      syncInFlight = false;
+      updateSyncUI();
+    }
+  }
+
+  function scheduleSyncPush() {
+    if (!syncConfig.enabled || !syncConfig.roomId) return;
+    clearTimeout(syncPushTimer);
+    syncPushTimer = setTimeout(() => {
+      syncNow({ interactive: false });
+    }, 900);
+  }
+
+  function updateSyncUI() {
+    const isPaired = Boolean(syncConfig.enabled && syncConfig.roomId);
+    const visualState = !isPaired
+      ? 'off'
+      : (syncUiState === 'off' ? 'synced' : syncUiState);
+
+    el.syncStatusBtn.className = 'sync-pill' + (visualState !== 'off' ? ` ${visualState}` : '');
+    el.syncStatusBtn.title = !isPaired
+      ? 'Синхронизация не подключена'
+      : (visualState === 'error'
+          ? `Ошибка синхронизации: ${syncLastError}`
+          : (visualState === 'syncing' ? 'Синхронизация...' : 'Синхронизация телефонов активна'));
+
+    if (!el.syncStatusBadge) return;
+    el.syncUnpairedControls.classList.toggle('hidden', isPaired);
+    el.syncPairedControls.classList.toggle('hidden', !isPaired);
+    el.btnRestoreSyncBackup.classList.toggle('hidden', !hasSyncBackup());
+
+    if (!isPaired) {
+      el.syncStatusBadge.className = 'sync-badge';
+      el.syncStatusLabel.textContent = 'Не подключена';
+      el.syncLastTime.textContent = '';
+      el.syncDetailText.textContent = 'Создайте облачную пару, чтобы сет-листы автоматически синхронизировались между двумя телефонами.';
+      el.syncCodePreview.classList.add('hidden');
+      return;
+    }
+
+    if (visualState === 'syncing') {
+      el.syncStatusBadge.className = 'sync-badge warn';
+      el.syncStatusLabel.textContent = 'Синхронизация...';
+    } else if (visualState === 'error') {
+      el.syncStatusBadge.className = 'sync-badge err';
+      el.syncStatusLabel.textContent = `Офлайн / ошибка (${syncLastError || 'нет сети'})`;
+    } else {
+      el.syncStatusBadge.className = 'sync-badge ok';
+      el.syncStatusLabel.textContent = syncConfig.provider === 'custom'
+        ? 'Подключена (свой сервер)'
+        : 'Подключена (облако)';
+    }
+
+    el.syncLastTime.textContent = syncConfig.lastSyncedAt
+      ? `Обновлено ${new Date(syncConfig.lastSyncedAt).toTimeString().slice(0, 5)}`
+      : '';
+    el.syncDetailText.textContent = `Комната ${syncConfig.roomId}. Любые правки автоматически отправляются на второй телефон.`;
+    el.syncCodePreview.textContent = encodeSyncToken(syncConfig);
+    el.syncCodePreview.classList.remove('hidden');
+  }
+
+  async function joinSyncWithConfig(newCfg) {
+    syncUiState = 'syncing';
+    updateSyncUI();
+    try {
+      const remote = await cloudPullRoom(newCfg);
+      const remoteTs = Number(remote.updatedAt) || 0;
+      const localTs = Number(state.updatedAt) || 0;
+
+      syncConfig = { ...newCfg, lastSyncedAt: Date.now() };
+
+      if (localTs === 0) {
+        applyRemoteState(remote.state, remoteTs);
+        saveSyncConfig();
+        syncUiState = 'synced';
+        showToast('Сет-листы загружены с первого телефона');
+      } else if (remoteTs > 0 && remoteTs !== localTs) {
+        const useCloud = confirm(
+          'На этом телефоне уже есть свои сет-листы.\n\n' +
+          'Нажмите «ОК», чтобы ЗАГРУЗИТЬ сет-листы из облака (локальные сохранятся в резервную копию).\n' +
+          'Нажмите «Отмена», чтобы ОТПРАВИТЬ текущие сет-листы этого телефона в облако.'
+        );
+        if (useCloud) {
+          applyRemoteState(remote.state, remoteTs);
+          showToast('Загружено из облака (старые в резервной копии)');
+        } else {
+          state.updatedAt = Math.max(Date.now(), remoteTs + 1);
+          saveState();
+          await cloudPushRoom(syncConfig);
+          showToast('Сет-листы отправлены в облако');
+        }
+        saveSyncConfig();
+        syncUiState = 'synced';
+      } else {
+        saveSyncConfig();
+        syncUiState = 'synced';
+        showToast('Пара подключена');
+      }
+    } catch (err) {
+      syncConfig = newCfg;
+      saveSyncConfig();
+      syncUiState = 'error';
+      syncLastError = err?.message || 'Ошибка подключения';
+      showToast('Пара сохранена, но сеть недоступна: ' + syncLastError);
+    } finally {
+      updateSyncUI();
+    }
+  }
+
+  async function handleBootSync() {
+    const hash = location.hash || '';
+    const match = hash.match(/#sync=([A-Za-z0-9\-_]+)/);
+    if (match) {
+      const parsedCfg = decodeSyncToken(match[1]);
+      try {
+        history.replaceState(null, '', location.pathname + location.search);
+      } catch {}
+      if (parsedCfg) {
+        await joinSyncWithConfig(parsedCfg);
+        return;
+      }
+      showToast('Некорректная ссылка синхронизации');
+    }
+
+    if (syncConfig.enabled && syncConfig.roomId) {
+      await syncNow({ interactive: false });
+    } else {
+      updateSyncUI();
+    }
   }
 
   // ---------------- Event Wiring ----------------
@@ -3019,7 +4296,7 @@
 
   el.globalChannelSelect.addEventListener('change', () => {
     state.settings.globalChannel = clampMidi(el.globalChannelSelect.value, 1, 16);
-    saveState();
+    touchAndSaveState();
     if (draftSong) {
       populateChannelSelect(el.editProgChannel, true);
       el.editProgChannel.value = draftSong.program.channel ? String(draftSong.program.channel) : '';
@@ -3048,7 +4325,7 @@
   el.setlistSelect.addEventListener('change', () => {
     state.activeSetlistId = el.setlistSelect.value;
     activeSongId = null;
-    saveState();
+    touchAndSaveState();
     renderSongs();
   });
 
@@ -3059,7 +4336,7 @@
     state.setlists.push(newSl);
     state.activeSetlistId = newSl.id;
     activeSongId = null;
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
@@ -3071,7 +4348,7 @@
     const name = prompt('Новое название сет-листа:', sl.name);
     if (!name || !name.trim()) return;
     sl.name = name.trim();
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     toggleSetlistMenu(false);
   });
@@ -3092,7 +4369,7 @@
     state.setlists.push(copy);
     state.activeSetlistId = copy.id;
     activeSongId = null;
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
@@ -3106,7 +4383,7 @@
     state.setlists = state.setlists.filter(x => x.id !== sl.id);
     state.activeSetlistId = state.setlists[0].id;
     activeSongId = null;
-    saveState();
+    touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
@@ -3139,33 +4416,40 @@
 
   el.tabProgNord.addEventListener('click', () => {
     draftSong.program.mode = 'nord_program';
-    syncQuickPatchInput();
+    calcPendingPage = null;
+    calcCleared = false;
     renderProgramEditor();
   });
   el.tabProgLive.addEventListener('click', () => {
     draftSong.program.mode = 'nord_live';
-    syncQuickPatchInput();
+    calcPendingPage = null;
+    calcCleared = false;
+    bankPickerOpen = false;
     renderProgramEditor();
   });
   el.tabProgRaw.addEventListener('click', () => {
     draftSong.program.mode = 'raw';
+    calcPendingPage = null;
+    calcCleared = false;
+    bankPickerOpen = false;
     syncRawPcInputFromWire();
     renderProgramEditor();
   });
 
-  el.quickPatchInput.addEventListener('input', () => {
-    const parsed = parseNordPatch(el.quickPatchInput.value);
-    if (!parsed) return;
-    if (parsed.mode === 'nord_live') {
-      draftSong.program.mode = 'nord_live';
-      draftSong.program.liveSlot = parsed.liveSlot;
-    } else {
-      draftSong.program.mode = 'nord_program';
-      draftSong.program.bank = parsed.bank;
-      draftSong.program.page = parsed.page;
-      draftSong.program.slot = parsed.slot;
-    }
+  el.btnBankDropdown.addEventListener('click', () => {
+    bankPickerOpen = !bankPickerOpen;
+    triggerHaptic('tap');
     renderProgramEditor();
+  });
+
+  el.calcPadGrid.addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if (!btn) return;
+    if (btn.dataset.digit) {
+      handleCalcDigit(parseInt(btn.dataset.digit, 10));
+    } else if (btn.dataset.action === 'backspace') {
+      handleCalcBackspace();
+    }
   });
 
   [el.rawSendMsb, el.rawMsbVal, el.rawSendLsb, el.rawLsbVal, el.rawPcVal, el.editProgChannel]
@@ -3215,32 +4499,151 @@
     });
   });
 
-  el.btnTestSongMidi.addEventListener('click', () => {
-    syncDraftFromFields();
-    triggerSongMidi(draftSong, { isTest: true });
-    const port = getSelectedOutputPort();
-    showToast(port
-      ? `Отправлено в ${port.name}`
-      : 'Порт не выбран — проверено в MIDI Логе (симуляция)');
-  });
-
+  el.btnTestSongMidi.addEventListener('click', handleTestDraftMidi);
+  el.btnTestCcMidi.addEventListener('click', handleTestDraftMidi);
   el.btnSaveSongModal.addEventListener('click', saveDraftSong);
 
-  // Settings Modal
-  el.btnOpenSettings.addEventListener('click', () => {
+  // Settings & Sync Modal
+  function openSettingsModal(scrollToSync = false) {
     toggleMidiDrawer(false);
     el.globalChannelSelect.value = String(state.settings.globalChannel);
     el.settingBankMode.value = state.settings.bankMode;
     el.settingDoubleTap.value = String(state.settings.doubleTapGuardMs);
     el.settingPcNumbering.value = state.settings.pcNumbering;
+    if (el.syncCustomUrlInput) {
+      el.syncCustomUrlInput.value = syncConfig.provider === 'custom' ? syncConfig.apiBaseUrl : DEFAULT_SYNC_API_URL;
+    }
+    updateSyncUI();
     el.settingsModalBackdrop.classList.remove('hidden');
+    if (scrollToSync && el.syncSectionBox) {
+      el.syncSectionBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  el.btnOpenSettings.addEventListener('click', () => openSettingsModal(false));
+  el.syncStatusBtn.addEventListener('click', () => openSettingsModal(true));
+
+  el.btnCreateSyncPair.addEventListener('click', async () => {
+    const customUrl = (el.syncCustomUrlInput?.value || '').trim().replace(/\/+$/, '');
+    const provider = customUrl ? 'custom' : 'jsonblob';
+    const baseCfg = {
+      enabled: true,
+      provider,
+      apiBaseUrl: customUrl,
+      roomId: '',
+      writeKey: '',
+      lastSyncedAt: 0
+    };
+    el.btnCreateSyncPair.disabled = true;
+    syncUiState = 'syncing';
+    updateSyncUI();
+    try {
+      if (state.updatedAt === 0) state.updatedAt = Date.now();
+      saveState();
+      const created = await cloudCreateRoom(baseCfg);
+      syncConfig = {
+        ...baseCfg,
+        roomId: created.roomId,
+        writeKey: created.writeKey || '',
+        lastSyncedAt: Date.now()
+      };
+      saveSyncConfig();
+      syncUiState = 'synced';
+      updateSyncUI();
+      showToast('Облачная пара создана! Отправьте ссылку на 2-й телефон');
+    } catch (err) {
+      syncUiState = 'error';
+      syncLastError = err?.message || 'Ошибка создания пары';
+      updateSyncUI();
+      showToast('Не удалось создать пару: ' + syncLastError);
+    } finally {
+      el.btnCreateSyncPair.disabled = false;
+    }
+  });
+
+  el.btnJoinSyncPair.addEventListener('click', async () => {
+    const parsed = decodeSyncToken(el.syncPairInput.value);
+    if (!parsed) {
+      showToast('Неверный код или ссылка #sync=...');
+      return;
+    }
+    el.syncPairInput.value = '';
+    await joinSyncWithConfig(parsed);
+  });
+
+  el.btnShareSyncLink.addEventListener('click', async () => {
+    const url = buildShareSyncUrl();
+    if (!url) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'NORD SHEETS · Синхронизация',
+          text: 'Откройте ссылку на втором телефоне для синхронизации сет-листов:',
+          url
+        });
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Ссылка синхронизации скопирована');
+    } catch {
+      prompt('Скопируйте ссылку для второго телефона:', url);
+    }
+  });
+
+  el.btnCopySyncCode.addEventListener('click', async () => {
+    const code = encodeSyncToken(syncConfig);
+    try {
+      await navigator.clipboard.writeText(code);
+      showToast('Код пары скопирован');
+    } catch {
+      prompt('Скопируйте код пары:', code);
+    }
+  });
+
+  el.btnSyncNow.addEventListener('click', () => syncNow({ interactive: true }));
+
+  el.btnUnpairSync.addEventListener('click', () => {
+    if (!confirm('Отключить облачную синхронизацию на этом телефоне? Локальные сет-листы останутся.')) return;
+    syncConfig = {
+      enabled: false,
+      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'jsonblob',
+      apiBaseUrl: DEFAULT_SYNC_API_URL,
+      roomId: '',
+      writeKey: '',
+      lastSyncedAt: 0
+    };
+    syncUiState = 'off';
+    syncLastError = '';
+    saveSyncConfig();
+    showToast('Синхронизация отключена');
+  });
+
+  el.btnRestoreSyncBackup.addEventListener('click', () => {
+    if (!confirm('Восстановить локальные сет-листы, которые были до последней синхронизации?')) return;
+    restoreSyncBackup();
   });
 
   function closeSettings() {
-    state.settings.bankMode = el.settingBankMode.value === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4';
-    state.settings.doubleTapGuardMs = clampMidi(el.settingDoubleTap.value, 0, 2000);
-    state.settings.pcNumbering = el.settingPcNumbering.value === '1-based' ? '1-based' : '0-based';
-    saveState();
+    const nextBankMode = el.settingBankMode.value === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4';
+    const nextGuard = clampMidi(el.settingDoubleTap.value, 0, 2000);
+    const nextPcNum = el.settingPcNumbering.value === '1-based' ? '1-based' : '0-based';
+    const changed =
+      state.settings.bankMode !== nextBankMode ||
+      state.settings.doubleTapGuardMs !== nextGuard ||
+      state.settings.pcNumbering !== nextPcNum;
+
+    state.settings.bankMode = nextBankMode;
+    state.settings.doubleTapGuardMs = nextGuard;
+    state.settings.pcNumbering = nextPcNum;
+    if (changed) {
+      touchAndSaveState();
+    } else {
+      saveState();
+    }
     el.settingsModalBackdrop.classList.add('hidden');
   }
 
@@ -3269,12 +4672,14 @@
     try {
       const text = await file.text();
       const parsed = JSON.parse(text);
-      if (!parsed || !Array.isArray(parsed.setlists) || parsed.setlists.length === 0) {
+      const imported = normalizeStateObject(parsed, Date.now());
+      if (!imported) {
         throw new Error('Файл не содержит корректных сет-листов');
       }
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
-      state = loadState();
+      imported.updatedAt = Date.now();
+      state = imported;
       activeSongId = null;
+      touchAndSaveState();
       populateChannelSelect(el.globalChannelSelect, false);
       el.globalChannelSelect.value = String(state.settings.globalChannel);
       renderSetlistSelect();
@@ -3295,7 +4700,7 @@
     state.settings.selectedPortId = prevPortId;
     state.settings.selectedPortName = prevPortName;
     activeSongId = null;
-    saveState();
+    touchAndSaveState();
     populateChannelSelect(el.globalChannelSelect, false);
     el.globalChannelSelect.value = String(state.settings.globalChannel);
     renderSetlistSelect();
@@ -3304,15 +4709,27 @@
     showToast('Загружен демо-сет-лист');
   });
 
-  // Keyboard shortcuts for stage / desktop testing
+  // Keyboard shortcuts for stage / desktop testing + calculator keys
   document.addEventListener('keydown', e => {
-    const modalOpen =
-      !el.songModalBackdrop.classList.contains('hidden') ||
-      !el.settingsModalBackdrop.classList.contains('hidden');
-    if (modalOpen) {
+    const tag = (document.activeElement?.tagName || '').toLowerCase();
+    const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
+    const songModalOpen = !el.songModalBackdrop.classList.contains('hidden');
+    const settingsModalOpen = !el.settingsModalBackdrop.classList.contains('hidden');
+
+    if (songModalOpen || settingsModalOpen) {
       if (e.key === 'Escape') {
-        if (!el.songModalBackdrop.classList.contains('hidden')) closeSongModal();
-        if (!el.settingsModalBackdrop.classList.contains('hidden')) closeSettings();
+        if (songModalOpen) closeSongModal();
+        if (settingsModalOpen) closeSettings();
+        return;
+      }
+      if (songModalOpen && !isTyping && draftSong?.program?.enabled && draftSong.program.mode === 'nord_program') {
+        if (/^[1-8]$/.test(e.key)) {
+          e.preventDefault();
+          handleCalcDigit(parseInt(e.key, 10));
+        } else if (e.key === 'Backspace') {
+          e.preventDefault();
+          handleCalcBackspace();
+        }
       }
       return;
     }
@@ -3323,8 +4740,7 @@
       return;
     }
 
-    const tag = (document.activeElement?.tagName || '').toLowerCase();
-    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (isTyping) return;
 
     if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
       e.preventDefault();
@@ -3340,8 +4756,35 @@
     }
   });
 
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && syncConfig.enabled && syncConfig.roomId) {
+      const now = Date.now();
+      if (now - lastAutoPullAt > 3000) {
+        lastAutoPullAt = now;
+        syncNow({ interactive: false });
+      }
+    }
+  });
+
+  window.addEventListener('online', () => {
+    if (syncConfig.enabled && syncConfig.roomId) {
+      const now = Date.now();
+      if (now - lastAutoPullAt > 3000) {
+        lastAutoPullAt = now;
+        syncNow({ interactive: false });
+      }
+    }
+  });
+
   // Expose pure helpers on window for diagnostics/testing if needed
-  window.__nordSheets = { parseNordPatch, computeNordMidi, formatNordPatch };
+  window.__nordSheets = {
+    parseNordPatch,
+    computeNordMidi,
+    formatNordPatch,
+    computeLedSegments,
+    encodeSyncToken,
+    decodeSyncToken
+  };
 
   // ---------------- Boot ----------------
   populateChannelSelect(el.globalChannelSelect, false);
@@ -3350,7 +4793,9 @@
   renderModeSwitch();
   renderSongs();
   renderLog();
+  updateSyncUI();
   initMidi();
+  handleBootSync();
 
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});

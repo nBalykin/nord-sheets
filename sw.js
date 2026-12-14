@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nord-sheets-v2';
+const CACHE_NAME = 'nord-sheets-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -39,6 +39,7 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.includes('/api/')) return;
 
   event.respondWith(
     fetch(req.url, { cache: 'no-cache' })
