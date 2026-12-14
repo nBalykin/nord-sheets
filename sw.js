@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nord-sheets-v3';
+const CACHE_NAME = 'nord-sheets-v4';
 const ASSETS = [
   './',
   './index.html',

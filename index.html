@@ -2160,6 +2160,7 @@
   const SYNC_CONFIG_KEY = 'nord_stage4_sync_cfg_v1';
   const BACKUP_STORAGE_KEY = 'nord_stage4_sheets_prev_backup_v1';
   const DEFAULT_SYNC_API_URL = '';
+  const TEXTDB_API_URL = 'https://textdb.dev/api/data';
   const JSONBLOB_API_URL = 'https://jsonblob.com/api/jsonBlob';
   const BANKS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
   const DEFAULT_PROG_DELAY_MS = 50;
@@ -4051,7 +4052,7 @@
   function loadSyncConfig() {
     const def = {
       enabled: false,
-      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'jsonblob',
+      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'textdb',
       apiBaseUrl: DEFAULT_SYNC_API_URL,
       roomId: '',
       writeKey: '',
@@ -4061,9 +4062,12 @@
       const raw = localStorage.getItem(SYNC_CONFIG_KEY);
       if (!raw) return def;
       const p = JSON.parse(raw);
+      const provider = p.provider === 'custom'
+        ? 'custom'
+        : (p.provider === 'jsonblob' ? 'jsonblob' : 'textdb');
       return {
         enabled: Boolean(p.enabled && p.roomId),
-        provider: p.provider === 'custom' ? 'custom' : 'jsonblob',
+        provider,
         apiBaseUrl: String(p.apiBaseUrl || DEFAULT_SYNC_API_URL || '').replace(/\/+$/, ''),
         roomId: String(p.roomId || ''),
         writeKey: String(p.writeKey || ''),
@@ -4148,7 +4152,7 @@
 
   function encodeSyncToken(cfg) {
     const payload = {
-      p: cfg.provider === 'custom' ? 'c' : 'j',
+      p: cfg.provider === 'custom' ? 'c' : (cfg.provider === 'jsonblob' ? 'j' : 't'),
       id: cfg.roomId
     };
     if (cfg.writeKey) payload.k = cfg.writeKey;
@@ -4164,7 +4168,7 @@
     try {
       const obj = JSON.parse(base64UrlToUtf8(token));
       if (!obj || !obj.id) return null;
-      const provider = obj.p === 'c' ? 'custom' : 'jsonblob';
+      const provider = obj.p === 'c' ? 'custom' : (obj.p === 't' ? 'textdb' : 'jsonblob');
       const apiBaseUrl = provider === 'custom'
         ? String(obj.u || DEFAULT_SYNC_API_URL || '').replace(/\/+$/, '')
         : '';
@@ -4211,6 +4215,15 @@
     }
   }
 
+  function generateSyncRoomId() {
+    if (window.crypto?.getRandomValues) {
+      const bytes = new Uint8Array(12);
+      window.crypto.getRandomValues(bytes);
+      return 'ns4_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+    }
+    return 'ns4_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  }
+
   async function cloudCreateRoom(cfg) {
     const payload = buildCloudPayload();
     if (cfg.provider === 'custom') {
@@ -4228,6 +4241,18 @@
         writeKey: String(data.writeKey || ''),
         updatedAt: Number(data.updatedAt) || payload.updatedAt
       };
+    }
+
+    if (cfg.provider === 'textdb') {
+      const roomId = generateSyncRoomId();
+      const res = await fetchWithTimeout(`${TEXTDB_API_URL}/${encodeURIComponent(roomId)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`Облако вернуло HTTP ${res.status}`);
+      await res.text();
+      return { roomId, writeKey: '', updatedAt: payload.updatedAt };
     }
 
     const res = await fetchWithTimeout(JSONBLOB_API_URL, {
@@ -4249,10 +4274,14 @@
   async function cloudPullRoom(cfg) {
     const url = cfg.provider === 'custom'
       ? `${cfg.apiBaseUrl.replace(/\/+$/, '')}/api/sync/${encodeURIComponent(cfg.roomId)}`
-      : `${JSONBLOB_API_URL}/${encodeURIComponent(cfg.roomId)}`;
+      : (cfg.provider === 'textdb'
+        ? `${TEXTDB_API_URL}/${encodeURIComponent(cfg.roomId)}`
+        : `${JSONBLOB_API_URL}/${encodeURIComponent(cfg.roomId)}`);
     const res = await fetchWithTimeout(url, { method: 'GET' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const data = cfg.provider === 'textdb'
+      ? JSON.parse(await res.text())
+      : await res.json();
     if (!data || !data.state) throw new Error('В облаке нет данных сет-листов');
     return {
       updatedAt: Number(data.updatedAt ?? data.state?.updatedAt) || 0,
@@ -4272,6 +4301,18 @@
         body: JSON.stringify(payload)
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return;
+    }
+
+    if (cfg.provider === 'textdb') {
+      const url = `${TEXTDB_API_URL}/${encodeURIComponent(cfg.roomId)}`;
+      const res = await fetchWithTimeout(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await res.text();
       return;
     }
 
@@ -4753,7 +4794,7 @@
 
   el.btnCreateSyncPair.addEventListener('click', async () => {
     const customUrl = (el.syncCustomUrlInput?.value || '').trim().replace(/\/+$/, '');
-    const provider = customUrl ? 'custom' : 'jsonblob';
+    const provider = customUrl ? 'custom' : 'textdb';
     const baseCfg = {
       enabled: true,
       provider,
@@ -4838,7 +4879,7 @@
     if (!confirm('Отключить облачную синхронизацию на этом телефоне? Локальные сет-листы останутся.')) return;
     syncConfig = {
       enabled: false,
-      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'jsonblob',
+      provider: DEFAULT_SYNC_API_URL ? 'custom' : 'textdb',
       apiBaseUrl: DEFAULT_SYNC_API_URL,
       roomId: '',
       writeKey: '',
