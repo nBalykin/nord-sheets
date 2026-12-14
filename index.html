@@ -2621,6 +2621,9 @@
   let uiMode = 'stage'; // 'stage' | 'edit'
   let activeSongId = null;
   let lastTriggerAt = 0;
+  let lastBadgeTapSongId = null;
+  let lastBadgeTapAt = 0;
+  const BADGE_DOUBLE_TAP_MS = 400;
   let pendingTimers = [];
   let midiAccess = null;
   let midiSupported = typeof navigator.requestMIDIAccess === 'function';
@@ -3162,6 +3165,23 @@
         : (ccCount > 0 ? `${ccCount} CC` : 'CC');
       badge.className = 'patch-badge' + (!song.program.enabled ? ' cc-only' : '');
       badge.textContent = patchText;
+      if (uiMode === 'stage') {
+        badge.title = 'Двойное нажатие — редактировать песню';
+      }
+      badge.addEventListener('click', e => {
+        if (uiMode !== 'stage') return;
+        const now = performance.now();
+        if (lastBadgeTapSongId === song.id && now - lastBadgeTapAt <= BADGE_DOUBLE_TAP_MS) {
+          e.stopPropagation();
+          e.preventDefault();
+          lastBadgeTapSongId = null;
+          lastBadgeTapAt = 0;
+          openSongModal(song.id);
+          return;
+        }
+        lastBadgeTapSongId = song.id;
+        lastBadgeTapAt = now;
+      });
       right.appendChild(badge);
 
       top.append(left, right);
@@ -3236,7 +3256,13 @@
         card.appendChild(metaRow);
       }
 
-      card.addEventListener('click', () => handleSongPress(song.id, card));
+      card.addEventListener('click', e => {
+        if (!e.target.closest('.patch-badge')) {
+          lastBadgeTapSongId = null;
+          lastBadgeTapAt = 0;
+        }
+        handleSongPress(song.id, card);
+      });
       card.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
