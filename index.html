@@ -1668,7 +1668,7 @@
     position: fixed;
     right: 14px;
     bottom: 96px;
-    z-index: 60;
+    z-index: 80;
     background: var(--surface-highest);
     border: 1px solid var(--border-strong);
     color: #fff;
@@ -1683,7 +1683,1124 @@
   }
   .toast.show { opacity: 1; transform: translateY(0); }
 
+  .song-grid.edit-mode .song-card {
+    cursor: grab;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  .song-card.drag-source {
+    opacity: 0.25;
+    border-style: dashed;
+    border-color: rgba(239, 59, 71, 0.55);
+    transform: none !important;
+  }
+  .drag-hint {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    margin-right: auto;
+    padding-left: 31px;
+    user-select: none;
+  }
+  body.is-dragging-reorder {
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grabbing;
+  }
+  body.is-dragging-reorder .song-grid,
+  body.is-dragging-reorder .org-song-list {
+    touch-action: none;
+  }
+  .drag-ghost-card {
+    position: fixed;
+    z-index: 95;
+    pointer-events: none;
+    margin: 0;
+    background: var(--card-hover);
+    border: 1px solid var(--nord-red-bright);
+    box-shadow: 0 18px 44px rgba(0, 0, 0, 0.72), 0 0 0 2px rgba(239, 59, 71, 0.35);
+    transform: scale(1.03);
+    opacity: 0.96;
+    transition: none !important;
+  }
+  .drag-drop-line {
+    position: fixed;
+    z-index: 90;
+    pointer-events: none;
+    background: var(--nord-red-bright);
+    border-radius: 999px;
+    box-shadow: 0 0 12px rgba(239, 59, 71, 0.85);
+  }
+  .drag-drop-line::before,
+  .drag-drop-line::after {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fff;
+    border: 2px solid var(--nord-red-bright);
+  }
+  .drag-drop-line.horizontal::before { left: -3px; top: 50%; transform: translateY(-50%); }
+  .drag-drop-line.horizontal::after { right: -3px; top: 50%; transform: translateY(-50%); }
+  .drag-drop-line.vertical::before { top: -3px; left: 50%; transform: translateX(-50%); }
+  .drag-drop-line.vertical::after { bottom: -3px; left: 50%; transform: translateX(-50%); }
+
+  /* Organizer & Gig Builder Modal */
+  .modal.modal-wide {
+    max-width: 960px;
+  }
+  .org-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    width: 100%;
+    flex-shrink: 0;
+  }
+  .org-tabs button {
+    min-height: 36px;
+    height: 36px;
+    font-size: 0.85rem;
+  }
+  .org-pane {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 0;
+  }
+  .org-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .org-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    min-height: 0;
+  }
+  .org-col {
+    padding: 12px;
+    gap: 10px;
+    min-width: 0;
+  }
+  .org-col-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .org-col-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+  .org-col-head select {
+    flex: 1;
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    padding: 4px 10px;
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+  .org-count-pill {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 8px;
+    flex-shrink: 0;
+  }
+  .org-song-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-height: 180px;
+    max-height: 46vh;
+    overflow-y: auto;
+    padding: 4px;
+    border-radius: 10px;
+    background: var(--bg-elev);
+    border: 1px dashed var(--border);
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .org-song-list.drop-active {
+    border-color: var(--nord-red-bright);
+    background: rgba(220, 38, 50, 0.08);
+  }
+  .org-empty {
+    margin: auto;
+    padding: 20px 12px;
+    text-align: center;
+    font-size: 0.83rem;
+    color: var(--text-dim);
+  }
+  .org-song-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    border-radius: 10px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    user-select: none;
+    -webkit-touch-callout: none;
+    min-width: 0;
+  }
+  .org-song-row:hover {
+    background: var(--card-hover);
+    border-color: var(--border-strong);
+  }
+  .org-song-row.drag-source {
+    opacity: 0.28;
+    border-style: dashed;
+    border-color: var(--nord-red-bright);
+  }
+  .org-drag-handle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 30px;
+    color: var(--text-dim);
+    font-size: 1rem;
+    letter-spacing: -1px;
+    cursor: grab;
+    touch-action: none;
+    flex-shrink: 0;
+    border-radius: 6px;
+  }
+  .org-drag-handle:hover {
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.06);
+  }
+  .org-row-info {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .org-row-title {
+    font-size: 0.88rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .org-row-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .org-row-patch {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: var(--oled);
+    border: 1px solid var(--border-strong);
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .org-row-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .org-row-actions .btn-sm {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 8px;
+    font-size: 0.8rem;
+  }
+  .org-row-actions .btn-icon {
+    width: 30px;
+    padding: 0;
+  }
+
+  /* Tab 2: Gig Builder */
+  .builder-layout {
+    display: grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap: 12px;
+    min-height: 0;
+  }
+  .builder-pool-box,
+  .builder-target-box {
+    padding: 12px;
+    gap: 10px;
+    min-width: 0;
+  }
+  .builder-filters {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .builder-search-wrap {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+  }
+  .builder-search-wrap input {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    padding-right: 32px;
+    font-size: 0.86rem;
+  }
+  .builder-search-clear {
+    position: absolute;
+    right: 4px;
+    min-height: 28px;
+    height: 28px;
+    width: 28px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 0.78rem;
+  }
+  .builder-filters select {
+    max-width: 170px;
+    min-height: 38px;
+    height: 38px;
+    padding: 4px 10px;
+    font-size: 0.82rem;
+  }
+  .builder-pool-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 48vh;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+  .builder-pool-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    text-align: left;
+    width: 100%;
+    min-height: 46px;
+  }
+  .builder-pool-item:hover {
+    background: var(--card-hover);
+    border-color: var(--border-strong);
+  }
+  .builder-pool-item:active { transform: scale(0.99); }
+  .builder-pool-item.picked {
+    background: linear-gradient(90deg, rgba(220, 38, 50, 0.16), var(--bg-elev) 80%);
+    border-color: rgba(239, 59, 71, 0.55);
+  }
+  .builder-order-badge {
+    min-width: 30px;
+    height: 28px;
+    padding: 0 7px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 800;
+    background: var(--card-hover);
+    border: 1px solid var(--border-strong);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .builder-pool-item.picked .builder-order-badge {
+    background: var(--nord-red);
+    border-color: #ff7780;
+    color: #fff;
+    box-shadow: 0 2px 10px var(--nord-red-glow);
+  }
+  .builder-target-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .builder-target-controls select,
+  .builder-target-controls input {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    font-size: 0.86rem;
+  }
+  .builder-preview-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 120px;
+    max-height: 36vh;
+    overflow-y: auto;
+    padding: 6px;
+    border-radius: 10px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+  }
+  .builder-preview-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    min-width: 0;
+  }
+  .builder-preview-num {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: #fda4af;
+    min-width: 24px;
+    flex-shrink: 0;
+  }
+
+  /* Charts / Pupitr Mode ("Режим Пюпитр") */
+  .header-chart-btn {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 11px;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .header-chart-btn.active {
+    background: var(--nord-red-tonal);
+    border-color: rgba(239, 59, 71, 0.48);
+    color: #fff;
+  }
+
+  .setlist-charts-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 12px;
+    min-height: 40px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .setlist-charts-toggle:hover {
+    border-color: var(--border-strong);
+  }
+  .setlist-charts-toggle .m3-switch-label {
+    color: var(--text);
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  body.charts-focus .setlist-bar,
+  body.charts-focus #songGrid {
+    display: none !important;
+  }
+  body.charts-focus .container {
+    flex: 1;
+    width: 100%;
+    padding-top: 10px;
+  }
+
+  .charts-stage {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    flex: 1;
+    min-height: 0;
+  }
+  .charts-toolbar {
+    position: sticky;
+    top: 56px;
+    z-index: 20;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: rgba(28, 30, 34, 0.94);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+  .charts-toolbar-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    min-width: 0;
+    flex: 1 1 200px;
+  }
+  .charts-toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .charts-song-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    padding: 2px 6px 2px 2px;
+    min-width: 0;
+  }
+  .charts-song-meta strong {
+    color: var(--text);
+    font-size: 0.86rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 210px;
+  }
+  .charts-tab-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .charts-tab-pill {
+    min-height: 32px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    max-width: 170px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .charts-tab-pill.active {
+    background: var(--surface-highest);
+    border-color: var(--border-strong);
+    color: #fff;
+  }
+  .charts-font-btn {
+    min-height: 32px;
+    height: 32px;
+    min-width: 38px;
+    padding: 0 9px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    border-radius: 999px;
+  }
+  .charts-font-label {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    min-width: 32px;
+    text-align: center;
+  }
+  .charts-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+  .charts-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .chart-text-card {
+    padding: 16px 18px;
+  }
+  .chart-text-view {
+    margin: 0;
+    font-family: var(--mono);
+    font-size: 17px;
+    line-height: 1.55;
+    white-space: pre-wrap;
+    word-break: break-word;
+    color: var(--text);
+  }
+  .chart-section-line {
+    display: inline-block;
+    color: #fda4af;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin-top: 4px;
+  }
+  .chart-chord {
+    color: #fcd34d;
+    font-weight: 700;
+  }
+  .chart-att-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg-elev);
+    border-bottom: 1px solid var(--border);
+    font-size: 0.8rem;
+  }
+  .chart-att-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .chart-att-title span.name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .chart-type-badge {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--surface-highest);
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .chart-type-badge.pdf {
+    background: var(--nord-red-tonal);
+    color: #fecdd3;
+  }
+  .chart-type-badge.img {
+    background: rgba(56, 189, 248, 0.16);
+    color: #7dd3fc;
+  }
+  .chart-image-wrap {
+    overflow: auto;
+    background: #0d0e11;
+    max-height: 76dvh;
+    -webkit-overflow-scrolling: touch;
+  }
+  .chart-image-el {
+    display: block;
+    width: 100%;
+    height: auto;
+    cursor: zoom-in;
+    transition: width 0.16s ease;
+  }
+  .chart-image-el.zoomed {
+    width: 185%;
+    max-width: none;
+    cursor: zoom-out;
+  }
+  .chart-pdf-frame {
+    display: block;
+    width: 100%;
+    height: clamp(380px, 66dvh, 880px);
+    border: none;
+    background: #111318;
+  }
+  .chart-missing-card {
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-muted);
+    font-size: 0.86rem;
+    line-height: 1.45;
+  }
+  .charts-empty-state {
+    background: var(--card);
+    border: 1px dashed var(--border-strong);
+    border-radius: var(--radius);
+    padding: 28px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-muted);
+  }
+
+  /* Song Editor: Charts & Attachments */
+  .chart-editor-textarea {
+    width: 100%;
+    min-height: 132px;
+    resize: vertical;
+    font-family: var(--mono);
+    font-size: 0.88rem;
+    line-height: 1.48;
+  }
+  .chart-att-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .chart-att-hint {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+  }
+  .chart-att-edit-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .chart-att-edit-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    min-width: 0;
+  }
+  .chart-att-edit-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .chart-att-edit-name {
+    font-size: 0.84rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .chart-att-edit-size {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
+  .btn-import-hook {
+    font-size: 0.78rem;
+  }
+
+  /* Transpose Controls & iReal Pro Grid in Charts Stage */
+  .charts-transpose-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+  }
+  .charts-transpose-btn {
+    min-height: 28px;
+    height: 28px;
+    min-width: 34px;
+    padding: 0 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+  }
+  .charts-transpose-btn:hover {
+    background: var(--surface-highest);
+  }
+  .charts-transpose-badge {
+    min-height: 28px;
+    height: 28px;
+    min-width: 40px;
+    padding: 0 8px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+  }
+  .charts-transpose-badge.shifted {
+    background: var(--nord-red-tonal);
+    color: #fecdd3;
+  }
+
+  .ireal-chart-card {
+    --ireal-font-size: 17px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .ireal-chart-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ireal-chart-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+  .ireal-chart-sub {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+  .ireal-key-pill {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: var(--surface-highest);
+    color: #fcd34d;
+  }
+  .ireal-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ireal-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+  }
+  .ireal-bar {
+    position: relative;
+    min-height: calc(var(--ireal-font-size) * 3.3);
+    padding: 6px 9px 8px;
+    background: var(--bg-elev);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+    border-left: 1px solid var(--border-strong);
+    border-right: 1px solid transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 4px;
+    min-width: 0;
+  }
+  .ireal-bar:last-child {
+    border-right: 1px solid var(--border-strong);
+  }
+  .ireal-bar.double-start {
+    border-left: 3px double var(--text-muted);
+  }
+  .ireal-bar.double-end {
+    border-right: 3px double var(--text-muted);
+  }
+  .ireal-bar.final-end {
+    border-right: 4px solid var(--text);
+  }
+  .ireal-bar.repeat-start {
+    border-left: 3px solid var(--nord-red-bright);
+    padding-left: 14px;
+  }
+  .ireal-bar.repeat-start::before {
+    content: ':';
+    position: absolute;
+    left: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-weight: 900;
+    font-size: 1.05em;
+    color: var(--nord-red-bright);
+    line-height: 1;
+  }
+  .ireal-bar.repeat-end {
+    border-right: 3px solid var(--nord-red-bright);
+    padding-right: 14px;
+  }
+  .ireal-bar.repeat-end::after {
+    content: ':';
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: var(--mono);
+    font-weight: 900;
+    font-size: 1.05em;
+    color: var(--nord-red-bright);
+    line-height: 1;
+  }
+  .ireal-bar.has-ending {
+    box-shadow: inset 0 2px 0 #7dd3fc;
+  }
+  .ireal-bar-top {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    min-height: 18px;
+  }
+  .ireal-sec-badge {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--nord-red-tonal);
+    border: 1px solid rgba(239, 59, 71, 0.45);
+    color: #fecdd3;
+    line-height: 1.3;
+  }
+  .ireal-timesig {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 1px 5px;
+    border-radius: 5px;
+    background: var(--surface-highest);
+    color: var(--text);
+  }
+  .ireal-ending {
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #7dd3fc;
+    padding: 0 4px;
+    border-left: 2px solid #7dd3fc;
+    line-height: 1.15;
+  }
+  .ireal-symbols {
+    font-size: 0.85rem;
+    color: #fda4af;
+    font-weight: 700;
+  }
+  .ireal-comment {
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    font-style: italic;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .ireal-bar-chords {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 10px;
+    font-family: var(--mono);
+    font-size: var(--ireal-font-size);
+    line-height: 1.25;
+  }
+  .ireal-chord {
+    color: #fcd34d;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .ireal-chord.small {
+    font-size: 0.78em;
+    opacity: 0.9;
+  }
+  .ireal-chord.nc {
+    color: var(--text-muted);
+    font-weight: 600;
+    font-size: 0.82em;
+  }
+  .ireal-repeat-mark {
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.9em;
+    width: 100%;
+    text-align: center;
+  }
+
+  /* Chart Import Modal & Song Editor iReal Badge */
+  .modal-backdrop.modal-nested {
+    z-index: 65;
+  }
+  .ireal-draft-badge {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--bg-elev);
+    border: 1px solid rgba(239, 59, 71, 0.35);
+    font-size: 0.82rem;
+  }
+  .ireal-draft-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .ireal-draft-pill {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 6px;
+    background: var(--nord-red-tonal);
+    color: #fecdd3;
+    flex-shrink: 0;
+  }
+  .ireal-draft-title {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .import-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .import-status-line {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    min-height: 18px;
+  }
+  .import-ireal-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 260px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 6px;
+    background: var(--bg-elev);
+  }
+  .import-ireal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    border: 1px solid transparent;
+    background: var(--card);
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+  }
+  .import-ireal-row:hover {
+    background: var(--card-hover);
+    border-color: var(--border-strong);
+  }
+  .import-ireal-row.selected {
+    background: var(--nord-red-tonal);
+    border-color: var(--nord-red-bright);
+  }
+  .import-ireal-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+  .import-ireal-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .import-ireal-sub {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .import-options-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+  }
+  .import-options-row label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+  }
+  .import-search-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .import-ext-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: var(--surface-highest);
+    border: 1px solid var(--border);
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+  .import-ext-link:hover {
+    border-color: var(--border-strong);
+    background: var(--card-hover);
+  }
+
+  @media (max-width: 540px) {
+    .ireal-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .ireal-chart-card {
+      padding: 12px;
+    }
+  }
+
   .hidden { display: none !important; }
+
+  @media (max-width: 760px) {
+    .org-columns,
+    .builder-layout {
+      grid-template-columns: 1fr;
+    }
+    .builder-target-box {
+      order: -1;
+    }
+  }
 
   @media (max-width: 640px) {
     body { padding-bottom: 94px; }
@@ -1704,6 +2821,41 @@
     .setlist-actions-row {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
+    }
+    #btnOpenOrganizer,
+    #setlistChartsToggleLabel {
+      grid-column: 1 / -1;
+    }
+    .charts-toolbar {
+      top: 52px;
+      padding: 7px 8px;
+    }
+    .chart-text-card {
+      padding: 12px 13px;
+    }
+    .org-columns,
+    .builder-layout {
+      grid-template-columns: 1fr;
+    }
+    .builder-target-box {
+      order: -1;
+    }
+    .builder-preview-list {
+      max-height: 170px;
+    }
+    .builder-pool-list {
+      max-height: none;
+    }
+    .org-song-list {
+      max-height: 32vh;
+    }
+    .builder-filters {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .builder-filters select {
+      max-width: none;
+      width: 100%;
     }
 
     .col-6, .col-4, .col-3 { grid-column: span 12; }
@@ -1774,6 +2926,7 @@
     .brand .brand-sub { display: none; }
     .brand h1 { font-size: 0.94rem; }
     #midiStatusText { max-width: 120px; }
+    .header-chart-btn { padding: 0 9px; font-size: 0.76rem; }
   }
 </style>
 </head>
@@ -1787,6 +2940,8 @@
         <h1>NORD SHEETS <span class="brand-sub">· Stage 4</span></h1>
       </div>
       <div class="header-right">
+        <button id="btnEditActiveChart" type="button" class="header-chart-btn hidden" title="Редактировать ноты и цифровки активной песни">✎ Ред.</button>
+        <button id="btnToggleChartsView" type="button" class="header-chart-btn hidden" title="Переключить вид Пюпитр / Список">Пюпитр</button>
         <button id="syncStatusBtn" type="button" class="sync-pill" title="Синхронизация телефонов">
           <span class="sync-dot"></span>
           <span aria-hidden="true">☁</span>
@@ -1856,8 +3011,16 @@
       <button id="btnRenameSetlist" type="button" class="btn-sm">Переименовать</button>
       <button id="btnDupSetlist" type="button" class="btn-sm">Дублировать</button>
       <button id="btnDelSetlist" type="button" class="btn-sm btn-danger">Удалить</button>
+      <button id="btnOpenOrganizer" type="button" class="btn-sm btn-tonal">Организовать / Собрать</button>
+      <label id="setlistChartsToggleLabel" class="m3-switch setlist-charts-toggle" title="Включить режим нот и цифровок для этого сет-листа">
+        <span class="m3-switch-label">Режим «Пюпитр» (ноты и цифровки)</span>
+        <input id="chkSetlistChartsMode" type="checkbox">
+        <span class="m3-switch-track"></span>
+      </label>
     </div>
   </section>
+
+  <section id="chartsStagePanel" class="charts-stage hidden" aria-label="Пюпитр — ноты и цифровки"></section>
 
   <section id="songGrid" class="song-grid" aria-label="Список песен"></section>
 
@@ -2065,6 +3228,31 @@
           <div id="ccListContainer" class="cc-list"></div>
         </div>
       </div>
+
+      <!-- Charts / Chords / Attachments ("Пюпитр") -->
+      <div id="songChartsSection" class="section-box">
+        <div class="section-head">
+          <div class="section-title">Ноты и цифровки (Пюпитр)</div>
+          <button id="btnChartImportHook" type="button" class="btn-sm btn-tonal btn-import-hook" title="Импорт из iReal Pro, Ultimate Guitar и ChordPro">Импорт (iReal / UG / ChordPro)</button>
+        </div>
+
+        <div id="editIRealBadgeWrap" class="hidden"></div>
+
+        <div class="field">
+          <label for="editSongChartText">Текст и аккорды (цифровка)</label>
+          <textarea id="editSongChartText" class="chart-editor-textarea" rows="6" placeholder="[Intro]&#10;Am7   Fmaj7 | C   G&#10;&#10;[Куплет 1]&#10;Am7           F&#10;Текст песни или аккордовая сетка..."></textarea>
+        </div>
+
+        <div class="chart-att-toolbar">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+            <button id="btnAddChartFile" type="button" class="btn-sm btn-tonal">+ PDF / Фото</button>
+            <input id="editChartFileInput" type="file" accept="application/pdf,image/*" multiple class="hidden">
+            <span class="chart-att-hint">Файлы хранятся офлайн в IndexedDB</span>
+          </div>
+        </div>
+
+        <div id="editChartAttachmentsList" class="chart-att-edit-list"></div>
+      </div>
     </div>
 
     <div class="modal-footer">
@@ -2174,6 +3362,178 @@
   </div>
 </div>
 
+<!-- Organizer & Gig Setlist Builder Modal -->
+<div id="organizerModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="organizerModalTitle">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h2 id="organizerModalTitle">Организация и сборка сет-листа</h2>
+      <button id="btnCloseOrganizerModal" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="seg-switch org-tabs" role="tablist" aria-label="Инструмент организации">
+        <button id="tabOrgTransfer" type="button" class="active" role="tab" aria-selected="true">Перенос между сет-листами</button>
+        <button id="tabOrgBuilder" type="button" role="tab" aria-selected="false">Собрать выступление</button>
+      </div>
+
+      <!-- Tab 1: Transfer between setlists -->
+      <div id="orgPaneTransfer" class="org-pane">
+        <div class="org-toolbar">
+          <div class="seg-switch" role="group" aria-label="Режим переноса">
+            <button id="btnOrgModeMove" type="button" class="active">Переместить</button>
+            <button id="btnOrgModeCopy" type="button">Копировать</button>
+          </div>
+          <span style="font-size:0.8rem;color:var(--text-muted);">Нажмите <strong>→</strong> или перетащите за <strong>⠿</strong></span>
+        </div>
+
+        <div class="org-columns">
+          <div class="section-box org-col">
+            <div class="org-col-head">
+              <span class="org-col-label">Откуда</span>
+              <select id="orgSourceSelect" aria-label="Исходный сет-лист"></select>
+              <span id="orgSourceCount" class="org-count-pill">0</span>
+            </div>
+            <div id="orgSourceList" class="org-song-list" data-org-side="source"></div>
+          </div>
+
+          <div class="section-box org-col">
+            <div class="org-col-head">
+              <span class="org-col-label">Куда</span>
+              <select id="orgTargetSelect" aria-label="Целевой сет-лист"></select>
+              <button id="btnOrgNewTarget" type="button" class="btn-sm" title="Создать новый сет-лист">+</button>
+              <span id="orgTargetCount" class="org-count-pill">0</span>
+            </div>
+            <div id="orgTargetList" class="org-song-list" data-org-side="target"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Quick Gig Setlist Builder -->
+      <div id="orgPaneBuilder" class="org-pane hidden">
+        <div class="builder-layout">
+          <div class="section-box builder-pool-box">
+            <div class="section-head">
+              <div class="section-title">Общая куча <span id="builderPoolCount" class="org-count-pill">0</span></div>
+            </div>
+            <div class="builder-filters">
+              <div class="builder-search-wrap">
+                <input id="builderSearchInput" type="text" placeholder="Поиск по названию, патчу, тональности...">
+                <button id="btnBuilderClearSearch" type="button" class="btn-ghost builder-search-clear hidden" aria-label="Очистить поиск">✕</button>
+              </div>
+              <select id="builderFilterSelect" aria-label="Фильтр по сет-листу"></select>
+            </div>
+            <div id="builderPoolList" class="builder-pool-list"></div>
+          </div>
+
+          <div class="section-box builder-target-box">
+            <div class="section-head">
+              <div class="section-title">Целевой сет-лист <span id="builderPickedCount" class="org-count-pill">0</span></div>
+              <button id="btnBuilderClearQueue" type="button" class="btn-sm btn-ghost">Очистить</button>
+            </div>
+
+            <div class="builder-target-controls">
+              <select id="builderTargetSelect" aria-label="Целевой сет-лист выступления"></select>
+              <div id="builderNewNameWrap">
+                <input id="builderNewNameInput" type="text" placeholder="Название нового сет-листа выступления">
+              </div>
+              <div id="builderExistingModeWrap" class="hidden">
+                <div class="seg-switch" style="width:100%;display:grid;grid-template-columns:1fr 1fr;" role="group" aria-label="Режим заполнения">
+                  <button id="btnBuilderModeAppend" type="button" class="active">Добавить в конец</button>
+                  <button id="btnBuilderModeReplace" type="button">Перезаписать</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="builderPreviewList" class="builder-preview-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <span id="organizerFooterHint" style="font-size:0.8rem;color:var(--text-muted);">Изменения применяются сразу</span>
+      <div class="modal-footer-main">
+        <button id="btnOrganizerDone" type="button" class="btn-primary">Готово</button>
+        <button id="btnBuilderCommit" type="button" class="btn-primary hidden">Создать сет-лист (0)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Chart Import Modal (iReal Pro / UG / ChordPro) -->
+<div id="chartImportModalBackdrop" class="modal-backdrop modal-nested hidden" role="dialog" aria-modal="true" aria-labelledby="chartImportModalTitle">
+  <div class="modal" style="max-width:660px;">
+    <div class="modal-header">
+      <h2 id="chartImportModalTitle">Импорт нот и аккордов</h2>
+      <button id="btnCloseChartImport" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+
+    <div class="modal-body">
+      <div class="seg-switch org-tabs" role="tablist" aria-label="Источник импорта">
+        <button id="tabImportIReal" type="button" role="tab" aria-selected="true" class="active">iReal Pro</button>
+        <button id="tabImportText" type="button" role="tab" aria-selected="false">Аккорды (UG / ChordPro)</button>
+      </div>
+
+      <!-- Tab 1: iReal Pro -->
+      <div id="importPaneIReal" class="org-pane">
+        <div class="import-toolbar">
+          <button id="btnPickIRealFile" type="button" class="btn-sm btn-tonal">Загрузить .html / .txt</button>
+          <input id="importIRealFileInput" type="file" accept=".html,.htm,.txt" class="hidden">
+          <button id="btnClearIRealImport" type="button" class="btn-sm btn-ghost">Очистить</button>
+        </div>
+
+        <div class="field">
+          <label for="importIRealInput">Ссылка irealb:// (или текст плейлиста)</label>
+          <textarea id="importIRealInput" class="chart-editor-textarea" rows="3" style="min-height:76px;" placeholder="Вставьте ссылку irealb://... или irealbook://... (можно загрузить файл .html выше)"></textarea>
+        </div>
+
+        <div id="importIRealStatus" class="import-status-line">Вставьте ссылку irealb:// или выберите файл плейлиста (.html).</div>
+
+        <div id="importIRealPickerWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+          <input id="importIRealSearch" type="text" placeholder="Поиск по названию, автору, стилю, тональности...">
+          <div id="importIRealList" class="import-ireal-list"></div>
+        </div>
+
+        <div class="import-options-row">
+          <label><input id="chkImportIRealFillMeta" type="checkbox" checked> Заполнить название, тональность и BPM, если пустые</label>
+        </div>
+      </div>
+
+      <!-- Tab 2: UG / ChordPro -->
+      <div id="importPaneText" class="org-pane hidden">
+        <div class="import-search-links">
+          <a id="linkSearchFreetar" class="import-ext-link" href="https://freetar.de/" target="_blank" rel="noopener">Найти на Freetar (UG) ↗</a>
+          <a id="linkSearchUG" class="import-ext-link" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener">Ultimate Guitar ↗</a>
+        </div>
+
+        <div class="import-toolbar">
+          <button id="btnPickTextChartFile" type="button" class="btn-sm btn-tonal">Загрузить .cho / .pro / .txt</button>
+          <input id="importTextChartFileInput" type="file" accept=".cho,.chopro,.crd,.pro,.txt" class="hidden">
+          <button id="btnClearTextImport" type="button" class="btn-sm btn-ghost">Очистить</button>
+        </div>
+
+        <div class="field">
+          <label for="importTextChartInput">Текст из Ultimate Guitar / Freetar или ChordPro</label>
+          <textarea id="importTextChartInput" class="chart-editor-textarea" rows="8" placeholder="Вставьте скопированные аккорды с Freetar / Ultimate Guitar ([ch]Am7[/ch], [tab]...[/tab]) или ChordPro ({title: ...}, [Am7]Текст...)"></textarea>
+        </div>
+
+        <div class="import-options-row">
+          <label><input id="chkImportTextAppend" type="checkbox"> Добавить в конец существующей цифровки</label>
+          <label><input id="chkImportTextFillMeta" type="checkbox" checked> Заполнить название, тональность и BPM из ChordPro</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <span id="chartImportFooterHint" style="font-size:0.78rem;color:var(--text-muted);">Очистка разметки и импорт работают офлайн</span>
+      <div class="modal-footer-main">
+        <button id="btnCancelChartImport" type="button" class="btn-ghost">Отмена</button>
+        <button id="btnApplyChartImport" type="button" class="btn-primary">Импортировать</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -2183,6 +3543,10 @@
   const STORAGE_KEY = 'nord_stage4_sheets_v1';
   const SYNC_CONFIG_KEY = 'nord_stage4_sync_cfg_v1';
   const BACKUP_STORAGE_KEY = 'nord_stage4_sheets_prev_backup_v1';
+  const CHART_FONT_KEY = 'nord_stage4_chart_font_v1';
+  const ATT_DB_NAME = 'nord_stage4_attachments_v1';
+  const ATT_DB_VERSION = 1;
+  const ATT_STORE_NAME = 'attachments';
   const DEFAULT_SYNC_API_URL = '';
   const TEXTDB_API_URL = 'https://textdb.dev/api/data';
   const JSONBLOB_API_URL = 'https://jsonblob.com/api/jsonBlob';
@@ -2234,6 +3598,638 @@
     const n = parseInt(val, 10);
     if (Number.isNaN(n)) return min;
     return Math.max(min, Math.min(max, n));
+  }
+
+  function clampTranspose(val) {
+    const n = parseInt(val, 10);
+    if (!Number.isFinite(n)) return 0;
+    if (n >= -11 && n <= 11) return n;
+    const mod = n % 12;
+    return mod === 0 ? 0 : mod;
+  }
+
+  // ---------------- Chord Transposition & iReal Pro / UG / ChordPro Parsers ----------------
+
+  const NOTE_TO_SEMITONE = {
+    C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, Fb: 4, 'E#': 5,
+    F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10,
+    B: 11, Cb: 11, 'B#': 0
+  };
+  const SHARP_SCALE = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const FLAT_SCALE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const DEFAULT_SCALE = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+
+  function transposeNoteName(note, acc, semitones, preferScale = null) {
+    const key = note + (acc || '');
+    const pc = NOTE_TO_SEMITONE[key];
+    if (pc === undefined) return key;
+    const shift = ((semitones % 12) + 12) % 12;
+    if (shift === 0) return key;
+    const targetPc = (pc + shift) % 12;
+    if (preferScale === 'sharp') return SHARP_SCALE[targetPc];
+    if (preferScale === 'flat') return FLAT_SCALE[targetPc];
+    if (acc === '#') return SHARP_SCALE[targetPc];
+    if (acc === 'b') return FLAT_SCALE[targetPc];
+    return DEFAULT_SCALE[targetPc];
+  }
+
+  const CHORD_SUFFIX_VALID_RE = /^(?:maj|min|m|M|dim|aug|sus|add|alt|no|dom|omit|ø|°|Δ|\^|h|o|\+|-|[0-9]|#|b|,|\(|\)|\/[0-9]+)*$/;
+
+  function transposeChord(chord, semitones = 0) {
+    if (typeof chord !== 'string') return '';
+    const trimmed = chord.trim();
+    if (!trimmed) return chord;
+    const shift = ((Number(semitones) || 0) % 12 + 12) % 12;
+    if (shift === 0) return chord;
+    if (/^(?:N\.?C\.?|NC|n|x|r|p|W|\/|-|\|)$/i.test(trimmed)) return chord;
+
+    const leadingMatch = chord.match(/^(\s*[\[(]*)/);
+    const trailingMatch = chord.match(/([\]) ,.;:]*)$/);
+    const prefix = leadingMatch ? leadingMatch[1] : '';
+    const suffix = trailingMatch ? trailingMatch[1] : '';
+    const core = chord.slice(prefix.length, chord.length - suffix.length);
+    if (!core) return chord;
+
+    // Rootless slash chord in iReal Pro: W/G -> W/A
+    const rootlessMatch = core.match(/^W\/([A-G])(#|b)?$/);
+    if (rootlessMatch) {
+      const nextBass = transposeNoteName(rootlessMatch[1], rootlessMatch[2] || '', shift);
+      return `${prefix}W/${nextBass}${suffix}`;
+    }
+
+    const m = core.match(/^([A-G])(#|b)?(\S*?)(?:\/([A-G])(#|b)?)?$/);
+    if (!m) return chord;
+    const [, root, rootAcc = '', quality = '', bass, bassAcc = ''] = m;
+    if (quality && !CHORD_SUFFIX_VALID_RE.test(quality)) {
+      return chord;
+    }
+
+    const rootPref = rootAcc === '#' ? 'sharp' : (rootAcc === 'b' ? 'flat' : null);
+    const nextRoot = transposeNoteName(root, rootAcc, shift, rootPref);
+    let nextBassPart = '';
+    if (bass) {
+      const bassPref = bassAcc === '#' ? 'sharp' : (bassAcc === 'b' ? 'flat' : (nextRoot.includes('#') ? 'sharp' : (nextRoot.includes('b') ? 'flat' : null)));
+      nextBassPart = '/' + transposeNoteName(bass, bassAcc, shift, bassPref);
+    }
+    return `${prefix}${nextRoot}${quality}${nextBassPart}${suffix}`;
+  }
+
+  const TEXT_CHORD_TOKEN_RE = /^([A-G](?:#|b)?(?:(?:maj|min|m|dim|aug|sus|add|alt|no|dom|omit|ø|°|Δ|\^|M|\+|-)|[0-9]|(?:o|h)(?=[0-9]|$)|(?:#|b)[0-9]+|\([#b0-9,a-zA-Z+]+\)|\/[0-9]+)*(?:\/[A-G](?:#|b)?)?)$/;
+
+  function isTextChordLine(rawLine) {
+    const tokens = String(rawLine || '').trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) return false;
+    let chordCount = 0;
+    let wordCount = 0;
+    for (const tok of tokens) {
+      const clean = tok.replace(/^[|(\[]+|[|)\],.:;]+$/g, '');
+      if (!clean || /^(\||\/|-|x\d+|\d+x|N\.?C\.?)$/i.test(clean)) continue;
+      wordCount++;
+      if (TEXT_CHORD_TOKEN_RE.test(clean)) chordCount++;
+    }
+    return wordCount > 0 && chordCount / wordCount >= 0.5;
+  }
+
+  function transposeChartText(text, semitones = 0) {
+    const shift = ((Number(semitones) || 0) % 12 + 12) % 12;
+    const raw = String(text || '');
+    if (shift === 0 || !raw) return raw;
+    const lines = raw.replace(/\r\n?/g, '\n').split('\n');
+    const bracketChordRe = /\[([A-G](?:#|b)?(?:maj|min|m|dim|aug|sus|add|alt|M|ø|°|Δ|\^|\+|-|[0-9]|(?:#|b)[0-9]+|\([#b0-9,a-zA-Z+]+\)|\/[0-9]+)*(?:\/[A-G](?:#|b)?)?)\]/g;
+    return lines.map(line => {
+      if (bracketChordRe.test(line)) {
+        bracketChordRe.lastIndex = 0;
+        return line.replace(bracketChordRe, (_, inner) => `[${transposeChord(inner, shift)}]`);
+      }
+      if (isTextChordLine(line)) {
+        return line.split(/(\s+)/).map(part => {
+          if (!part || /^\s+$/.test(part)) return part;
+          const m = part.match(/^([|(]*)(.+?)([|),.:;]*)$/);
+          if (m && TEXT_CHORD_TOKEN_RE.test(m[2])) {
+            return `${m[1]}${transposeChord(m[2], shift)}${m[3]}`;
+          }
+          return part;
+        }).join('');
+      }
+      return line;
+    }).join('\n');
+  }
+
+  function obfusc50(block) {
+    const arr = block.split('');
+    for (let i = 0; i < 5; i++) {
+      const j = 49 - i;
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    for (let i = 10; i < 25; i++) {
+      const j = 49 - i;
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr.join('');
+  }
+
+  function decodeIRealCompressedTokens(str) {
+    return String(str || '').replace(/XyQ|LZ|Kcl/g, m => (m === 'XyQ' ? '   ' : (m === 'LZ' ? ' |' : '| x')));
+  }
+
+  function deobfuscateIReal(str) {
+    let s = String(str || '');
+    if (!s.startsWith('1r34LbKcu7')) {
+      return decodeIRealCompressedTokens(s);
+    }
+    s = s.slice(10);
+    let out = '';
+    while (s.length > 50) {
+      out += obfusc50(s.slice(0, 50));
+      s = s.slice(50);
+    }
+    out += s;
+    return decodeIRealCompressedTokens(out);
+  }
+
+  function parseIRealChordStream(raw) {
+    const s = String(raw || '');
+    const tokens = [];
+    let i = 0;
+    let smallMode = false;
+    const qualityWordRe = /^(?:maj|min|dim|aug|sus|add|alt|omit|no|dom)/;
+
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === ' ' || ch === '\t' || ch === '\n' || ch === '\r') {
+        i++;
+        continue;
+      }
+      if (ch === '<') {
+        const end = s.indexOf('>', i + 1);
+        if (end !== -1) {
+          const comment = s.slice(i + 1, end).trim();
+          if (comment) tokens.push({ type: 'comment', text: comment });
+          i = end + 1;
+          continue;
+        }
+      }
+      if (ch === 'T' && i + 2 < s.length && /\d\d/.test(s.slice(i + 1, i + 3))) {
+        const d1 = s[i + 1];
+        const d2 = s[i + 2];
+        const sig = (d1 === '1' && d2 === '2') ? '12/8' : `${d1}/${d2}`;
+        tokens.push({ type: 'time', text: sig });
+        i += 3;
+        continue;
+      }
+      if (ch === '*' && i + 1 < s.length) {
+        const code = s[i + 1];
+        const label = code === 'i' ? 'Intro' : (code === 'V' ? 'Verse' : code.toUpperCase());
+        tokens.push({ type: 'section', text: label });
+        i += 2;
+        continue;
+      }
+      if (ch === 'N' && i + 1 < s.length && /\d/.test(s[i + 1])) {
+        tokens.push({ type: 'ending', value: s[i + 1] });
+        i += 2;
+        continue;
+      }
+      if (ch === '|' || ch === '[' || ch === ']' || ch === '{' || ch === '}' || ch === 'Z') {
+        tokens.push({ type: 'bar', symbol: ch });
+        i++;
+        continue;
+      }
+      if (ch === 'S') { tokens.push({ type: 'symbol', value: 'segno' }); i++; continue; }
+      if (ch === 'Q') { tokens.push({ type: 'symbol', value: 'coda' }); i++; continue; }
+      if (ch === 'f') { tokens.push({ type: 'symbol', value: 'fermata' }); i++; continue; }
+      if (ch === 'U') { tokens.push({ type: 'symbol', value: 'fine' }); i++; continue; }
+      if (ch === 'Y') {
+        while (i < s.length && s[i] === 'Y') i++;
+        tokens.push({ type: 'break' });
+        continue;
+      }
+      if (ch === 's') { smallMode = true; i++; continue; }
+      if (ch === 'l') { smallMode = false; i++; continue; }
+      if (ch === 'x') { tokens.push({ type: 'repeat1' }); i++; continue; }
+      if (ch === 'r') { tokens.push({ type: 'repeat2' }); i++; continue; }
+      if (ch === 'p') { tokens.push({ type: 'slash' }); i++; continue; }
+      if (ch === 'n') { tokens.push({ type: 'nc' }); i++; continue; }
+      if (ch === 'W') {
+        if (s[i + 1] === '/' && /[A-G]/.test(s[i + 2] || '')) {
+          let end = i + 3;
+          if (s[end] === '#' || s[end] === 'b') end++;
+          tokens.push({ type: 'chord', text: s.slice(i, end), small: smallMode });
+          i = end;
+        } else {
+          tokens.push({ type: 'slash' });
+          i++;
+        }
+        continue;
+      }
+      if (ch === '(') {
+        const end = s.indexOf(')', i + 1);
+        if (end !== -1 && /[A-G]/.test(s[i + 1] || '')) {
+          const inner = s.slice(i + 1, end).trim();
+          tokens.push({ type: 'chord', text: inner, small: true, paren: true });
+          i = end + 1;
+          continue;
+        }
+      }
+      if (/[A-G]/.test(ch)) {
+        const start = i;
+        i++;
+        if (s[i] === '#' || s[i] === 'b') i++;
+        while (i < s.length) {
+          const rest = s.slice(i);
+          const wordM = rest.match(qualityWordRe);
+          if (wordM) {
+            i += wordM[0].length;
+            continue;
+          }
+          const c = s[i];
+          if (c === '^' || c === '-' || c === '+' || c === 'o' || c === 'h' || c === 'm' || c === 'M' || /\d/.test(c)) {
+            i++;
+            continue;
+          }
+          if ((c === '#' || c === 'b') && /\d/.test(s[i + 1] || '')) {
+            i++;
+            continue;
+          }
+          if (c === '(') {
+            const closeIdx = s.indexOf(')', i + 1);
+            if (closeIdx !== -1 && closeIdx - i <= 14) {
+              i = closeIdx + 1;
+              continue;
+            }
+          }
+          if (c === '/') {
+            if (/[A-G]/.test(s[i + 1] || '')) {
+              i += 2;
+              if (s[i] === '#' || s[i] === 'b') i++;
+              break;
+            }
+            if (/\d/.test(s[i + 1] || '')) {
+              i++;
+              continue;
+            }
+          }
+          break;
+        }
+        tokens.push({ type: 'chord', text: s.slice(start, i), small: smallMode });
+        continue;
+      }
+      // Skip comma or unrecognized control char
+      i++;
+    }
+    return tokens;
+  }
+
+  function buildIRealBars(tokens) {
+    const bars = [];
+    const createBar = () => ({
+      section: '',
+      timeSig: '',
+      ending: '',
+      openBar: '',
+      closeBar: '|',
+      symbols: [],
+      comments: [],
+      items: [],
+      lineBreak: false
+    });
+    let current = createBar();
+    let pendingSection = '';
+    let pendingTimeSig = '';
+    let pendingEnding = '';
+    let pendingOpenBar = '';
+    let pendingSymbols = [];
+    let pendingComments = [];
+    let pendingBreak = false;
+
+    const flushPendingInto = (bar) => {
+      if (pendingSection && !bar.section) bar.section = pendingSection;
+      if (pendingTimeSig && !bar.timeSig) bar.timeSig = pendingTimeSig;
+      if (pendingEnding && !bar.ending) bar.ending = pendingEnding;
+      if (pendingOpenBar && !bar.openBar) bar.openBar = pendingOpenBar;
+      if (pendingSymbols.length > 0) bar.symbols.push(...pendingSymbols);
+      if (pendingComments.length > 0) bar.comments.push(...pendingComments);
+      if (pendingBreak) bar.lineBreak = true;
+      pendingSection = '';
+      pendingTimeSig = '';
+      pendingEnding = '';
+      pendingOpenBar = '';
+      pendingSymbols = [];
+      pendingComments = [];
+      pendingBreak = false;
+    };
+
+    const hasPendingMeta = () => Boolean(pendingSection || pendingTimeSig || pendingEnding || pendingOpenBar === '{');
+
+    for (const tok of tokens) {
+      if (tok.type === 'section') {
+        if (current.items.length > 0) {
+          flushPendingInto(current);
+          bars.push(current);
+          current = createBar();
+        }
+        pendingSection = tok.text;
+        if (bars.length > 0) pendingBreak = true;
+      } else if (tok.type === 'time') {
+        pendingTimeSig = tok.text;
+      } else if (tok.type === 'ending') {
+        pendingEnding = tok.value === '0' ? '' : `${tok.value}.`;
+      } else if (tok.type === 'comment') {
+        pendingComments.push(tok.text);
+      } else if (tok.type === 'symbol') {
+        if (current.items.length > 0) current.symbols.push(tok.value);
+        else pendingSymbols.push(tok.value);
+      } else if (tok.type === 'break') {
+        if (current.items.length > 0) {
+          flushPendingInto(current);
+          bars.push(current);
+          current = createBar();
+        }
+        pendingBreak = true;
+      } else if (tok.type === 'bar') {
+        if (tok.symbol === '[' || tok.symbol === '{') {
+          if (current.items.length > 0) {
+            flushPendingInto(current);
+            current.closeBar = '|';
+            bars.push(current);
+            current = createBar();
+          }
+          pendingOpenBar = pendingOpenBar === '{' || tok.symbol === '{' ? '{' : '[';
+        } else {
+          if (current.items.length > 0 || (hasPendingMeta() && tok.symbol !== '|')) {
+            flushPendingInto(current);
+            current.closeBar = tok.symbol;
+            bars.push(current);
+            current = createBar();
+          } else if (bars.length > 0 && (tok.symbol === '}' || tok.symbol === ']' || tok.symbol === 'Z')) {
+            bars[bars.length - 1].closeBar = tok.symbol;
+          }
+        }
+      } else {
+        flushPendingInto(current);
+        current.items.push(tok);
+      }
+    }
+
+    if (current.items.length > 0 || hasPendingMeta()) {
+      flushPendingInto(current);
+      if (!current.closeBar) current.closeBar = 'Z';
+      bars.push(current);
+    }
+
+    return bars;
+  }
+
+  function formatIRealChordDisplay(chordText) {
+    let s = String(chordText || '');
+    if (s.startsWith('W/')) return '/' + s.slice(2);
+    if (s === 'W') return '/';
+    s = s.replace(/^([A-G](?:#|b)?)-/, '$1m');
+    s = s.replace(/\^/g, 'Δ');
+    s = s.replace(/h(?=\d|$|\/)/g, 'ø');
+    s = s.replace(/o(?=\d|$|\/)/g, '°');
+    return s;
+  }
+
+  function decodeHtmlEntitiesBasic(str) {
+    return String(str || '')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>');
+  }
+
+  function safeDecodeURIComponent(str) {
+    const s = String(str || '');
+    try {
+      return decodeURIComponent(s);
+    } catch {
+      try {
+        return decodeURIComponent(s.replace(/%(?![0-9A-Fa-f]{2})/g, '%25'));
+      } catch {
+        return s;
+      }
+    }
+  }
+
+  function parseSingleIRealSongSegment(seg) {
+    const parts = String(seg || '').split('=');
+    if (parts.length < 5) return null;
+
+    const obfIdx = parts.findIndex(p => p.startsWith('1r34LbKcu7'));
+    let title = (parts[0] || '').trim();
+    let composer = (parts[1] || '').trim();
+    let style = '';
+    let key = '';
+    let raw = '';
+    let bpm = '';
+
+    if (obfIdx !== -1) {
+      if (obfIdx >= 6) {
+        style = (parts[3] || parts[2] || '').trim();
+        key = (parts[4] || '').trim();
+      } else {
+        style = (parts[2] || '').trim();
+        key = (parts[3] || '').trim();
+      }
+      raw = deobfuscateIReal(parts[obfIdx]);
+      const bpmCand = (parts[obfIdx + 2] || '').trim();
+      if (/^\d+$/.test(bpmCand) && Number(bpmCand) > 0) bpm = bpmCand;
+    } else if (parts.length >= 7) {
+      style = (parts[3] || parts[2] || '').trim();
+      key = (parts[4] || '').trim();
+      const cand = (parts[6] && parts[6] !== 'n') ? parts[6] : parts[5];
+      raw = decodeIRealCompressedTokens(cand || '');
+      const bpmCand = (parts[8] || '').trim();
+      if (/^\d+$/.test(bpmCand) && Number(bpmCand) > 0) bpm = bpmCand;
+    } else if (parts.length === 6) {
+      if (parts[4] === 'n') {
+        style = (parts[2] || '').trim();
+        key = (parts[3] || '').trim();
+        raw = decodeIRealCompressedTokens(parts[5] || '');
+      } else if (parts[2] === '') {
+        style = (parts[3] || '').trim();
+        key = (parts[4] || '').trim();
+        raw = decodeIRealCompressedTokens(parts[5] || '');
+      } else {
+        style = (parts[2] || '').trim();
+        key = (parts[3] || '').trim();
+        raw = decodeIRealCompressedTokens(parts[5] || parts[4] || '');
+      }
+    } else {
+      style = (parts[2] || '').trim();
+      key = (parts[3] || '').trim();
+      raw = decodeIRealCompressedTokens(parts[4] || '');
+    }
+
+    if (!title && !raw) return null;
+    const tokens = parseIRealChordStream(raw);
+    const bars = buildIRealBars(tokens);
+    return {
+      title: title || 'Без названия',
+      composer,
+      style,
+      key,
+      bpm,
+      transpose: 0,
+      raw,
+      tokens,
+      bars
+    };
+  }
+
+  function parseIRealUrl(input) {
+    const text = String(input || '').trim();
+    if (!text) return [];
+
+    const urls = [];
+    const hrefRe = /href\s*=\s*(?:"((?:irealb|irealbook):\/\/[^"]+)"|'((?:irealb|irealbook):\/\/[^']+)')/gi;
+    let m;
+    while ((m = hrefRe.exec(text)) !== null) {
+      urls.push(decodeHtmlEntitiesBasic(m[1] || m[2]));
+    }
+    if (urls.length === 0) {
+      const bareRe = /(?:irealb|irealbook):\/\/[^\s"'<>]+/gi;
+      const matches = text.match(bareRe);
+      if (matches && matches.length > 0) {
+        urls.push(...matches.map(decodeHtmlEntitiesBasic));
+      } else if (text.includes('=')) {
+        urls.push(text);
+      }
+    }
+
+    const songs = [];
+    for (const url of urls) {
+      const stripped = url.replace(/^(?:irealb|irealbook):\/\//i, '');
+      const decoded = safeDecodeURIComponent(stripped);
+      const segments = decoded.split('===');
+      for (const seg of segments) {
+        const parsed = parseSingleIRealSongSegment(seg.trim());
+        if (parsed) songs.push(parsed);
+      }
+    }
+    return songs;
+  }
+
+  const UG_NOISE_LINE_RE = /^(?:X|Chords|Strumming|Fretboard|Auto-?scroll|Tonebridge|Simplify|Transpose|Use transpose|Show all|Rate this tab|Report bad tab|Official|Pro|Guitar|Ukulele|Piano|Bass|Keyboards|Listen|Backing track|Chordify|Diagram|No strumming pattern|Font\s*-1\s*\+1|\d+\s+of\s+\d+|EADGBe|Last edit on .*|Author .*\[[a-z]+\].*|\d[\d,]*\s+views,\s+added to favorites .*)$/i;
+
+  function parseImportedChordText(rawInput) {
+    let text = String(rawInput || '').replace(/\r\n?/g, '\n');
+    const meta = { title: '', artist: '', key: '', bpm: '', capo: '' };
+
+    // Clean UG [ch]...[/ch] and [tab]...[/tab]
+    text = text.replace(/\[ch\]([\s\S]*?)\[\/ch\]/gi, '$1');
+    text = text.replace(/\[\/?tab\]/gi, '');
+
+    const rawLines = text.split('\n');
+    const outLines = [];
+
+    for (const rawLine of rawLines) {
+      const trimmed = rawLine.trim();
+      if (!trimmed) {
+        outLines.push('');
+        continue;
+      }
+
+      // ChordPro directives {key: value}
+      const dirMatch = trimmed.match(/^\{([a-zA-Z_]+)(?::\s*(.*?))?\}$/);
+      if (dirMatch) {
+        const dir = dirMatch[1].toLowerCase();
+        const val = (dirMatch[2] || '').trim();
+        if (dir === 'title' || dir === 't') {
+          if (val && !meta.title) meta.title = val;
+        } else if (dir === 'subtitle' || dir === 'st' || dir === 'artist') {
+          if (val && !meta.artist) meta.artist = val;
+        } else if (dir === 'key') {
+          if (val && !meta.key) meta.key = val;
+        } else if (dir === 'tempo' || dir === 'bpm') {
+          const num = val.match(/\d+/);
+          if (num && !meta.bpm) meta.bpm = num[0];
+        } else if (dir === 'capo') {
+          if (val) {
+            meta.capo = val;
+            outLines.push(`Capo: ${val}`);
+          }
+        } else if (dir === 'soc' || dir === 'start_of_chorus') {
+          outLines.push(val ? `[${val}]` : '[Chorus]');
+        } else if (dir === 'sov' || dir === 'start_of_verse') {
+          outLines.push(val ? `[${val}]` : '[Verse]');
+        } else if (dir === 'sob' || dir === 'start_of_bridge') {
+          outLines.push(val ? `[${val}]` : '[Bridge]');
+        } else if (dir === 'eoc' || dir === 'eov' || dir === 'eob' || dir === 'end_of_chorus' || dir === 'end_of_verse' || dir === 'end_of_bridge') {
+          outLines.push('');
+        } else if (dir === 'comment' || dir === 'c' || dir === 'ci') {
+          if (val) outLines.push(`[${val}]`);
+        }
+        continue;
+      }
+
+      if (UG_NOISE_LINE_RE.test(trimmed)) {
+        continue;
+      }
+
+      // Check inline ChordPro [Chord]lyrics conversion
+      const inlineBracketRe = /\[([^\]]+)\]/g;
+      let hasChordTag = false;
+      let m;
+      while ((m = inlineBracketRe.exec(rawLine)) !== null) {
+        if (TEXT_CHORD_TOKEN_RE.test(m[1].trim())) {
+          hasChordTag = true;
+          break;
+        }
+      }
+      if (hasChordTag) {
+        let chordLine = '';
+        let lyricLine = '';
+        let idx = 0;
+        inlineBracketRe.lastIndex = 0;
+        while ((m = inlineBracketRe.exec(rawLine)) !== null) {
+          const seg = rawLine.slice(idx, m.index);
+          lyricLine += seg;
+          const token = m[1].trim();
+          if (TEXT_CHORD_TOKEN_RE.test(token)) {
+            const targetCol = Math.max(lyricLine.length, chordLine.length > 0 ? chordLine.length + 1 : 0);
+            if (targetCol > chordLine.length) {
+              chordLine += ' '.repeat(targetCol - chordLine.length);
+            }
+            chordLine += token;
+          } else {
+            lyricLine += m[0];
+          }
+          idx = m.index + m[0].length;
+        }
+        lyricLine += rawLine.slice(idx);
+        if (chordLine.trim()) outLines.push(chordLine.trimEnd());
+        if (lyricLine.trim()) outLines.push(lyricLine.trimEnd());
+        continue;
+      }
+
+      outLines.push(rawLine.replace(/\s+$/, ''));
+    }
+
+    // Collapse 3+ consecutive blank lines to 1 blank line
+    const cleaned = [];
+    let blankRun = 0;
+    for (const line of outLines) {
+      if (!line.trim()) {
+        blankRun++;
+        if (blankRun <= 1) cleaned.push('');
+      } else {
+        blankRun = 0;
+        cleaned.push(line);
+      }
+    }
+    while (cleaned.length > 0 && !cleaned[0].trim()) cleaned.shift();
+    while (cleaned.length > 0 && !cleaned[cleaned.length - 1].trim()) cleaned.pop();
+
+    return {
+      text: cleaned.join('\n'),
+      meta
+    };
   }
 
   function parseNordPatch(input) {
@@ -2357,6 +4353,10 @@
         navigator.vibrate([10, 24, 14]);
         return;
       }
+      if (kind === 'drag') {
+        navigator.vibrate(20);
+        return;
+      }
       if (kind === 'tap') {
         navigator.vibrate(10);
         return;
@@ -2405,6 +4405,7 @@
         {
           id: sl1Id,
           name: 'Сетлист — Демо Nord Stage 4',
+          chartsMode: false,
           songs: [
             {
               id: s1,
@@ -2510,6 +4511,7 @@
         {
           id: sl2Id,
           name: 'Акустика / Запасной',
+          chartsMode: false,
           songs: [
             {
               id: uid('song'),
@@ -2569,7 +4571,29 @@
         value: clampMidi(c.value ?? 127),
         delayMs: clampMidi(c.delayMs ?? 0, 0, 10000),
         label: String(c.label || '')
-      })) : []
+      })) : [],
+      chartText: typeof rawSong.chartText === 'string' ? rawSong.chartText : '',
+      chartTranspose: clampTranspose(rawSong.chartTranspose ?? 0),
+      ireal: (rawSong.ireal && typeof rawSong.ireal === 'object' && typeof rawSong.ireal.raw === 'string' && rawSong.ireal.raw.trim())
+        ? {
+            title: String(rawSong.ireal.title || ''),
+            composer: String(rawSong.ireal.composer || ''),
+            style: String(rawSong.ireal.style || ''),
+            key: String(rawSong.ireal.key || ''),
+            transpose: clampTranspose(rawSong.ireal.transpose ?? 0),
+            raw: String(rawSong.ireal.raw)
+          }
+        : null,
+      attachments: Array.isArray(rawSong.attachments)
+        ? rawSong.attachments
+            .filter(a => a && a.id)
+            .map(a => ({
+              id: String(a.id),
+              name: String(a.name || 'Файл'),
+              type: String(a.type || ''),
+              size: Math.max(0, Number(a.size) || 0)
+            }))
+        : []
     };
   }
 
@@ -2581,6 +4605,7 @@
     const setlists = parsed.setlists.map(sl => ({
       id: sl.id || uid('sl'),
       name: String(sl.name || 'Сет-лист'),
+      chartsMode: Boolean(sl.chartsMode),
       songs: Array.isArray(sl.songs) ? sl.songs.map(normalizeSong) : []
     }));
     const activeId = setlists.some(sl => sl.id === parsed.activeSetlistId)
@@ -2617,8 +4642,25 @@
 
   // ---------------- App Runtime State ----------------
 
+  function loadChartFontSize() {
+    try {
+      const val = parseInt(localStorage.getItem(CHART_FONT_KEY) || '', 10);
+      if (Number.isFinite(val)) return Math.max(13, Math.min(30, val));
+    } catch {}
+    return 17;
+  }
+
   let state = loadState();
   let uiMode = 'stage'; // 'stage' | 'edit'
+  let chartsFocusActive = Boolean(state.setlists.find(s => s.id === state.activeSetlistId)?.chartsMode);
+  let chartFontSize = loadChartFontSize();
+  let activeChartFilter = 'all'; // 'all' | 'text' | attachmentId
+  let activeChartRenderSig = '';
+  let chartsRenderSeq = 0;
+  let activeChartObjectUrls = [];
+  let draftPendingAdds = new Map();
+  let draftPendingDeletes = new Set();
+  let registeredChartImporters = [];
   let activeSongId = null;
   let lastTriggerAt = 0;
   let lastBadgeTapSongId = null;
@@ -2638,6 +4680,8 @@
   // ---------------- DOM References ----------------
 
   const el = {
+    btnEditActiveChart: document.getElementById('btnEditActiveChart'),
+    btnToggleChartsView: document.getElementById('btnToggleChartsView'),
     syncStatusBtn: document.getElementById('syncStatusBtn'),
     midiStatusPill: document.getElementById('midiStatusPill'),
     midiStatusText: document.getElementById('midiStatusText'),
@@ -2665,10 +4709,13 @@
     btnRenameSetlist: document.getElementById('btnRenameSetlist'),
     btnDupSetlist: document.getElementById('btnDupSetlist'),
     btnDelSetlist: document.getElementById('btnDelSetlist'),
+    btnOpenOrganizer: document.getElementById('btnOpenOrganizer'),
+    chkSetlistChartsMode: document.getElementById('chkSetlistChartsMode'),
     btnModeStage: document.getElementById('btnModeStage'),
     btnModeEdit: document.getElementById('btnModeEdit'),
     btnAddSong: document.getElementById('btnAddSong'),
 
+    chartsStagePanel: document.getElementById('chartsStagePanel'),
     songGrid: document.getElementById('songGrid'),
 
     logPanel: document.getElementById('logPanel'),
@@ -2723,6 +4770,13 @@
     btnAddCc: document.getElementById('btnAddCc'),
     extraCcWrap: document.getElementById('extraCcWrap'),
     ccListContainer: document.getElementById('ccListContainer'),
+    songChartsSection: document.getElementById('songChartsSection'),
+    btnChartImportHook: document.getElementById('btnChartImportHook'),
+    editIRealBadgeWrap: document.getElementById('editIRealBadgeWrap'),
+    editSongChartText: document.getElementById('editSongChartText'),
+    btnAddChartFile: document.getElementById('btnAddChartFile'),
+    editChartFileInput: document.getElementById('editChartFileInput'),
+    editChartAttachmentsList: document.getElementById('editChartAttachmentsList'),
     btnTestSongMidi: document.getElementById('btnTestSongMidi'),
     btnCancelSongModal: document.getElementById('btnCancelSongModal'),
     btnSaveSongModal: document.getElementById('btnSaveSongModal'),
@@ -2755,6 +4809,65 @@
     importFileInput: document.getElementById('importFileInput'),
     btnResetDemo: document.getElementById('btnResetDemo'),
     btnSaveSettings: document.getElementById('btnSaveSettings'),
+
+    organizerModalBackdrop: document.getElementById('organizerModalBackdrop'),
+    btnCloseOrganizerModal: document.getElementById('btnCloseOrganizerModal'),
+    tabOrgTransfer: document.getElementById('tabOrgTransfer'),
+    tabOrgBuilder: document.getElementById('tabOrgBuilder'),
+    orgPaneTransfer: document.getElementById('orgPaneTransfer'),
+    orgPaneBuilder: document.getElementById('orgPaneBuilder'),
+    btnOrgModeMove: document.getElementById('btnOrgModeMove'),
+    btnOrgModeCopy: document.getElementById('btnOrgModeCopy'),
+    orgSourceSelect: document.getElementById('orgSourceSelect'),
+    orgTargetSelect: document.getElementById('orgTargetSelect'),
+    btnOrgNewTarget: document.getElementById('btnOrgNewTarget'),
+    orgSourceCount: document.getElementById('orgSourceCount'),
+    orgTargetCount: document.getElementById('orgTargetCount'),
+    orgSourceList: document.getElementById('orgSourceList'),
+    orgTargetList: document.getElementById('orgTargetList'),
+    builderPoolCount: document.getElementById('builderPoolCount'),
+    builderPickedCount: document.getElementById('builderPickedCount'),
+    builderSearchInput: document.getElementById('builderSearchInput'),
+    btnBuilderClearSearch: document.getElementById('btnBuilderClearSearch'),
+    builderFilterSelect: document.getElementById('builderFilterSelect'),
+    builderPoolList: document.getElementById('builderPoolList'),
+    builderTargetSelect: document.getElementById('builderTargetSelect'),
+    builderNewNameWrap: document.getElementById('builderNewNameWrap'),
+    builderNewNameInput: document.getElementById('builderNewNameInput'),
+    builderExistingModeWrap: document.getElementById('builderExistingModeWrap'),
+    btnBuilderModeAppend: document.getElementById('btnBuilderModeAppend'),
+    btnBuilderModeReplace: document.getElementById('btnBuilderModeReplace'),
+    btnBuilderClearQueue: document.getElementById('btnBuilderClearQueue'),
+    builderPreviewList: document.getElementById('builderPreviewList'),
+    organizerFooterHint: document.getElementById('organizerFooterHint'),
+    btnOrganizerDone: document.getElementById('btnOrganizerDone'),
+    btnBuilderCommit: document.getElementById('btnBuilderCommit'),
+
+    chartImportModalBackdrop: document.getElementById('chartImportModalBackdrop'),
+    btnCloseChartImport: document.getElementById('btnCloseChartImport'),
+    tabImportIReal: document.getElementById('tabImportIReal'),
+    tabImportText: document.getElementById('tabImportText'),
+    importPaneIReal: document.getElementById('importPaneIReal'),
+    importPaneText: document.getElementById('importPaneText'),
+    btnPickIRealFile: document.getElementById('btnPickIRealFile'),
+    importIRealFileInput: document.getElementById('importIRealFileInput'),
+    btnClearIRealImport: document.getElementById('btnClearIRealImport'),
+    importIRealInput: document.getElementById('importIRealInput'),
+    importIRealStatus: document.getElementById('importIRealStatus'),
+    importIRealPickerWrap: document.getElementById('importIRealPickerWrap'),
+    importIRealSearch: document.getElementById('importIRealSearch'),
+    importIRealList: document.getElementById('importIRealList'),
+    chkImportIRealFillMeta: document.getElementById('chkImportIRealFillMeta'),
+    linkSearchFreetar: document.getElementById('linkSearchFreetar'),
+    linkSearchUG: document.getElementById('linkSearchUG'),
+    btnPickTextChartFile: document.getElementById('btnPickTextChartFile'),
+    importTextChartFileInput: document.getElementById('importTextChartFileInput'),
+    btnClearTextImport: document.getElementById('btnClearTextImport'),
+    importTextChartInput: document.getElementById('importTextChartInput'),
+    chkImportTextAppend: document.getElementById('chkImportTextAppend'),
+    chkImportTextFillMeta: document.getElementById('chkImportTextFillMeta'),
+    btnCancelChartImport: document.getElementById('btnCancelChartImport'),
+    btnApplyChartImport: document.getElementById('btnApplyChartImport'),
 
     toast: document.getElementById('toast')
   };
@@ -3107,6 +5220,979 @@
   function renderModeSwitch() {
     el.btnModeStage.classList.toggle('active', uiMode === 'stage');
     el.btnModeEdit.classList.toggle('active', uiMode === 'edit');
+    el.songGrid.classList.toggle('edit-mode', uiMode === 'edit');
+    if (uiMode !== 'edit') cancelSongGridDrag();
+  }
+
+  let suppressSongClickUntil = 0;
+  let cancelSongGridDrag = () => {};
+
+  function initSongGridDragAndDrop() {
+    const HOLD_MS = 300;
+    const MOVE_CANCEL_PX = 10;
+    let session = null;
+
+    function clearSession() {
+      if (!session) return;
+      clearTimeout(session.holdTimer);
+      if (session.rafId) cancelAnimationFrame(session.rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('touchmove', preventTouchScroll);
+      if (session.ghost) session.ghost.remove();
+      if (session.dropLine) session.dropLine.remove();
+      if (session.card) session.card.classList.remove('drag-source');
+      document.body.classList.remove('is-dragging-reorder');
+      session = null;
+    }
+
+    cancelSongGridDrag = clearSession;
+
+    function preventTouchScroll(ev) {
+      if (session && session.active && ev.cancelable) {
+        ev.preventDefault();
+      }
+    }
+
+    function updateDropTarget() {
+      if (!session || !session.active) return;
+      const cards = Array.from(el.songGrid.querySelectorAll('.song-card'));
+      if (cards.length === 0) {
+        session.insertIdx = null;
+        session.dropLine.style.display = 'none';
+        return;
+      }
+
+      const items = cards.map((node, idx) => ({
+        node,
+        idx,
+        rect: node.getBoundingClientRect()
+      }));
+
+      // Group cards into visual grid rows
+      const rows = [];
+      items.forEach(item => {
+        const lastRow = rows[rows.length - 1];
+        if (!lastRow) {
+          rows.push([item]);
+          return;
+        }
+        const ref = lastRow[0].rect;
+        const tol = Math.min(item.rect.height, ref.height) * 0.55;
+        if (Math.abs(item.rect.top - ref.top) <= tol) {
+          lastRow.push(item);
+        } else {
+          rows.push([item]);
+        }
+      });
+
+      let targetRow = rows[0];
+      let bestRowDist = Infinity;
+      for (const row of rows) {
+        const minTop = Math.min(...row.map(r => r.rect.top));
+        const maxBottom = Math.max(...row.map(r => r.rect.bottom));
+        const cy = (minTop + maxBottom) / 2;
+        const dist = session.lastY >= minTop && session.lastY <= maxBottom
+          ? 0
+          : Math.abs(session.lastY - cy);
+        if (dist < bestRowDist) {
+          bestRowDist = dist;
+          targetRow = row;
+        }
+      }
+
+      let insertIdx = session.sourceIdx;
+      let lineRect = null;
+      let isHorizontal = true;
+
+      if (targetRow.length === 1) {
+        const item = targetRow[0];
+        const before = session.lastY < item.rect.top + item.rect.height / 2;
+        insertIdx = before ? item.idx : item.idx + 1;
+        isHorizontal = true;
+        lineRect = {
+          left: item.rect.left,
+          top: before ? item.rect.top - 6 : item.rect.bottom + 3,
+          width: item.rect.width,
+          height: 3
+        };
+      } else {
+        let closest = targetRow[0];
+        let bestXDist = Infinity;
+        for (const item of targetRow) {
+          const cx = item.rect.left + item.rect.width / 2;
+          const dist = session.lastX >= item.rect.left && session.lastX <= item.rect.right
+            ? 0
+            : Math.abs(session.lastX - cx);
+          if (dist < bestXDist) {
+            bestXDist = dist;
+            closest = item;
+          }
+        }
+        const before = session.lastX < closest.rect.left + closest.rect.width / 2;
+        insertIdx = before ? closest.idx : closest.idx + 1;
+        isHorizontal = false;
+        lineRect = {
+          left: before ? closest.rect.left - 6 : closest.rect.right + 3,
+          top: closest.rect.top,
+          width: 3,
+          height: closest.rect.height
+        };
+      }
+
+      session.insertIdx = insertIdx;
+
+      if (insertIdx === session.sourceIdx || insertIdx === session.sourceIdx + 1) {
+        session.dropLine.style.display = 'none';
+      } else {
+        session.dropLine.style.display = 'block';
+        session.dropLine.className = 'drag-drop-line ' + (isHorizontal ? 'horizontal' : 'vertical');
+        session.dropLine.style.left = Math.round(lineRect.left) + 'px';
+        session.dropLine.style.top = Math.round(lineRect.top) + 'px';
+        session.dropLine.style.width = Math.round(lineRect.width) + 'px';
+        session.dropLine.style.height = Math.round(lineRect.height) + 'px';
+      }
+    }
+
+    function autoScrollLoop() {
+      if (!session || !session.active) return;
+      const topEdge = 84;
+      const bottomEdge = window.innerHeight - 104;
+      let dy = 0;
+      if (session.lastY < topEdge) {
+        dy = -Math.min(14, Math.ceil((topEdge - session.lastY) / 5));
+      } else if (session.lastY > bottomEdge) {
+        dy = Math.min(14, Math.ceil((session.lastY - bottomEdge) / 5));
+      }
+      if (dy !== 0) {
+        window.scrollBy(0, dy);
+        updateDropTarget();
+      }
+      session.rafId = requestAnimationFrame(autoScrollLoop);
+    }
+
+    function activateDrag() {
+      if (!session || session.active) return;
+      session.active = true;
+      suppressSongClickUntil = performance.now() + 600;
+      triggerHaptic('drag');
+
+      const rect = session.card.getBoundingClientRect();
+      session.offsetX = session.lastX - rect.left;
+      session.offsetY = session.lastY - rect.top;
+
+      const ghost = session.card.cloneNode(true);
+      ghost.className = session.card.className + ' drag-ghost-card';
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      ghost.style.left = (session.lastX - session.offsetX) + 'px';
+      ghost.style.top = (session.lastY - session.offsetY) + 'px';
+      document.body.appendChild(ghost);
+      session.ghost = ghost;
+
+      const dropLine = document.createElement('div');
+      dropLine.className = 'drag-drop-line horizontal';
+      dropLine.style.display = 'none';
+      document.body.appendChild(dropLine);
+      session.dropLine = dropLine;
+
+      session.card.classList.add('drag-source');
+      document.body.classList.add('is-dragging-reorder');
+      try { session.card.setPointerCapture?.(session.pointerId); } catch {}
+      window.addEventListener('touchmove', preventTouchScroll, { passive: false });
+
+      updateDropTarget();
+      session.rafId = requestAnimationFrame(autoScrollLoop);
+    }
+
+    function onPointerMove(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      session.lastX = ev.clientX;
+      session.lastY = ev.clientY;
+      if (!session.active) {
+        if (Math.hypot(ev.clientX - session.startX, ev.clientY - session.startY) > MOVE_CANCEL_PX) {
+          clearSession();
+        }
+        return;
+      }
+      session.ghost.style.left = (ev.clientX - session.offsetX) + 'px';
+      session.ghost.style.top = (ev.clientY - session.offsetY) + 'px';
+      updateDropTarget();
+    }
+
+    function onPointerUp(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      const wasActive = session.active;
+      const sourceIdx = session.sourceIdx;
+      const insertIdx = session.insertIdx;
+      clearSession();
+      if (!wasActive) return;
+
+      suppressSongClickUntil = performance.now() + 450;
+      const sl = getActiveSetlist();
+      if (!sl || insertIdx === null || insertIdx === sourceIdx || insertIdx === sourceIdx + 1) {
+        return;
+      }
+      const destIdx = insertIdx > sourceIdx ? insertIdx - 1 : insertIdx;
+      const [moved] = sl.songs.splice(sourceIdx, 1);
+      sl.songs.splice(destIdx, 0, moved);
+      touchAndSaveState();
+      renderSongs();
+      triggerHaptic('tap');
+    }
+
+    function onPointerCancel(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      clearSession();
+    }
+
+    el.songGrid.addEventListener('pointerdown', e => {
+      if (uiMode !== 'edit') return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('button, input, select, textarea, a')) return;
+      const card = e.target.closest('.song-card');
+      if (!card) return;
+      const sl = getActiveSetlist();
+      if (!sl || sl.songs.length <= 1) return;
+      const sourceIdx = sl.songs.findIndex(s => s.id === card.dataset.songId);
+      if (sourceIdx === -1) return;
+
+      clearSession();
+      session = {
+        card,
+        sourceIdx,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        offsetX: 0,
+        offsetY: 0,
+        active: false,
+        insertIdx: null,
+        ghost: null,
+        dropLine: null,
+        rafId: 0,
+        holdTimer: setTimeout(activateDrag, HOLD_MS)
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
+    });
+
+    el.songGrid.addEventListener('contextmenu', e => {
+      if (uiMode === 'edit' && e.target.closest('.song-card')) {
+        e.preventDefault();
+      }
+    });
+  }
+
+  // ---------------- Charts / Attachments (IndexedDB + Stage Viewer) ----------------
+
+  let attDbPromise = null;
+
+  function openAttachmentsDb() {
+    if (typeof indexedDB === 'undefined') {
+      return Promise.reject(new Error('IndexedDB не поддерживается в этом браузере'));
+    }
+    if (!attDbPromise) {
+      attDbPromise = new Promise((resolve, reject) => {
+        try {
+          const req = indexedDB.open(ATT_DB_NAME, ATT_DB_VERSION);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(ATT_STORE_NAME)) {
+              db.createObjectStore(ATT_STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => {
+            attDbPromise = null;
+            reject(req.error || new Error('Ошибка открытия IndexedDB'));
+          };
+        } catch (err) {
+          attDbPromise = null;
+          reject(err);
+        }
+      });
+    }
+    return attDbPromise;
+  }
+
+  async function idbPutAttachment(record) {
+    const db = await openAttachmentsDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(ATT_STORE_NAME, 'readwrite');
+      tx.objectStore(ATT_STORE_NAME).put(record);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error || new Error('Ошибка записи вложения'));
+    });
+  }
+
+  async function idbGetAttachment(id) {
+    try {
+      const db = await openAttachmentsDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(ATT_STORE_NAME, 'readonly');
+        const req = tx.objectStore(ATT_STORE_NAME).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    } catch {
+      return null;
+    }
+  }
+
+  async function idbDeleteAttachment(id) {
+    try {
+      const db = await openAttachmentsDb();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(ATT_STORE_NAME, 'readwrite');
+        tx.objectStore(ATT_STORE_NAME).delete(id);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } catch {}
+  }
+
+  function getReferencedAttachmentIds() {
+    const used = new Set();
+    for (const sl of state.setlists) {
+      for (const song of (sl.songs || [])) {
+        for (const att of (song.attachments || [])) {
+          if (att && att.id) used.add(att.id);
+        }
+      }
+    }
+    return used;
+  }
+
+  async function pruneOrphanAttachments(candidateIds) {
+    if (!candidateIds || candidateIds.length === 0) return;
+    const used = getReferencedAttachmentIds();
+    for (const id of candidateIds) {
+      if (id && !used.has(id)) {
+        await idbDeleteAttachment(id);
+      }
+    }
+  }
+
+  function formatBytes(bytes) {
+    const b = Number(bytes) || 0;
+    if (b < 1024) return `${b} Б`;
+    if (b < 1024 * 1024) return `${Math.round(b / 1024)} КБ`;
+    return `${(b / (1024 * 1024)).toFixed(1)} МБ`;
+  }
+
+  function isPdfAttachment(att) {
+    const t = (att?.type || '').toLowerCase();
+    const n = (att?.name || '').toLowerCase();
+    return t === 'application/pdf' || n.endsWith('.pdf');
+  }
+
+  function isImageAttachment(att) {
+    const t = (att?.type || '').toLowerCase();
+    const n = (att?.name || '').toLowerCase();
+    return t.startsWith('image/') || /\.(png|jpe?g|gif|webp|bmp|svg|heic|heif)$/.test(n);
+  }
+
+  function revokeChartObjectUrls() {
+    while (activeChartObjectUrls.length > 0) {
+      const url = activeChartObjectUrls.pop();
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+  }
+
+  function isChartsFocusActive() {
+    const sl = getActiveSetlist();
+    return Boolean(sl && sl.chartsMode && chartsFocusActive);
+  }
+
+  function syncChartsFocusOnSetlistChange() {
+    const sl = getActiveSetlist();
+    chartsFocusActive = Boolean(sl && sl.chartsMode);
+    activeChartFilter = 'all';
+    activeChartRenderSig = '';
+  }
+
+  function highlightChordTokens(rawLine) {
+    const bracketRegex = /\[([A-G](?:#|b)?(?:maj|min|m|dim|aug|sus|add|alt|M|ø|°|Δ|\^|\+|-|[0-9]|(?:#|b)[0-9]+|\([#b0-9,a-zA-Z+]+\)|\/[0-9]+)*(?:\/[A-G](?:#|b)?)?)\]/g;
+
+    if (bracketRegex.test(rawLine)) {
+      bracketRegex.lastIndex = 0;
+      let out = '';
+      let lastIdx = 0;
+      let m;
+      while ((m = bracketRegex.exec(rawLine)) !== null) {
+        out += escapeHtml(rawLine.slice(lastIdx, m.index));
+        out += `<span class="chart-chord">[${escapeHtml(m[1])}]</span>`;
+        lastIdx = m.index + m[0].length;
+      }
+      out += escapeHtml(rawLine.slice(lastIdx));
+      return out;
+    }
+
+    if (isTextChordLine(rawLine)) {
+      return rawLine.split(/(\s+)/).map(part => {
+        if (!part || /^\s+$/.test(part)) return escapeHtml(part);
+        const m = part.match(/^([|(]*)(.+?)([|),.:;]*)$/);
+        if (m && TEXT_CHORD_TOKEN_RE.test(m[2])) {
+          return `${escapeHtml(m[1])}<span class="chart-chord">${escapeHtml(m[2])}</span>${escapeHtml(m[3])}`;
+        }
+        return escapeHtml(part);
+      }).join('');
+    }
+
+    return escapeHtml(rawLine);
+  }
+
+  function renderFormattedChartText(text, transposeShift = 0) {
+    const transposed = transposeShift ? transposeChartText(text, transposeShift) : String(text || '');
+    const lines = transposed.replace(/\r\n?/g, '\n').split('\n');
+    const sectionHeaderRe = /^\s*(\[[^\]]+\]|(?:Intro|Verse|Chorus|Bridge|Pre-Chorus|Outro|Solo|Interlude|Coda|Интро|Вступление|Куплет|Припев|Бридж|Проигрыш|Кода|Соло)(?:\s*\d*)?:?)\s*$/i;
+    return lines.map(line => {
+      if (sectionHeaderRe.test(line)) {
+        return `<span class="chart-section-line">${escapeHtml(line)}</span>`;
+      }
+      return highlightChordTokens(line);
+    }).join('\n');
+  }
+
+  function formatTransposeBadgeText(shift) {
+    const s = clampTranspose(shift);
+    if (s === 0) return '0';
+    return s > 0 ? `+${s}` : `${s}`;
+  }
+
+  function formatSongToolbarMeta(song) {
+    const shift = clampTranspose(song?.chartTranspose ?? 0);
+    const parts = [];
+    const baseKey = song?.key || song?.ireal?.key || '';
+    if (baseKey) {
+      const shiftedKey = shift ? transposeChord(baseKey, shift) : baseKey;
+      parts.push(shift && shiftedKey !== baseKey ? `${baseKey} → ${shiftedKey}` : baseKey);
+    }
+    if (song?.bpm) parts.push(`${song.bpm} BPM`);
+    return parts.join(' · ');
+  }
+
+  function renderIRealCardContent(card, song) {
+    const ireal = song?.ireal;
+    if (!ireal || !ireal.raw) return;
+    const shift = clampTranspose(song.chartTranspose ?? 0);
+    card.innerHTML = '';
+    card.style.setProperty('--ireal-font-size', `${chartFontSize}px`);
+
+    const hdr = document.createElement('div');
+    hdr.className = 'ireal-chart-header';
+
+    const titleEl = document.createElement('div');
+    titleEl.className = 'ireal-chart-title';
+    titleEl.textContent = ireal.title || song.title;
+
+    const sub = document.createElement('div');
+    sub.className = 'ireal-chart-sub';
+    if (ireal.key) {
+      const keyPill = document.createElement('span');
+      keyPill.className = 'ireal-key-pill';
+      const dispBase = formatIRealChordDisplay(ireal.key);
+      const dispTrans = shift ? formatIRealChordDisplay(transposeChord(ireal.key, shift)) : dispBase;
+      keyPill.textContent = shift && dispTrans !== dispBase
+        ? `${dispBase} → ${dispTrans} (${formatTransposeBadgeText(shift)})`
+        : dispBase;
+      sub.appendChild(keyPill);
+    }
+    const subParts = [];
+    if (ireal.style) subParts.push(ireal.style);
+    if (ireal.composer) subParts.push(ireal.composer);
+    if (subParts.length > 0) {
+      const txt = document.createElement('span');
+      txt.textContent = subParts.join(' · ');
+      sub.appendChild(txt);
+    }
+    hdr.append(titleEl, sub);
+    card.appendChild(hdr);
+
+    const bars = buildIRealBars(parseIRealChordStream(ireal.raw));
+    const grid = document.createElement('div');
+    grid.className = 'ireal-grid';
+
+    const rows = [];
+    let currentRow = [];
+    for (const bar of bars) {
+      if ((bar.lineBreak || currentRow.length >= 4) && currentRow.length > 0) {
+        rows.push(currentRow);
+        currentRow = [];
+      }
+      currentRow.push(bar);
+    }
+    if (currentRow.length > 0) rows.push(currentRow);
+
+    const symbolGlyphs = { segno: '𝄋', coda: '𝄌', fermata: '𝄐', fine: 'Fine' };
+
+    for (const rowBars of rows) {
+      const rowEl = document.createElement('div');
+      rowEl.className = 'ireal-row';
+
+      for (const bar of rowBars) {
+        const barEl = document.createElement('div');
+        barEl.className = 'ireal-bar';
+        if (bar.openBar === '{') barEl.classList.add('repeat-start');
+        else if (bar.openBar === '[') barEl.classList.add('double-start');
+        if (bar.closeBar === '}') barEl.classList.add('repeat-end');
+        else if (bar.closeBar === ']') barEl.classList.add('double-end');
+        else if (bar.closeBar === 'Z') barEl.classList.add('final-end');
+        if (bar.ending) barEl.classList.add('has-ending');
+
+        const hasTop = Boolean(bar.section || bar.timeSig || bar.ending || bar.symbols.length > 0 || bar.comments.length > 0);
+        if (hasTop) {
+          const topEl = document.createElement('div');
+          topEl.className = 'ireal-bar-top';
+          if (bar.section) {
+            const sec = document.createElement('span');
+            sec.className = 'ireal-sec-badge';
+            sec.textContent = bar.section;
+            topEl.appendChild(sec);
+          }
+          if (bar.timeSig) {
+            const ts = document.createElement('span');
+            ts.className = 'ireal-timesig';
+            ts.textContent = bar.timeSig;
+            topEl.appendChild(ts);
+          }
+          if (bar.ending) {
+            const end = document.createElement('span');
+            end.className = 'ireal-ending';
+            end.textContent = bar.ending;
+            topEl.appendChild(end);
+          }
+          if (bar.symbols.length > 0) {
+            const sym = document.createElement('span');
+            sym.className = 'ireal-symbols';
+            sym.textContent = bar.symbols.map(v => symbolGlyphs[v] || v).join(' ');
+            topEl.appendChild(sym);
+          }
+          if (bar.comments.length > 0) {
+            const com = document.createElement('span');
+            com.className = 'ireal-comment';
+            com.textContent = bar.comments.join(' · ');
+            com.title = com.textContent;
+            topEl.appendChild(com);
+          }
+          barEl.appendChild(topEl);
+        }
+
+        const chordsEl = document.createElement('div');
+        chordsEl.className = 'ireal-bar-chords';
+
+        for (const item of bar.items) {
+          if (item.type === 'chord') {
+            const chEl = document.createElement('span');
+            chEl.className = 'ireal-chord' + (item.small ? ' small' : '');
+            const shifted = shift ? transposeChord(item.text, shift) : item.text;
+            const formatted = formatIRealChordDisplay(shifted);
+            chEl.textContent = item.paren ? `(${formatted})` : formatted;
+            chordsEl.appendChild(chEl);
+          } else if (item.type === 'nc') {
+            const ncEl = document.createElement('span');
+            ncEl.className = 'ireal-chord nc';
+            ncEl.textContent = 'N.C.';
+            chordsEl.appendChild(ncEl);
+          } else if (item.type === 'repeat1') {
+            const rep = document.createElement('span');
+            rep.className = 'ireal-repeat-mark';
+            rep.textContent = '%';
+            chordsEl.appendChild(rep);
+          } else if (item.type === 'repeat2') {
+            const rep = document.createElement('span');
+            rep.className = 'ireal-repeat-mark';
+            rep.textContent = '% / %';
+            chordsEl.appendChild(rep);
+          } else if (item.type === 'slash') {
+            const slEl = document.createElement('span');
+            slEl.className = 'ireal-chord nc';
+            slEl.textContent = '/';
+            chordsEl.appendChild(slEl);
+          }
+        }
+        barEl.appendChild(chordsEl);
+        rowEl.appendChild(barEl);
+      }
+      grid.appendChild(rowEl);
+    }
+
+    card.appendChild(grid);
+  }
+
+  function saveChartFontSize(nextSize) {
+    chartFontSize = Math.max(13, Math.min(30, nextSize));
+    try { localStorage.setItem(CHART_FONT_KEY, String(chartFontSize)); } catch {}
+    const textEl = el.chartsStagePanel.querySelector('.chart-text-view');
+    if (textEl) textEl.style.fontSize = `${chartFontSize}px`;
+    const irealCard = el.chartsStagePanel.querySelector('.ireal-chart-card');
+    if (irealCard) irealCard.style.setProperty('--ireal-font-size', `${chartFontSize}px`);
+    const lblEl = el.chartsStagePanel.querySelector('.charts-font-label');
+    if (lblEl) lblEl.textContent = `${chartFontSize}`;
+  }
+
+  function buildChartSignature(song) {
+    if (!song) return 'none';
+    const attSig = (song.attachments || []).map(a => `${a.id}:${a.name}:${a.size}`).join(',');
+    const irealSig = song.ireal ? `${song.ireal.title}:${song.ireal.style}:${song.ireal.key}:${song.ireal.raw}` : '';
+    return `${song.id}|${song.title}|${song.key}|${song.bpm}|t:${song.chartTranspose || 0}|${activeChartFilter}|${irealSig}|${(song.chartText || '').length}:${song.chartText || ''}|${attSig}`;
+  }
+
+  function applyLiveTranspose(song, delta, reset = false) {
+    if (!song) return;
+    const prev = clampTranspose(song.chartTranspose ?? 0);
+    let next = reset ? 0 : prev + delta;
+    if (next > 11 || next < -11) next = 0;
+    if (next === prev) return;
+    song.chartTranspose = next;
+    touchAndSaveState();
+
+    const badge = el.chartsStagePanel.querySelector('.charts-transpose-badge');
+    if (badge) {
+      badge.textContent = formatTransposeBadgeText(next);
+      badge.classList.toggle('shifted', next !== 0);
+    }
+    const metaExtraEl = el.chartsStagePanel.querySelector('.charts-song-meta-extra');
+    if (metaExtraEl) {
+      const txt = formatSongToolbarMeta(song);
+      metaExtraEl.textContent = txt;
+      metaExtraEl.classList.toggle('hidden', !txt);
+    }
+    const irealCard = el.chartsStagePanel.querySelector('.ireal-chart-card');
+    if (irealCard) renderIRealCardContent(irealCard, song);
+    const textEl = el.chartsStagePanel.querySelector('.chart-text-view');
+    if (textEl) textEl.innerHTML = renderFormattedChartText(song.chartText, next);
+
+    activeChartRenderSig = buildChartSignature(song);
+    triggerHaptic('tap');
+  }
+
+  async function renderChartsStage(song, { force = false } = {}) {
+    const sig = buildChartSignature(song);
+    if (!force && sig === activeChartRenderSig && el.chartsStagePanel.childElementCount > 0) {
+      return;
+    }
+    activeChartRenderSig = sig;
+    const renderSeq = ++chartsRenderSeq;
+
+    revokeChartObjectUrls();
+    el.chartsStagePanel.innerHTML = '';
+
+    const sl = getActiveSetlist();
+    if (!sl || sl.songs.length === 0) {
+      const emptySl = document.createElement('div');
+      emptySl.className = 'charts-empty-state';
+      emptySl.innerHTML = '<div>В этом сет-листе пока нет песен.</div>';
+      const btnAdd = document.createElement('button');
+      btnAdd.type = 'button';
+      btnAdd.className = 'btn-primary';
+      btnAdd.textContent = '+ Добавить первую песню';
+      btnAdd.addEventListener('click', () => openSongModal(null, { focusCharts: true }));
+      emptySl.appendChild(btnAdd);
+      el.chartsStagePanel.appendChild(emptySl);
+      return;
+    }
+
+    if (!song) {
+      const pick = document.createElement('div');
+      pick.className = 'charts-empty-state';
+      pick.textContent = 'Выберите песню кнопками навигации внизу.';
+      el.chartsStagePanel.appendChild(pick);
+      return;
+    }
+
+    const hasIreal = Boolean(song.ireal && song.ireal.raw);
+    const hasText = Boolean((song.chartText || '').trim());
+    const atts = Array.isArray(song.attachments) ? song.attachments : [];
+    const transposeShift = clampTranspose(song.chartTranspose ?? 0);
+
+    // Validate activeChartFilter for current song
+    if (activeChartFilter === 'ireal' && !hasIreal) activeChartFilter = 'all';
+    if (activeChartFilter === 'text' && !hasText) activeChartFilter = 'all';
+    if (activeChartFilter !== 'all' && activeChartFilter !== 'text' && activeChartFilter !== 'ireal' && !atts.some(a => a.id === activeChartFilter)) {
+      activeChartFilter = 'all';
+    }
+
+    const toolbar = document.createElement('div');
+    toolbar.className = 'charts-toolbar';
+
+    const left = document.createElement('div');
+    left.className = 'charts-toolbar-left';
+
+    const meta = document.createElement('div');
+    meta.className = 'charts-song-meta';
+    const songTitleEl = document.createElement('strong');
+    songTitleEl.textContent = song.title;
+    meta.appendChild(songTitleEl);
+    const metaStr = formatSongToolbarMeta(song);
+    const extraSpan = document.createElement('span');
+    extraSpan.className = 'charts-song-meta-extra' + (metaStr ? '' : ' hidden');
+    extraSpan.textContent = metaStr;
+    meta.appendChild(extraSpan);
+    left.appendChild(meta);
+
+    const totalParts = (hasIreal ? 1 : 0) + (hasText ? 1 : 0) + atts.length;
+    if (totalParts > 1) {
+      const tabs = document.createElement('div');
+      tabs.className = 'charts-tab-pills';
+
+      const makeTab = (key, label) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'charts-tab-pill' + (activeChartFilter === key ? ' active' : '');
+        b.textContent = label;
+        b.title = label;
+        b.addEventListener('click', () => {
+          activeChartFilter = key;
+          renderChartsStage(song, { force: true });
+        });
+        return b;
+      };
+
+      tabs.appendChild(makeTab('all', 'Всё'));
+      if (hasIreal) tabs.appendChild(makeTab('ireal', 'iReal'));
+      if (hasText) tabs.appendChild(makeTab('text', 'Цифровка'));
+      atts.forEach(a => tabs.appendChild(makeTab(a.id, a.name)));
+      left.appendChild(tabs);
+    }
+
+    const right = document.createElement('div');
+    right.className = 'charts-toolbar-right';
+
+    if (hasIreal || hasText) {
+      const transGroup = document.createElement('div');
+      transGroup.className = 'charts-transpose-group';
+
+      const btnTransDown = document.createElement('button');
+      btnTransDown.type = 'button';
+      btnTransDown.className = 'charts-transpose-btn';
+      btnTransDown.textContent = '-1';
+      btnTransDown.title = 'Транспонировать на полтона вниз';
+      btnTransDown.addEventListener('click', () => applyLiveTranspose(song, -1));
+
+      const btnTransReset = document.createElement('button');
+      btnTransReset.type = 'button';
+      btnTransReset.className = 'charts-transpose-badge' + (transposeShift !== 0 ? ' shifted' : '');
+      btnTransReset.textContent = formatTransposeBadgeText(transposeShift);
+      btnTransReset.title = 'Сбросить транспозицию (0)';
+      btnTransReset.addEventListener('click', () => applyLiveTranspose(song, 0, true));
+
+      const btnTransUp = document.createElement('button');
+      btnTransUp.type = 'button';
+      btnTransUp.className = 'charts-transpose-btn';
+      btnTransUp.textContent = '+1';
+      btnTransUp.title = 'Транспонировать на полтона вверх';
+      btnTransUp.addEventListener('click', () => applyLiveTranspose(song, 1));
+
+      transGroup.append(btnTransDown, btnTransReset, btnTransUp);
+
+      const btnDec = document.createElement('button');
+      btnDec.type = 'button';
+      btnDec.className = 'charts-font-btn';
+      btnDec.textContent = 'A-';
+      btnDec.title = 'Уменьшить шрифт цифровки';
+      btnDec.addEventListener('click', () => saveChartFontSize(chartFontSize - 2));
+
+      const lblSize = document.createElement('span');
+      lblSize.className = 'charts-font-label';
+      lblSize.textContent = `${chartFontSize}`;
+
+      const btnInc = document.createElement('button');
+      btnInc.type = 'button';
+      btnInc.className = 'charts-font-btn';
+      btnInc.textContent = 'A+';
+      btnInc.title = 'Увеличить шрифт цифровки';
+      btnInc.addEventListener('click', () => saveChartFontSize(chartFontSize + 2));
+
+      right.append(transGroup, btnDec, lblSize, btnInc);
+    }
+
+    toolbar.append(left, right);
+    el.chartsStagePanel.appendChild(toolbar);
+
+    const body = document.createElement('div');
+    body.className = 'charts-body';
+    el.chartsStagePanel.appendChild(body);
+
+    if (!hasIreal && !hasText && atts.length === 0) {
+      const emptyChart = document.createElement('div');
+      emptyChart.className = 'charts-empty-state';
+      emptyChart.innerHTML = `<div>Для песни «<strong>${escapeHtml(song.title)}</strong>» пока нет нот, фото, PDF или цифровки.</div>`;
+      const btnAdd = document.createElement('button');
+      btnAdd.type = 'button';
+      btnAdd.className = 'btn-tonal';
+      btnAdd.textContent = '✎ Добавить ноты / цифровку';
+      btnAdd.addEventListener('click', () => openSongModal(song.id, { focusCharts: true }));
+      emptyChart.appendChild(btnAdd);
+      body.appendChild(emptyChart);
+      return;
+    }
+
+    if (hasIreal && (activeChartFilter === 'all' || activeChartFilter === 'ireal')) {
+      const irealCard = document.createElement('div');
+      irealCard.className = 'charts-card ireal-chart-card';
+      renderIRealCardContent(irealCard, song);
+      body.appendChild(irealCard);
+    }
+
+    if (hasText && (activeChartFilter === 'all' || activeChartFilter === 'text')) {
+      const textCard = document.createElement('div');
+      textCard.className = 'charts-card chart-text-card';
+      const pre = document.createElement('div');
+      pre.className = 'chart-text-view';
+      pre.style.fontSize = `${chartFontSize}px`;
+      pre.innerHTML = renderFormattedChartText(song.chartText, transposeShift);
+      textCard.appendChild(pre);
+      body.appendChild(textCard);
+    }
+
+    const visibleAtts = activeChartFilter === 'all'
+      ? atts
+      : ((activeChartFilter === 'text' || activeChartFilter === 'ireal') ? [] : atts.filter(a => a.id === activeChartFilter));
+
+    for (const att of visibleAtts) {
+      const card = document.createElement('div');
+      card.className = 'charts-card';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'chart-att-header';
+
+      const titleWrap = document.createElement('div');
+      titleWrap.className = 'chart-att-title';
+      const badge = document.createElement('span');
+      const isPdf = isPdfAttachment(att);
+      badge.className = 'chart-type-badge ' + (isPdf ? 'pdf' : 'img');
+      badge.textContent = isPdf ? 'PDF' : 'IMG';
+      const nameSpan = document.createElement('span');
+      nameSpan.className = 'name';
+      nameSpan.textContent = att.name;
+      titleWrap.append(badge, nameSpan);
+
+      const hdrActions = document.createElement('div');
+      hdrActions.style.display = 'flex';
+      hdrActions.style.alignItems = 'center';
+      hdrActions.style.gap = '6px';
+      hdrActions.style.flexShrink = '0';
+
+      hdr.append(titleWrap, hdrActions);
+      card.appendChild(hdr);
+
+      const placeholder = document.createElement('div');
+      placeholder.className = 'chart-missing-card';
+      placeholder.textContent = 'Загрузка вложения...';
+      card.appendChild(placeholder);
+      body.appendChild(card);
+
+      const record = await idbGetAttachment(att.id);
+      if (renderSeq !== chartsRenderSeq) return;
+
+      placeholder.remove();
+
+      if (!record || !record.blob) {
+        const missing = document.createElement('div');
+        missing.className = 'chart-missing-card';
+        missing.innerHTML = `<div>Файл «<strong>${escapeHtml(att.name)}</strong>» (${formatBytes(att.size)}) хранится локально на другом устройстве и не передаётся через облако.</div>`;
+        const btnFix = document.createElement('button');
+        btnFix.type = 'button';
+        btnFix.className = 'btn-sm btn-tonal';
+        btnFix.style.alignSelf = 'flex-start';
+        btnFix.textContent = 'Прикрепить файл здесь';
+        btnFix.addEventListener('click', () => openSongModal(song.id, { focusCharts: true }));
+        missing.appendChild(btnFix);
+        card.appendChild(missing);
+        continue;
+      }
+
+      const blobUrl = URL.createObjectURL(record.blob);
+      activeChartObjectUrls.push(blobUrl);
+
+      if (isPdf) {
+        const openLink = document.createElement('a');
+        openLink.className = 'btn-sm btn-tonal';
+        openLink.style.textDecoration = 'none';
+        openLink.style.display = 'inline-flex';
+        openLink.style.alignItems = 'center';
+        openLink.style.minHeight = '32px';
+        openLink.style.padding = '0 10px';
+        openLink.style.borderRadius = '8px';
+        openLink.style.fontWeight = '600';
+        openLink.style.fontSize = '0.78rem';
+        openLink.href = blobUrl;
+        openLink.target = '_blank';
+        openLink.rel = 'noopener';
+        openLink.textContent = 'Открыть PDF';
+        hdrActions.appendChild(openLink);
+
+        const iframe = document.createElement('iframe');
+        iframe.className = 'chart-pdf-frame';
+        iframe.src = blobUrl;
+        iframe.title = att.name;
+        card.appendChild(iframe);
+      } else {
+        const imgWrap = document.createElement('div');
+        imgWrap.className = 'chart-image-wrap';
+        const img = document.createElement('img');
+        img.className = 'chart-image-el';
+        img.src = blobUrl;
+        img.alt = att.name;
+
+        const btnZoom = document.createElement('button');
+        btnZoom.type = 'button';
+        btnZoom.className = 'btn-sm';
+        btnZoom.style.minHeight = '32px';
+        btnZoom.style.padding = '0 10px';
+        btnZoom.textContent = 'Увеличить';
+
+        const toggleZoom = () => {
+          const zoomed = img.classList.toggle('zoomed');
+          btnZoom.textContent = zoomed ? 'По ширине' : 'Увеличить';
+          btnZoom.classList.toggle('btn-tonal', zoomed);
+        };
+        btnZoom.addEventListener('click', toggleZoom);
+        img.addEventListener('click', toggleZoom);
+
+        hdrActions.appendChild(btnZoom);
+        imgWrap.appendChild(img);
+        card.appendChild(imgWrap);
+      }
+    }
+  }
+
+  function renderChartsModeUI({ force = false } = {}) {
+    const sl = getActiveSetlist();
+    const isChartsSetlist = Boolean(sl && sl.chartsMode);
+    el.chkSetlistChartsMode.checked = isChartsSetlist;
+
+    const showFocus = isChartsSetlist && chartsFocusActive;
+    if (showFocus && sl && sl.songs.length > 0 && !sl.songs.some(s => s.id === activeSongId)) {
+      activeSongId = sl.songs[0].id;
+    }
+
+    const activeSong = sl?.songs.find(s => s.id === activeSongId) || null;
+
+    el.btnToggleChartsView.classList.toggle('hidden', !isChartsSetlist);
+    if (isChartsSetlist) {
+      el.btnToggleChartsView.textContent = showFocus ? 'Список' : 'Пюпитр';
+      el.btnToggleChartsView.classList.toggle('active', showFocus);
+    }
+
+    el.btnEditActiveChart.classList.toggle('hidden', !(showFocus && activeSong));
+    document.body.classList.toggle('charts-focus', showFocus);
+    el.chartsStagePanel.classList.toggle('hidden', !showFocus);
+
+    if (showFocus) {
+      renderChartsStage(activeSong, { force });
+    } else {
+      chartsRenderSeq++;
+      activeChartRenderSig = '';
+      revokeChartObjectUrls();
+    }
   }
 
   function renderSongs() {
@@ -3119,6 +6205,7 @@
       empty.className = 'empty-state';
       empty.innerHTML = 'В этом сет-листе пока нет песен. Нажмите <strong>+ Песня</strong>, чтобы добавить первую кнопку.';
       el.songGrid.appendChild(empty);
+      renderChartsModeUI();
       renderTransport();
       return;
     }
@@ -3219,6 +6306,13 @@
         const metaRow = document.createElement('div');
         metaRow.className = 'song-meta-row';
 
+        if (songs.length > 1) {
+          const hint = document.createElement('span');
+          hint.className = 'drag-hint';
+          hint.textContent = 'Удерж. — порядок';
+          metaRow.appendChild(hint);
+        }
+
         const controls = document.createElement('div');
         controls.className = 'card-edit-controls';
 
@@ -3257,6 +6351,7 @@
       }
 
       card.addEventListener('click', e => {
+        if (performance.now() < suppressSongClickUntil) return;
         if (!e.target.closest('.patch-badge')) {
           lastBadgeTapSongId = null;
           lastBadgeTapAt = 0;
@@ -3273,6 +6368,7 @@
       el.songGrid.appendChild(card);
     });
 
+    renderChartsModeUI();
     renderTransport();
   }
 
@@ -3403,9 +6499,11 @@
     const song = sl.songs.find(s => s.id === songId);
     if (!song) return;
     if (!confirm(`Удалить песню «${song.title}»?`)) return;
+    const removedAttIds = (song.attachments || []).map(a => a.id).filter(Boolean);
     sl.songs = sl.songs.filter(s => s.id !== songId);
     if (activeSongId === songId) activeSongId = null;
     touchAndSaveState();
+    pruneOrphanAttachments(removedAttIds);
     renderSetlistSelect();
     renderSongs();
   }
@@ -3425,13 +6523,111 @@
     return 'A';
   }
 
-  function openSongModal(songId = null) {
+  function renderDraftIRealBadge() {
+    if (!el.editIRealBadgeWrap) return;
+    const ireal = draftSong?.ireal;
+    if (!ireal || !ireal.raw) {
+      el.editIRealBadgeWrap.classList.add('hidden');
+      el.editIRealBadgeWrap.innerHTML = '';
+      return;
+    }
+    el.editIRealBadgeWrap.classList.remove('hidden');
+    el.editIRealBadgeWrap.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'ireal-draft-badge';
+
+    const info = document.createElement('div');
+    info.className = 'ireal-draft-info';
+
+    const pill = document.createElement('span');
+    pill.className = 'ireal-draft-pill';
+    pill.textContent = 'iReal';
+
+    const title = document.createElement('span');
+    title.className = 'ireal-draft-title';
+    const metaParts = [ireal.title || 'Без названия'];
+    if (ireal.style) metaParts.push(ireal.style);
+    if (ireal.key) metaParts.push(formatIRealChordDisplay(ireal.key));
+    title.textContent = metaParts.join(' · ');
+    title.title = title.textContent;
+
+    info.append(pill, title);
+
+    const btnDel = document.createElement('button');
+    btnDel.type = 'button';
+    btnDel.className = 'btn-sm btn-danger btn-icon';
+    btnDel.textContent = '✕';
+    btnDel.title = 'Удалить сетку iReal Pro';
+    btnDel.addEventListener('click', () => {
+      if (!draftSong) return;
+      draftSong.ireal = null;
+      renderDraftIRealBadge();
+      showToast('Сетка iReal Pro удалена');
+    });
+
+    box.append(info, btnDel);
+    el.editIRealBadgeWrap.appendChild(box);
+  }
+
+  function renderDraftChartAttachments() {
+    if (!draftSong) return;
+    el.editChartAttachmentsList.innerHTML = '';
+    const atts = draftSong.attachments || [];
+    if (atts.length === 0) return;
+
+    atts.forEach(att => {
+      const row = document.createElement('div');
+      row.className = 'chart-att-edit-row';
+
+      const info = document.createElement('div');
+      info.className = 'chart-att-edit-info';
+
+      const badge = document.createElement('span');
+      const isPdf = isPdfAttachment(att);
+      badge.className = 'chart-type-badge ' + (isPdf ? 'pdf' : 'img');
+      badge.textContent = isPdf ? 'PDF' : 'IMG';
+
+      const name = document.createElement('span');
+      name.className = 'chart-att-edit-name';
+      name.textContent = att.name;
+      name.title = att.name;
+
+      const size = document.createElement('span');
+      size.className = 'chart-att-edit-size';
+      size.textContent = formatBytes(att.size);
+
+      info.append(badge, name, size);
+
+      const btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-sm btn-danger btn-icon';
+      btnDel.textContent = '✕';
+      btnDel.title = 'Удалить вложение';
+      btnDel.addEventListener('click', () => {
+        draftSong.attachments = (draftSong.attachments || []).filter(a => a.id !== att.id);
+        if (draftPendingAdds.has(att.id)) {
+          draftPendingAdds.delete(att.id);
+        } else {
+          draftPendingDeletes.add(att.id);
+        }
+        renderDraftChartAttachments();
+      });
+
+      row.append(info, btnDel);
+      el.editChartAttachmentsList.appendChild(row);
+    });
+  }
+
+  function openSongModal(songId = null, { focusCharts = false } = {}) {
     editingSongId = songId;
+    draftPendingAdds.clear();
+    draftPendingDeletes.clear();
     const sl = getActiveSetlist();
     if (songId) {
       const existing = sl.songs.find(s => s.id === songId);
       if (!existing) return;
-      draftSong = cloneSong(existing);
+      draftSong = normalizeSong(cloneSong(existing));
       el.songModalTitle.textContent = existing.title || 'Без названия';
     } else {
       const rememberedBank = getDefaultBankForNewSong(sl);
@@ -3451,6 +6647,10 @@
     el.editSongBpm.value = draftSong.bpm;
     el.editSongNote.value = draftSong.note;
     el.editProgEnabled.checked = draftSong.program.enabled;
+    el.editSongChartText.value = draftSong.chartText || '';
+    el.editChartFileInput.value = '';
+    renderDraftIRealBadge();
+    renderDraftChartAttachments();
 
     populateChannelSelect(el.editProgChannel, true);
     el.editProgChannel.value = draftSong.program.channel ? String(draftSong.program.channel) : '';
@@ -3476,12 +6676,19 @@
     renderCcEditorList();
 
     el.songModalBackdrop.classList.remove('hidden');
+    if (focusCharts && el.songChartsSection) {
+      requestAnimationFrame(() => {
+        el.songChartsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
   }
 
   function closeSongModal() {
     el.songModalBackdrop.classList.add('hidden');
     draftSong = null;
     editingSongId = null;
+    draftPendingAdds.clear();
+    draftPendingDeletes.clear();
     calcPendingPage = null;
     calcCleared = false;
     bankPickerOpen = false;
@@ -4049,6 +7256,7 @@
     draftSong.key = el.editSongKey.value.trim();
     draftSong.bpm = el.editSongBpm.value.trim();
     draftSong.note = el.editSongNote.value.trim();
+    draftSong.chartText = el.editSongChartText.value;
 
     draftSong.program.enabled = el.editProgEnabled.checked;
     draftSong.program.channel = el.editProgChannel.value ? parseInt(el.editProgChannel.value, 10) : null;
@@ -4067,7 +7275,7 @@
     }
   }
 
-  function saveDraftSong() {
+  async function saveDraftSong() {
     commitPendingCalcDigit();
     syncDraftFromFields();
     const sl = getActiveSetlist();
@@ -4075,6 +7283,22 @@
     const normalized = normalizeSong(draftSong);
     if (normalized.program.mode === 'nord_program') {
       state.settings.lastBank = normalized.program.bank;
+    }
+
+    const pendingAdds = Array.from(draftPendingAdds.values());
+    const pendingDeletes = Array.from(draftPendingDeletes);
+    let idbFailed = false;
+    if (pendingAdds.length > 0) {
+      try {
+        await Promise.all(pendingAdds.map(rec => idbPutAttachment(rec)));
+      } catch (err) {
+        idbFailed = true;
+        showToast('Не удалось сохранить файл в IndexedDB: ' + (err?.message || 'ошибка'));
+      }
+    }
+    if (idbFailed) {
+      const failedIds = new Set(pendingAdds.map(r => r.id));
+      normalized.attachments = normalized.attachments.filter(a => !failedIds.has(a.id));
     }
 
     if (editingSongId) {
@@ -4086,6 +7310,8 @@
     }
 
     touchAndSaveState();
+    pruneOrphanAttachments(pendingDeletes);
+    activeChartRenderSig = '';
     renderSetlistSelect();
     renderSongs();
     closeSongModal();
@@ -4190,6 +7416,7 @@
       restored.updatedAt = Date.now();
       state = restored;
       activeSongId = null;
+      syncChartsFocusOnSetlistChange();
       touchAndSaveState();
 
       populateChannelSelect(el.globalChannelSelect, false);
@@ -4411,6 +7638,7 @@
     if (activeSongId && !sl?.songs.some(s => s.id === activeSongId)) {
       activeSongId = null;
     }
+    syncChartsFocusOnSetlistChange();
 
     saveState();
     populateChannelSelect(el.globalChannelSelect, false);
@@ -4665,6 +7893,7 @@
   el.setlistSelect.addEventListener('change', () => {
     state.activeSetlistId = el.setlistSelect.value;
     activeSongId = null;
+    syncChartsFocusOnSetlistChange();
     touchAndSaveState();
     renderSongs();
   });
@@ -4672,10 +7901,11 @@
   el.btnNewSetlist.addEventListener('click', () => {
     const name = prompt('Название нового сет-листа:', `Сет-лист ${state.setlists.length + 1}`);
     if (!name || !name.trim()) return;
-    const newSl = { id: uid('sl'), name: name.trim(), songs: [] };
+    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, songs: [] };
     state.setlists.push(newSl);
     state.activeSetlistId = newSl.id;
     activeSongId = null;
+    syncChartsFocusOnSetlistChange();
     touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
@@ -4699,6 +7929,7 @@
     const copy = {
       id: uid('sl'),
       name: sl.name + ' (копия)',
+      chartsMode: Boolean(sl.chartsMode),
       songs: sl.songs.map(s => {
         const c = cloneSong(s);
         c.id = uid('song');
@@ -4709,6 +7940,7 @@
     state.setlists.push(copy);
     state.activeSetlistId = copy.id;
     activeSongId = null;
+    syncChartsFocusOnSetlistChange();
     touchAndSaveState();
     renderSetlistSelect();
     renderSongs();
@@ -4720,14 +7952,1176 @@
     if (state.setlists.length <= 1) return;
     const sl = getActiveSetlist();
     if (!sl || !confirm(`Удалить сет-лист «${sl.name}»?`)) return;
+    const removedAttIds = sl.songs.flatMap(s => (s.attachments || []).map(a => a.id)).filter(Boolean);
     state.setlists = state.setlists.filter(x => x.id !== sl.id);
     state.activeSetlistId = state.setlists[0].id;
     activeSongId = null;
+    syncChartsFocusOnSetlistChange();
     touchAndSaveState();
+    pruneOrphanAttachments(removedAttIds);
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
   });
+
+  // Charts / Pupitr Mode controls
+  el.chkSetlistChartsMode.addEventListener('change', () => {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    sl.chartsMode = Boolean(el.chkSetlistChartsMode.checked);
+    chartsFocusActive = sl.chartsMode;
+    activeChartFilter = 'all';
+    activeChartRenderSig = '';
+    touchAndSaveState();
+    if (sl.chartsMode) toggleSetlistMenu(false);
+    renderSongs();
+    triggerHaptic('tap');
+    showToast(sl.chartsMode ? 'Режим «Пюпитр» включён для сет-листа' : 'Режим «Пюпитр» выключен');
+  });
+
+  el.btnToggleChartsView.addEventListener('click', () => {
+    const sl = getActiveSetlist();
+    if (!sl || !sl.chartsMode) return;
+    chartsFocusActive = !chartsFocusActive;
+    activeChartRenderSig = '';
+    renderChartsModeUI({ force: true });
+    renderTransport();
+    triggerHaptic('tap');
+  });
+
+  el.btnEditActiveChart.addEventListener('click', () => {
+    const sl = getActiveSetlist();
+    const song = sl?.songs.find(s => s.id === activeSongId);
+    if (song) openSongModal(song.id, { focusCharts: true });
+  });
+
+  el.btnAddChartFile.addEventListener('click', () => {
+    el.editChartFileInput.click();
+  });
+
+  el.editChartFileInput.addEventListener('change', () => {
+    if (!draftSong) return;
+    const files = Array.from(el.editChartFileInput.files || []);
+    el.editChartFileInput.value = '';
+    if (files.length === 0) return;
+
+    let addedCount = 0;
+    let rejectedCount = 0;
+    for (const file of files) {
+      const attMeta = {
+        id: uid('att'),
+        name: file.name || 'Вложение',
+        type: file.type || '',
+        size: file.size || 0
+      };
+      if (!isPdfAttachment(attMeta) && !isImageAttachment(attMeta)) {
+        rejectedCount++;
+        continue;
+      }
+      draftSong.attachments = draftSong.attachments || [];
+      draftSong.attachments.push(attMeta);
+      draftPendingAdds.set(attMeta.id, {
+        ...attMeta,
+        blob: file,
+        createdAt: Date.now()
+      });
+      addedCount++;
+    }
+
+    if (addedCount > 0) {
+      renderDraftChartAttachments();
+      triggerHaptic('tap');
+    }
+    if (rejectedCount > 0) {
+      showToast('Поддерживаются только PDF и изображения');
+    }
+  });
+
+  // ---------------- Chart Import Modal (iReal Pro / UG / ChordPro) ----------------
+
+  let importActiveTab = 'ireal'; // 'ireal' | 'text'
+  let parsedIRealSongs = [];
+  let selectedIRealIndex = -1;
+
+  function switchChartImportTab(tab) {
+    importActiveTab = tab === 'text' ? 'text' : 'ireal';
+    el.tabImportIReal.classList.toggle('active', importActiveTab === 'ireal');
+    el.tabImportIReal.setAttribute('aria-selected', importActiveTab === 'ireal' ? 'true' : 'false');
+    el.tabImportText.classList.toggle('active', importActiveTab === 'text');
+    el.tabImportText.setAttribute('aria-selected', importActiveTab === 'text' ? 'true' : 'false');
+    el.importPaneIReal.classList.toggle('hidden', importActiveTab !== 'ireal');
+    el.importPaneText.classList.toggle('hidden', importActiveTab !== 'text');
+    updateImportApplyButton();
+  }
+
+  function updateImportApplyButton() {
+    if (importActiveTab === 'ireal') {
+      const valid = selectedIRealIndex >= 0 && Boolean(parsedIRealSongs[selectedIRealIndex]);
+      el.btnApplyChartImport.disabled = !valid;
+      el.btnApplyChartImport.textContent = valid ? 'Импортировать iReal' : 'Выберите песню';
+    } else {
+      const hasText = Boolean(el.importTextChartInput.value.trim());
+      el.btnApplyChartImport.disabled = !hasText;
+      el.btnApplyChartImport.textContent = 'Применить в цифровку';
+    }
+  }
+
+  function renderParsedIRealList() {
+    el.importIRealList.innerHTML = '';
+    if (parsedIRealSongs.length === 0) {
+      el.importIRealPickerWrap.classList.add('hidden');
+      updateImportApplyButton();
+      return;
+    }
+    el.importIRealPickerWrap.classList.remove('hidden');
+    const q = el.importIRealSearch.value.trim().toLowerCase();
+    const filtered = parsedIRealSongs
+      .map((s, idx) => ({ s, idx }))
+      .filter(({ s }) => {
+        if (!q) return true;
+        return (
+          s.title.toLowerCase().includes(q) ||
+          (s.composer || '').toLowerCase().includes(q) ||
+          (s.style || '').toLowerCase().includes(q) ||
+          (s.key || '').toLowerCase().includes(q)
+        );
+      });
+
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.padding = '12px';
+      empty.style.textAlign = 'center';
+      empty.style.fontSize = '0.82rem';
+      empty.style.color = 'var(--text-muted)';
+      empty.textContent = 'Ничего не найдено по запросу.';
+      el.importIRealList.appendChild(empty);
+      updateImportApplyButton();
+      return;
+    }
+
+    const maxShow = 150;
+    filtered.slice(0, maxShow).forEach(({ s, idx }) => {
+      const row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'import-ireal-row' + (idx === selectedIRealIndex ? ' selected' : '');
+
+      const meta = document.createElement('div');
+      meta.className = 'import-ireal-meta';
+
+      const name = document.createElement('div');
+      name.className = 'import-ireal-name';
+      name.textContent = s.title;
+
+      const sub = document.createElement('div');
+      sub.className = 'import-ireal-sub';
+      const subParts = [];
+      if (s.composer) subParts.push(s.composer);
+      if (s.style) subParts.push(s.style);
+      if (s.key) subParts.push(`Key: ${formatIRealChordDisplay(s.key)}`);
+      if (s.bars?.length) subParts.push(`${s.bars.length} такт.`);
+      sub.textContent = subParts.join(' · ') || 'iReal Pro';
+
+      meta.append(name, sub);
+
+      const pill = document.createElement('span');
+      pill.className = 'org-row-patch';
+      pill.textContent = s.key ? formatIRealChordDisplay(s.key) : 'iReal';
+
+      row.append(meta, pill);
+      row.addEventListener('click', () => {
+        selectedIRealIndex = idx;
+        renderParsedIRealList();
+      });
+      row.addEventListener('dblclick', () => {
+        selectedIRealIndex = idx;
+        applyChartImport();
+      });
+      el.importIRealList.appendChild(row);
+    });
+
+    if (filtered.length > maxShow) {
+      const more = document.createElement('div');
+      more.style.padding = '8px';
+      more.style.textAlign = 'center';
+      more.style.fontSize = '0.76rem';
+      more.style.color = 'var(--text-muted)';
+      more.textContent = `Показано ${maxShow} из ${filtered.length}. Уточните поиск.`;
+      el.importIRealList.appendChild(more);
+    }
+
+    updateImportApplyButton();
+  }
+
+  function refreshIRealParseFromInput() {
+    const raw = el.importIRealInput.value.trim();
+    if (!raw) {
+      parsedIRealSongs = [];
+      selectedIRealIndex = -1;
+      el.importIRealStatus.textContent = 'Вставьте ссылку irealb:// или выберите файл плейлиста (.html).';
+      renderParsedIRealList();
+      return;
+    }
+    parsedIRealSongs = parseIRealUrl(raw);
+    if (parsedIRealSongs.length === 0) {
+      selectedIRealIndex = -1;
+      el.importIRealStatus.textContent = 'Не найдено ни одной песни iReal Pro. Проверьте ссылку irealb:// или .html файл.';
+    } else if (parsedIRealSongs.length === 1) {
+      selectedIRealIndex = 0;
+      el.importIRealStatus.textContent = `Найдена 1 песня: «${parsedIRealSongs[0].title}»`;
+    } else {
+      selectedIRealIndex = 0;
+      el.importIRealStatus.textContent = `Найдено песен: ${parsedIRealSongs.length}. Выберите нужную из списка:`;
+    }
+    renderParsedIRealList();
+  }
+
+  function isDefaultSongTitle(title) {
+    const t = String(title || '').trim();
+    return !t || t === 'Без названия' || /^Песня\s+\d+$/i.test(t);
+  }
+
+  function updateExternalSearchLinks() {
+    const query = (el.editSongTitle?.value || '').trim();
+    const safeQuery = isDefaultSongTitle(query) ? '' : query;
+    el.linkSearchFreetar.href = safeQuery
+      ? `https://freetar.de/search?search_term=${encodeURIComponent(safeQuery)}`
+      : 'https://freetar.de/';
+    el.linkSearchUG.href = safeQuery
+      ? `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(safeQuery)}`
+      : 'https://www.ultimate-guitar.com/';
+  }
+
+  function openChartImportModal() {
+    if (!draftSong) return;
+    el.importIRealFileInput.value = '';
+    el.importTextChartFileInput.value = '';
+    el.importIRealSearch.value = '';
+    el.importTextChartInput.value = '';
+    el.importIRealInput.value = '';
+    parsedIRealSongs = [];
+    selectedIRealIndex = -1;
+    refreshIRealParseFromInput();
+    updateExternalSearchLinks();
+    switchChartImportTab('ireal');
+    el.chartImportModalBackdrop.classList.remove('hidden');
+  }
+
+  function closeChartImportModal() {
+    el.chartImportModalBackdrop.classList.add('hidden');
+  }
+
+  function applyChartImport() {
+    if (!draftSong) return;
+
+    if (importActiveTab === 'ireal') {
+      const picked = parsedIRealSongs[selectedIRealIndex];
+      if (!picked) {
+        showToast('Выберите песню из списка iReal Pro');
+        return;
+      }
+      draftSong.ireal = {
+        title: picked.title,
+        composer: picked.composer,
+        style: picked.style,
+        key: picked.key,
+        transpose: 0,
+        raw: picked.raw
+      };
+      if (el.chkImportIRealFillMeta.checked) {
+        if (isDefaultSongTitle(el.editSongTitle.value) && picked.title) {
+          el.editSongTitle.value = picked.title;
+          el.songModalTitle.textContent = picked.title;
+        }
+        if (!el.editSongKey.value.trim() && picked.key) {
+          el.editSongKey.value = formatIRealChordDisplay(picked.key);
+        }
+        if (!el.editSongBpm.value.trim() && picked.bpm) {
+          el.editSongBpm.value = picked.bpm;
+        }
+      }
+      renderDraftIRealBadge();
+      closeChartImportModal();
+      triggerHaptic('confirm');
+      showToast(`Импортирован iReal: ${picked.title}`);
+      return;
+    }
+
+    const rawText = el.importTextChartInput.value;
+    if (!rawText.trim()) {
+      showToast('Вставьте или загрузите текст с аккордами');
+      return;
+    }
+    const { text, meta } = parseImportedChordText(rawText);
+    if (!text) {
+      showToast('После очистки не осталось текста цифровки');
+      return;
+    }
+    if (el.chkImportTextAppend.checked && el.editSongChartText.value.trim()) {
+      el.editSongChartText.value = `${el.editSongChartText.value.trimEnd()}\n\n${text}`;
+    } else {
+      el.editSongChartText.value = text;
+    }
+    draftSong.chartText = el.editSongChartText.value;
+
+    if (el.chkImportTextFillMeta.checked) {
+      if (isDefaultSongTitle(el.editSongTitle.value) && meta.title) {
+        el.editSongTitle.value = meta.title;
+        el.songModalTitle.textContent = meta.title;
+      }
+      if (!el.editSongKey.value.trim() && meta.key) {
+        el.editSongKey.value = meta.key;
+      }
+      if (!el.editSongBpm.value.trim() && meta.bpm) {
+        el.editSongBpm.value = meta.bpm;
+      }
+    }
+
+    closeChartImportModal();
+    triggerHaptic('confirm');
+    showToast('Цифровка очищена и добавлена');
+  }
+
+  el.btnChartImportHook.addEventListener('click', () => {
+    if (registeredChartImporters.length > 0 && draftSong) {
+      registeredChartImporters[0].handler({
+        draftSong,
+        textarea: el.editSongChartText,
+        showToast
+      });
+      return;
+    }
+    openChartImportModal();
+  });
+
+  el.btnCloseChartImport.addEventListener('click', closeChartImportModal);
+  el.btnCancelChartImport.addEventListener('click', closeChartImportModal);
+  el.chartImportModalBackdrop.addEventListener('click', e => {
+    if (e.target === el.chartImportModalBackdrop) closeChartImportModal();
+  });
+  el.tabImportIReal.addEventListener('click', () => switchChartImportTab('ireal'));
+  el.tabImportText.addEventListener('click', () => switchChartImportTab('text'));
+  el.btnApplyChartImport.addEventListener('click', applyChartImport);
+
+  el.importIRealInput.addEventListener('input', refreshIRealParseFromInput);
+  el.importIRealSearch.addEventListener('input', renderParsedIRealList);
+  el.btnClearIRealImport.addEventListener('click', () => {
+    el.importIRealInput.value = '';
+    el.importIRealSearch.value = '';
+    refreshIRealParseFromInput();
+  });
+  el.btnPickIRealFile.addEventListener('click', () => el.importIRealFileInput.click());
+  el.importIRealFileInput.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const content = await file.text();
+      el.importIRealInput.value = content;
+      refreshIRealParseFromInput();
+    } catch {
+      showToast('Не удалось прочитать файл плейлиста');
+    } finally {
+      el.importIRealFileInput.value = '';
+    }
+  });
+
+  el.importTextChartInput.addEventListener('input', updateImportApplyButton);
+  el.btnClearTextImport.addEventListener('click', () => {
+    el.importTextChartInput.value = '';
+    updateImportApplyButton();
+  });
+  el.btnPickTextChartFile.addEventListener('click', () => el.importTextChartFileInput.click());
+  el.importTextChartFileInput.addEventListener('change', async e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      el.importTextChartInput.value = await file.text();
+      updateImportApplyButton();
+    } catch {
+      showToast('Не удалось прочитать файл аккордов');
+    } finally {
+      el.importTextChartFileInput.value = '';
+    }
+  });
+
+  // ---------------- Organizer & Gig Setlist Builder ----------------
+
+  let orgActiveTab = 'transfer'; // 'transfer' | 'builder'
+  let orgTransferMode = 'move'; // 'move' | 'copy'
+  let orgSourceId = null;
+  let orgTargetId = null;
+  let builderSearch = '';
+  let builderFilterSetlistId = 'all';
+  let builderTargetId = '__new__';
+  let builderExistingMode = 'append'; // 'append' | 'replace'
+  let builderQueue = [];
+  let cancelOrgDrag = () => {};
+
+  function cloneSongWithFreshIds(song) {
+    const copy = cloneSong(song);
+    copy.id = uid('song');
+    copy.ccList = (copy.ccList || []).map(cc => ({ ...cc, id: uid('cc') }));
+    return copy;
+  }
+
+  function formatSongSubMeta(song, extraPrefix = '') {
+    const parts = [];
+    if (extraPrefix) parts.push(extraPrefix);
+    if (song.key) parts.push(song.key);
+    if (song.bpm) parts.push(`${song.bpm} BPM`);
+    return parts.join(' · ');
+  }
+
+  function openOrganizerModal(defaultTab = 'transfer') {
+    toggleSetlistMenu(false);
+    cancelSongGridDrag();
+    orgSourceId = state.activeSetlistId;
+    const other = state.setlists.find(s => s.id !== orgSourceId);
+    orgTargetId = other ? other.id : orgSourceId;
+
+    builderQueue = [];
+    builderSearch = '';
+    el.builderSearchInput.value = '';
+    el.btnBuilderClearSearch.classList.add('hidden');
+    builderFilterSetlistId = 'all';
+    builderTargetId = '__new__';
+    builderExistingMode = 'append';
+    el.builderNewNameInput.value = `Выступление ${new Date().toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' })}`;
+
+    setOrganizerTab(defaultTab);
+    el.organizerModalBackdrop.classList.remove('hidden');
+  }
+
+  function closeOrganizerModal() {
+    cancelOrgDrag();
+    el.organizerModalBackdrop.classList.add('hidden');
+  }
+
+  function setOrganizerTab(tab) {
+    orgActiveTab = tab === 'builder' ? 'builder' : 'transfer';
+    const isTransfer = orgActiveTab === 'transfer';
+
+    el.tabOrgTransfer.classList.toggle('active', isTransfer);
+    el.tabOrgTransfer.setAttribute('aria-selected', String(isTransfer));
+    el.tabOrgBuilder.classList.toggle('active', !isTransfer);
+    el.tabOrgBuilder.setAttribute('aria-selected', String(!isTransfer));
+
+    el.orgPaneTransfer.classList.toggle('hidden', !isTransfer);
+    el.orgPaneBuilder.classList.toggle('hidden', isTransfer);
+
+    el.btnOrganizerDone.classList.toggle('hidden', !isTransfer);
+    el.btnBuilderCommit.classList.toggle('hidden', isTransfer);
+    el.organizerFooterHint.textContent = isTransfer
+      ? 'Изменения применяются сразу'
+      : 'Нажмите на песни слева, чтобы собрать порядок';
+
+    if (isTransfer) {
+      renderOrganizerTransfer();
+    } else {
+      renderOrganizerBuilder();
+    }
+  }
+
+  function transferSongBetweenSetlists(fromSlId, songIndex, toSlId, toIndex = null, mode = orgTransferMode) {
+    const fromSl = state.setlists.find(s => s.id === fromSlId);
+    const toSl = state.setlists.find(s => s.id === toSlId);
+    if (!fromSl || !toSl) return;
+    const song = fromSl.songs[songIndex];
+    if (!song) return;
+
+    if (fromSlId === toSlId) {
+      if (mode === 'move') {
+        if (toIndex === null || toIndex === songIndex || toIndex === songIndex + 1) return;
+        const dest = toIndex > songIndex ? toIndex - 1 : toIndex;
+        const [moved] = fromSl.songs.splice(songIndex, 1);
+        fromSl.songs.splice(dest, 0, moved);
+      } else {
+        const copy = cloneSongWithFreshIds(song);
+        const insertAt = toIndex === null ? toSl.songs.length : clampMidi(toIndex, 0, toSl.songs.length);
+        toSl.songs.splice(insertAt, 0, copy);
+      }
+    } else {
+      const insertAt = toIndex === null ? toSl.songs.length : clampMidi(toIndex, 0, toSl.songs.length);
+      if (mode === 'move') {
+        fromSl.songs.splice(songIndex, 1);
+        toSl.songs.splice(insertAt, 0, song);
+        if (activeSongId === song.id && fromSlId === state.activeSetlistId) {
+          activeSongId = null;
+        }
+      } else {
+        const copy = cloneSongWithFreshIds(song);
+        toSl.songs.splice(insertAt, 0, copy);
+      }
+    }
+
+    touchAndSaveState();
+    renderSetlistSelect();
+    renderSongs();
+    renderOrganizerTransfer();
+    triggerHaptic('tap');
+  }
+
+  function moveSongInSetlistByIndex(slId, idx, delta) {
+    const sl = state.setlists.find(s => s.id === slId);
+    if (!sl) return;
+    const target = idx + delta;
+    if (target < 0 || target >= sl.songs.length) return;
+    const [item] = sl.songs.splice(idx, 1);
+    sl.songs.splice(target, 0, item);
+    touchAndSaveState();
+    renderSongs();
+    renderOrganizerTransfer();
+    triggerHaptic('tap');
+  }
+
+  function renderOrganizerSetlistOptions(selectEl, selectedId) {
+    selectEl.innerHTML = '';
+    state.setlists.forEach(sl => {
+      const opt = document.createElement('option');
+      opt.value = sl.id;
+      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      selectEl.appendChild(opt);
+    });
+    if (state.setlists.some(s => s.id === selectedId)) {
+      selectEl.value = selectedId;
+    } else if (state.setlists[0]) {
+      selectEl.value = state.setlists[0].id;
+    }
+    return selectEl.value;
+  }
+
+  function renderOrganizerList(container, sl, side) {
+    container.innerHTML = '';
+    const songs = sl ? sl.songs : [];
+    const sameList = orgSourceId === orgTargetId;
+
+    if (songs.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'org-empty';
+      empty.textContent = side === 'target'
+        ? 'Перетащите песни сюда или нажмите → в списке «Откуда»'
+        : 'В этом сет-листе нет песен';
+      container.appendChild(empty);
+      return;
+    }
+
+    songs.forEach((song, idx) => {
+      const row = document.createElement('div');
+      row.className = 'org-song-row';
+      row.dataset.orgSide = side;
+      row.dataset.orgIndex = String(idx);
+
+      const handle = document.createElement('span');
+      handle.className = 'org-drag-handle';
+      handle.textContent = '⠿';
+      handle.title = 'Перетащить';
+
+      const info = document.createElement('div');
+      info.className = 'org-row-info';
+      const title = document.createElement('div');
+      title.className = 'org-row-title';
+      title.textContent = `${idx + 1}. ${song.title}`;
+      info.appendChild(title);
+
+      const subText = formatSongSubMeta(song);
+      if (subText) {
+        const sub = document.createElement('div');
+        sub.className = 'org-row-sub';
+        sub.textContent = subText;
+        info.appendChild(sub);
+      }
+
+      const patch = document.createElement('span');
+      patch.className = 'org-row-patch';
+      patch.textContent = formatNordPatch(song.program);
+
+      const actions = document.createElement('div');
+      actions.className = 'org-row-actions';
+
+      if (side === 'source') {
+        const btnSend = document.createElement('button');
+        btnSend.type = 'button';
+        btnSend.className = 'btn-sm btn-tonal';
+        btnSend.textContent = orgTransferMode === 'copy' ? '+ →' : '→';
+        btnSend.title = orgTransferMode === 'copy' ? 'Копировать в целевой сет-лист' : 'Переместить в целевой сет-лист';
+        btnSend.disabled = sameList && orgTransferMode === 'move';
+        btnSend.addEventListener('click', () => {
+          transferSongBetweenSetlists(orgSourceId, idx, orgTargetId, null, orgTransferMode);
+        });
+        actions.appendChild(btnSend);
+      } else {
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.className = 'btn-sm btn-icon';
+        btnUp.textContent = '↑';
+        btnUp.title = 'Выше';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', () => moveSongInSetlistByIndex(orgTargetId, idx, -1));
+
+        const btnDown = document.createElement('button');
+        btnDown.type = 'button';
+        btnDown.className = 'btn-sm btn-icon';
+        btnDown.textContent = '↓';
+        btnDown.title = 'Ниже';
+        btnDown.disabled = idx === songs.length - 1;
+        btnDown.addEventListener('click', () => moveSongInSetlistByIndex(orgTargetId, idx, 1));
+
+        const btnBack = document.createElement('button');
+        btnBack.type = 'button';
+        btnBack.className = 'btn-sm btn-icon';
+        btnBack.textContent = '←';
+        btnBack.title = orgTransferMode === 'copy' ? 'Копировать в «Откуда»' : 'Вернуть в «Откуда»';
+        btnBack.disabled = sameList;
+        btnBack.addEventListener('click', () => {
+          transferSongBetweenSetlists(orgTargetId, idx, orgSourceId, null, orgTransferMode);
+        });
+
+        const btnRm = document.createElement('button');
+        btnRm.type = 'button';
+        btnRm.className = 'btn-sm btn-danger btn-icon';
+        btnRm.textContent = '✕';
+        btnRm.title = 'Удалить из этого сет-листа';
+        btnRm.addEventListener('click', () => {
+          const targetSl = state.setlists.find(s => s.id === orgTargetId);
+          if (!targetSl) return;
+          const removed = targetSl.songs.splice(idx, 1)[0];
+          if (removed && activeSongId === removed.id && orgTargetId === state.activeSetlistId) {
+            activeSongId = null;
+          }
+          touchAndSaveState();
+          renderSetlistSelect();
+          renderSongs();
+          renderOrganizerTransfer();
+        });
+
+        actions.append(btnUp, btnDown, btnBack, btnRm);
+      }
+
+      row.append(handle, info, patch, actions);
+      container.appendChild(row);
+    });
+  }
+
+  function renderOrganizerTransfer() {
+    el.btnOrgModeMove.classList.toggle('active', orgTransferMode === 'move');
+    el.btnOrgModeCopy.classList.toggle('active', orgTransferMode === 'copy');
+
+    orgSourceId = renderOrganizerSetlistOptions(el.orgSourceSelect, orgSourceId);
+    orgTargetId = renderOrganizerSetlistOptions(el.orgTargetSelect, orgTargetId);
+
+    const srcSl = state.setlists.find(s => s.id === orgSourceId);
+    const dstSl = state.setlists.find(s => s.id === orgTargetId);
+
+    el.orgSourceCount.textContent = String(srcSl ? srcSl.songs.length : 0);
+    el.orgTargetCount.textContent = String(dstSl ? dstSl.songs.length : 0);
+
+    renderOrganizerList(el.orgSourceList, srcSl, 'source');
+    renderOrganizerList(el.orgTargetList, dstSl, 'target');
+  }
+
+  function initOrganizerDragAndDrop() {
+    const HOLD_MS = 220;
+    const MOVE_CANCEL_PX = 10;
+    let session = null;
+
+    function clearSession() {
+      if (!session) return;
+      clearTimeout(session.holdTimer);
+      if (session.rafId) cancelAnimationFrame(session.rafId);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      window.removeEventListener('touchmove', preventTouchScroll);
+      if (session.ghost) session.ghost.remove();
+      if (session.dropLine) session.dropLine.remove();
+      if (session.row) session.row.classList.remove('drag-source');
+      el.orgSourceList.classList.remove('drop-active');
+      el.orgTargetList.classList.remove('drop-active');
+      document.body.classList.remove('is-dragging-reorder');
+      session = null;
+    }
+
+    cancelOrgDrag = clearSession;
+
+    function preventTouchScroll(ev) {
+      if (session && session.active && ev.cancelable) {
+        ev.preventDefault();
+      }
+    }
+
+    function hitList(x, y) {
+      const lists = [
+        { side: 'source', node: el.orgSourceList },
+        { side: 'target', node: el.orgTargetList }
+      ];
+      for (const item of lists) {
+        const r = item.node.getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+          return { side: item.side, node: item.node, rect: r };
+        }
+      }
+      return null;
+    }
+
+    function updateDropTarget() {
+      if (!session || !session.active) return;
+      const hit = hitList(session.lastX, session.lastY);
+      el.orgSourceList.classList.toggle('drop-active', hit?.side === 'source');
+      el.orgTargetList.classList.toggle('drop-active', hit?.side === 'target');
+
+      if (!hit) {
+        session.dropSide = null;
+        session.dropIdx = null;
+        session.dropLine.style.display = 'none';
+        return;
+      }
+
+      session.dropSide = hit.side;
+      const rows = Array.from(hit.node.querySelectorAll('.org-song-row'));
+      if (rows.length === 0) {
+        session.dropIdx = 0;
+        session.dropLine.style.display = 'block';
+        session.dropLine.className = 'drag-drop-line horizontal';
+        session.dropLine.style.left = Math.round(hit.rect.left + 8) + 'px';
+        session.dropLine.style.top = Math.round(hit.rect.top + 14) + 'px';
+        session.dropLine.style.width = Math.round(Math.max(40, hit.rect.width - 16)) + 'px';
+        session.dropLine.style.height = '3px';
+        return;
+      }
+
+      let insertIdx = rows.length;
+      let lineY = rows[rows.length - 1].getBoundingClientRect().bottom + 2;
+      for (let i = 0; i < rows.length; i++) {
+        const r = rows[i].getBoundingClientRect();
+        if (session.lastY < r.top + r.height / 2) {
+          insertIdx = i;
+          lineY = r.top - 4;
+          break;
+        }
+      }
+
+      session.dropIdx = insertIdx;
+      const lineLeft = hit.rect.left + 8;
+      const lineWidth = Math.max(40, hit.rect.width - 16);
+      const clampedY = Math.max(hit.rect.top + 2, Math.min(hit.rect.bottom - 4, lineY));
+
+      session.dropLine.style.display = 'block';
+      session.dropLine.className = 'drag-drop-line horizontal';
+      session.dropLine.style.left = Math.round(lineLeft) + 'px';
+      session.dropLine.style.top = Math.round(clampedY) + 'px';
+      session.dropLine.style.width = Math.round(lineWidth) + 'px';
+      session.dropLine.style.height = '3px';
+    }
+
+    function autoScrollLoop() {
+      if (!session || !session.active) return;
+      const hit = hitList(session.lastX, session.lastY);
+      if (hit) {
+        const pad = 34;
+        if (session.lastY < hit.rect.top + pad) {
+          hit.node.scrollTop -= Math.ceil((hit.rect.top + pad - session.lastY) / 4);
+          updateDropTarget();
+        } else if (session.lastY > hit.rect.bottom - pad) {
+          hit.node.scrollTop += Math.ceil((session.lastY - (hit.rect.bottom - pad)) / 4);
+          updateDropTarget();
+        }
+      }
+      session.rafId = requestAnimationFrame(autoScrollLoop);
+    }
+
+    function activateDrag() {
+      if (!session || session.active) return;
+      session.active = true;
+      triggerHaptic('drag');
+
+      const rect = session.row.getBoundingClientRect();
+      session.offsetX = session.lastX - rect.left;
+      session.offsetY = session.lastY - rect.top;
+
+      const ghost = session.row.cloneNode(true);
+      ghost.className = 'org-song-row drag-ghost-card';
+      ghost.style.width = rect.width + 'px';
+      ghost.style.height = rect.height + 'px';
+      ghost.style.left = (session.lastX - session.offsetX) + 'px';
+      ghost.style.top = (session.lastY - session.offsetY) + 'px';
+      document.body.appendChild(ghost);
+      session.ghost = ghost;
+
+      const dropLine = document.createElement('div');
+      dropLine.className = 'drag-drop-line horizontal';
+      dropLine.style.display = 'none';
+      document.body.appendChild(dropLine);
+      session.dropLine = dropLine;
+
+      session.row.classList.add('drag-source');
+      document.body.classList.add('is-dragging-reorder');
+      try { session.targetEl.setPointerCapture?.(session.pointerId); } catch {}
+      window.addEventListener('touchmove', preventTouchScroll, { passive: false });
+
+      updateDropTarget();
+      session.rafId = requestAnimationFrame(autoScrollLoop);
+    }
+
+    function onPointerMove(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      session.lastX = ev.clientX;
+      session.lastY = ev.clientY;
+      if (!session.active) {
+        if (Math.hypot(ev.clientX - session.startX, ev.clientY - session.startY) > MOVE_CANCEL_PX) {
+          clearSession();
+        }
+        return;
+      }
+      session.ghost.style.left = (ev.clientX - session.offsetX) + 'px';
+      session.ghost.style.top = (ev.clientY - session.offsetY) + 'px';
+      updateDropTarget();
+    }
+
+    function onPointerUp(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      const wasActive = session.active;
+      const srcSide = session.srcSide;
+      const srcIdx = session.srcIdx;
+      const dropSide = session.dropSide;
+      const dropIdx = session.dropIdx;
+      clearSession();
+      if (!wasActive || !dropSide || dropIdx === null) return;
+
+      const fromId = srcSide === 'source' ? orgSourceId : orgTargetId;
+      const toId = dropSide === 'source' ? orgSourceId : orgTargetId;
+      transferSongBetweenSetlists(fromId, srcIdx, toId, dropIdx, orgTransferMode);
+    }
+
+    function onPointerCancel(ev) {
+      if (!session || ev.pointerId !== session.pointerId) return;
+      clearSession();
+    }
+
+    function onListPointerDown(e) {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.target.closest('button')) return;
+      const row = e.target.closest('.org-song-row');
+      if (!row) return;
+      const srcSide = row.dataset.orgSide;
+      const srcIdx = parseInt(row.dataset.orgIndex, 10);
+      if (Number.isNaN(srcIdx)) return;
+
+      const isHandle = Boolean(e.target.closest('.org-drag-handle'));
+      clearSession();
+      session = {
+        row,
+        targetEl: isHandle ? e.target.closest('.org-drag-handle') : row,
+        srcSide,
+        srcIdx,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        offsetX: 0,
+        offsetY: 0,
+        active: false,
+        dropSide: null,
+        dropIdx: null,
+        ghost: null,
+        dropLine: null,
+        rafId: 0,
+        holdTimer: isHandle ? 0 : setTimeout(activateDrag, HOLD_MS)
+      };
+
+      window.addEventListener('pointermove', onPointerMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerCancel);
+      if (isHandle) {
+        if (e.cancelable) e.preventDefault();
+        activateDrag();
+      }
+    }
+
+    el.orgSourceList.addEventListener('pointerdown', onListPointerDown);
+    el.orgTargetList.addEventListener('pointerdown', onListPointerDown);
+    [el.orgSourceList, el.orgTargetList].forEach(list => {
+      list.addEventListener('contextmenu', e => {
+        if (e.target.closest('.org-song-row')) e.preventDefault();
+      });
+    });
+  }
+
+  function renderOrganizerBuilder() {
+    // Filter setlist select
+    el.builderFilterSelect.innerHTML = '<option value="all">Все сет-листы</option>';
+    state.setlists.forEach(sl => {
+      const opt = document.createElement('option');
+      opt.value = sl.id;
+      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      el.builderFilterSelect.appendChild(opt);
+    });
+    if (builderFilterSetlistId !== 'all' && !state.setlists.some(s => s.id === builderFilterSetlistId)) {
+      builderFilterSetlistId = 'all';
+    }
+    el.builderFilterSelect.value = builderFilterSetlistId;
+
+    // Target setlist select
+    el.builderTargetSelect.innerHTML = '<option value="__new__">+ Новый сет-лист…</option>';
+    state.setlists.forEach(sl => {
+      const opt = document.createElement('option');
+      opt.value = sl.id;
+      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      el.builderTargetSelect.appendChild(opt);
+    });
+    if (builderTargetId !== '__new__' && !state.setlists.some(s => s.id === builderTargetId)) {
+      builderTargetId = '__new__';
+    }
+    el.builderTargetSelect.value = builderTargetId;
+
+    const isNew = builderTargetId === '__new__';
+    el.builderNewNameWrap.classList.toggle('hidden', !isNew);
+    el.builderExistingModeWrap.classList.toggle('hidden', isNew);
+    el.btnBuilderModeAppend.classList.toggle('active', builderExistingMode === 'append');
+    el.btnBuilderModeReplace.classList.toggle('active', builderExistingMode === 'replace');
+
+    // Build flattened pool
+    const q = builderSearch.trim().toLowerCase();
+    const pool = [];
+    state.setlists.forEach(sl => {
+      if (builderFilterSetlistId !== 'all' && sl.id !== builderFilterSetlistId) return;
+      sl.songs.forEach(song => {
+        const patchStr = formatNordPatch(song.program);
+        if (q) {
+          const haystack = `${song.title} ${patchStr} ${song.key} ${song.note} ${sl.name}`.toLowerCase();
+          if (!haystack.includes(q)) return;
+        }
+        pool.push({
+          poolKey: `${sl.id}::${song.id}`,
+          slName: sl.name,
+          song
+        });
+      });
+    });
+
+    el.builderPoolCount.textContent = String(pool.length);
+    el.builderPoolList.innerHTML = '';
+
+    if (pool.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'org-empty';
+      empty.textContent = q ? 'Ничего не найдено по запросу' : 'В выбранном источнике нет песен';
+      el.builderPoolList.appendChild(empty);
+    } else {
+      pool.forEach(item => {
+        const pickedIdx = builderQueue.findIndex(x => x.poolKey === item.poolKey);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'builder-pool-item' + (pickedIdx !== -1 ? ' picked' : '');
+
+        const orderBadge = document.createElement('span');
+        orderBadge.className = 'builder-order-badge';
+        orderBadge.textContent = pickedIdx !== -1 ? `#${pickedIdx + 1}` : '+';
+
+        const info = document.createElement('div');
+        info.className = 'org-row-info';
+        const title = document.createElement('div');
+        title.className = 'org-row-title';
+        title.textContent = item.song.title;
+        info.appendChild(title);
+
+        const subText = formatSongSubMeta(item.song, builderFilterSetlistId === 'all' ? item.slName : '');
+        if (subText) {
+          const sub = document.createElement('div');
+          sub.className = 'org-row-sub';
+          sub.textContent = subText;
+          info.appendChild(sub);
+        }
+
+        const patch = document.createElement('span');
+        patch.className = 'org-row-patch';
+        patch.textContent = formatNordPatch(item.song.program);
+
+        btn.append(orderBadge, info, patch);
+        btn.addEventListener('click', () => {
+          const existingIdx = builderQueue.findIndex(x => x.poolKey === item.poolKey);
+          if (existingIdx !== -1) {
+            builderQueue.splice(existingIdx, 1);
+          } else {
+            builderQueue.push({ poolKey: item.poolKey, song: cloneSong(item.song) });
+          }
+          triggerHaptic('tap');
+          renderOrganizerBuilder();
+        });
+
+        el.builderPoolList.appendChild(btn);
+      });
+    }
+
+    // Live preview list
+    el.builderPickedCount.textContent = String(builderQueue.length);
+    el.btnBuilderClearQueue.disabled = builderQueue.length === 0;
+    el.builderPreviewList.innerHTML = '';
+
+    if (builderQueue.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'org-empty';
+      empty.textContent = 'Нажимайте на песни в «Общей куче» — они добавятся как #1, #2, #3…';
+      el.builderPreviewList.appendChild(empty);
+    } else {
+      builderQueue.forEach((entry, idx) => {
+        const row = document.createElement('div');
+        row.className = 'builder-preview-row';
+
+        const num = document.createElement('span');
+        num.className = 'builder-preview-num';
+        num.textContent = `#${idx + 1}`;
+
+        const info = document.createElement('div');
+        info.className = 'org-row-info';
+        const title = document.createElement('div');
+        title.className = 'org-row-title';
+        title.textContent = entry.song.title;
+        info.appendChild(title);
+
+        const patch = document.createElement('span');
+        patch.className = 'org-row-patch';
+        patch.textContent = formatNordPatch(entry.song.program);
+
+        const actions = document.createElement('div');
+        actions.className = 'org-row-actions';
+
+        const btnUp = document.createElement('button');
+        btnUp.type = 'button';
+        btnUp.className = 'btn-sm btn-icon';
+        btnUp.textContent = '↑';
+        btnUp.title = 'Выше';
+        btnUp.disabled = idx === 0;
+        btnUp.addEventListener('click', () => {
+          const [it] = builderQueue.splice(idx, 1);
+          builderQueue.splice(idx - 1, 0, it);
+          renderOrganizerBuilder();
+        });
+
+        const btnDown = document.createElement('button');
+        btnDown.type = 'button';
+        btnDown.className = 'btn-sm btn-icon';
+        btnDown.textContent = '↓';
+        btnDown.title = 'Ниже';
+        btnDown.disabled = idx === builderQueue.length - 1;
+        btnDown.addEventListener('click', () => {
+          const [it] = builderQueue.splice(idx, 1);
+          builderQueue.splice(idx + 1, 0, it);
+          renderOrganizerBuilder();
+        });
+
+        const btnRm = document.createElement('button');
+        btnRm.type = 'button';
+        btnRm.className = 'btn-sm btn-danger btn-icon';
+        btnRm.textContent = '✕';
+        btnRm.title = 'Убрать из списка';
+        btnRm.addEventListener('click', () => {
+          builderQueue.splice(idx, 1);
+          triggerHaptic('tap');
+          renderOrganizerBuilder();
+        });
+
+        actions.append(btnUp, btnDown, btnRm);
+        row.append(num, info, patch, actions);
+        el.builderPreviewList.appendChild(row);
+      });
+    }
+
+    el.btnBuilderCommit.disabled = builderQueue.length === 0;
+    if (isNew) {
+      el.btnBuilderCommit.textContent = `Создать сет-лист (${builderQueue.length})`;
+    } else if (builderExistingMode === 'replace') {
+      el.btnBuilderCommit.textContent = `Перезаписать (${builderQueue.length})`;
+    } else {
+      el.btnBuilderCommit.textContent = `Добавить (${builderQueue.length})`;
+    }
+  }
+
+  function commitOrganizerBuilder() {
+    if (builderQueue.length === 0) return;
+    const builtSongs = builderQueue.map(entry => cloneSongWithFreshIds(entry.song));
+
+    if (builderTargetId === '__new__') {
+      const name = (el.builderNewNameInput.value || '').trim() || `Выступление ${state.setlists.length + 1}`;
+      const newSl = { id: uid('sl'), name, chartsMode: false, songs: builtSongs };
+      state.setlists.push(newSl);
+      state.activeSetlistId = newSl.id;
+      activeSongId = null;
+      syncChartsFocusOnSetlistChange();
+      showToast(`Сет-лист «${name}» собран (${builtSongs.length})`);
+    } else {
+      const targetSl = state.setlists.find(s => s.id === builderTargetId);
+      if (!targetSl) return;
+      if (builderExistingMode === 'replace') {
+        targetSl.songs = builtSongs;
+        if (state.activeSetlistId === targetSl.id) activeSongId = null;
+        showToast(`Сет-лист «${targetSl.name}» обновлён (${builtSongs.length})`);
+      } else {
+        targetSl.songs.push(...builtSongs);
+        showToast(`В «${targetSl.name}» добавлено песен: ${builtSongs.length}`);
+      }
+      state.activeSetlistId = targetSl.id;
+      syncChartsFocusOnSetlistChange();
+    }
+
+    touchAndSaveState();
+    renderSetlistSelect();
+    renderSongs();
+    closeOrganizerModal();
+  }
+
+  el.btnOpenOrganizer.addEventListener('click', () => openOrganizerModal('transfer'));
+  el.btnCloseOrganizerModal.addEventListener('click', closeOrganizerModal);
+  el.btnOrganizerDone.addEventListener('click', closeOrganizerModal);
+  el.organizerModalBackdrop.addEventListener('click', e => {
+    if (e.target === el.organizerModalBackdrop) closeOrganizerModal();
+  });
+
+  el.tabOrgTransfer.addEventListener('click', () => setOrganizerTab('transfer'));
+  el.tabOrgBuilder.addEventListener('click', () => setOrganizerTab('builder'));
+
+  el.btnOrgModeMove.addEventListener('click', () => { orgTransferMode = 'move'; renderOrganizerTransfer(); });
+  el.btnOrgModeCopy.addEventListener('click', () => { orgTransferMode = 'copy'; renderOrganizerTransfer(); });
+  el.orgSourceSelect.addEventListener('change', () => { orgSourceId = el.orgSourceSelect.value; renderOrganizerTransfer(); });
+  el.orgTargetSelect.addEventListener('change', () => { orgTargetId = el.orgTargetSelect.value; renderOrganizerTransfer(); });
+  el.btnOrgNewTarget.addEventListener('click', () => {
+    const name = prompt('Название нового целевого сет-листа:', `Сет-лист ${state.setlists.length + 1}`);
+    if (!name || !name.trim()) return;
+    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, songs: [] };
+    state.setlists.push(newSl);
+    orgTargetId = newSl.id;
+    touchAndSaveState();
+    renderSetlistSelect();
+    renderOrganizerTransfer();
+  });
+
+  el.builderSearchInput.addEventListener('input', () => {
+    builderSearch = el.builderSearchInput.value;
+    el.btnBuilderClearSearch.classList.toggle('hidden', !builderSearch);
+    renderOrganizerBuilder();
+  });
+  el.btnBuilderClearSearch.addEventListener('click', () => {
+    builderSearch = '';
+    el.builderSearchInput.value = '';
+    el.btnBuilderClearSearch.classList.add('hidden');
+    renderOrganizerBuilder();
+    el.builderSearchInput.focus();
+  });
+  el.builderFilterSelect.addEventListener('change', () => {
+    builderFilterSetlistId = el.builderFilterSelect.value;
+    renderOrganizerBuilder();
+  });
+  el.builderTargetSelect.addEventListener('change', () => {
+    builderTargetId = el.builderTargetSelect.value;
+    renderOrganizerBuilder();
+  });
+  el.btnBuilderModeAppend.addEventListener('click', () => { builderExistingMode = 'append'; renderOrganizerBuilder(); });
+  el.btnBuilderModeReplace.addEventListener('click', () => { builderExistingMode = 'replace'; renderOrganizerBuilder(); });
+  el.btnBuilderClearQueue.addEventListener('click', () => {
+    builderQueue = [];
+    triggerHaptic('tap');
+    renderOrganizerBuilder();
+  });
+  el.btnBuilderCommit.addEventListener('click', commitOrganizerBuilder);
 
   el.btnModeStage.addEventListener('click', () => { uiMode = 'stage'; renderModeSwitch(); renderSongs(); });
   el.btnModeEdit.addEventListener('click', () => { uiMode = 'edit'; renderModeSwitch(); renderSongs(); });
@@ -5022,6 +9416,7 @@
       imported.updatedAt = Date.now();
       state = imported;
       activeSongId = null;
+      syncChartsFocusOnSetlistChange();
       touchAndSaveState();
       populateChannelSelect(el.globalChannelSelect, false);
       el.globalChannelSelect.value = String(state.settings.globalChannel);
@@ -5043,6 +9438,7 @@
     state.settings.selectedPortId = prevPortId;
     state.settings.selectedPortName = prevPortName;
     activeSongId = null;
+    syncChartsFocusOnSetlistChange();
     touchAndSaveState();
     populateChannelSelect(el.globalChannelSelect, false);
     el.globalChannelSelect.value = String(state.settings.globalChannel);
@@ -5057,15 +9453,22 @@
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
     const songModalOpen = !el.songModalBackdrop.classList.contains('hidden');
+    const chartImportModalOpen = !el.chartImportModalBackdrop.classList.contains('hidden');
     const settingsModalOpen = !el.settingsModalBackdrop.classList.contains('hidden');
+    const organizerModalOpen = !el.organizerModalBackdrop.classList.contains('hidden');
 
-    if (songModalOpen || settingsModalOpen) {
+    if (chartImportModalOpen || songModalOpen || settingsModalOpen || organizerModalOpen) {
       if (e.key === 'Escape') {
+        if (chartImportModalOpen) {
+          closeChartImportModal();
+          return;
+        }
         if (songModalOpen) closeSongModal();
         if (settingsModalOpen) closeSettings();
+        if (organizerModalOpen) closeOrganizerModal();
         return;
       }
-      if (songModalOpen && !isTyping && draftSong?.program?.enabled && draftSong.program.mode === 'nord_program') {
+      if (!chartImportModalOpen && songModalOpen && !isTyping && draftSong?.program?.enabled && draftSong.program.mode === 'nord_program') {
         if (/^[1-8]$/.test(e.key)) {
           e.preventDefault();
           handleCalcDigit(parseInt(e.key, 10));
@@ -5085,10 +9488,10 @@
 
     if (isTyping) return;
 
-    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+    if (e.key === 'ArrowRight' || (!isChartsFocusActive() && e.key === 'ArrowDown')) {
       e.preventDefault();
       stepSong(1);
-    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+    } else if (e.key === 'ArrowLeft' || (!isChartsFocusActive() && e.key === 'ArrowUp')) {
       e.preventDefault();
       stepSong(-1);
     } else if (e.key === ' ') {
@@ -5133,12 +9536,23 @@
     formatNordPatch,
     computeLedSegments,
     encodeSyncToken,
-    decodeSyncToken
+    decodeSyncToken,
+    parseIRealUrl,
+    transposeChord,
+    parseImportedChordText,
+    registerChartImporter(id, handler) {
+      if (id && typeof handler === 'function') {
+        registeredChartImporters = registeredChartImporters.filter(i => i.id !== id);
+        registeredChartImporters.push({ id, handler });
+      }
+    }
   };
 
   // ---------------- Boot ----------------
   populateChannelSelect(el.globalChannelSelect, false);
   el.globalChannelSelect.value = String(state.settings.globalChannel);
+  initSongGridDragAndDrop();
+  initOrganizerDragAndDrop();
   renderSetlistSelect();
   renderModeSwitch();
   renderSongs();
