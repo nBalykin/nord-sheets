@@ -4042,6 +4042,9 @@
 
   // ---------------- Cloud Sync Engine (Two-Phone Sync) ----------------
 
+  const SYNC_PUSH_DEBOUNCE_MS = 15000;
+  const SYNC_AUTO_PULL_COOLDOWN_MS = 15000;
+
   let syncPushTimer = null;
   let syncInFlight = false;
   let lastAutoPullAt = 0;
@@ -4352,6 +4355,10 @@
 
   async function syncNow({ interactive = false } = {}) {
     if (!syncConfig.enabled || !syncConfig.roomId) return;
+    if (syncPushTimer) {
+      clearTimeout(syncPushTimer);
+      syncPushTimer = null;
+    }
     if (syncInFlight) return;
     syncInFlight = true;
     syncUiState = 'syncing';
@@ -4402,8 +4409,9 @@
     if (!syncConfig.enabled || !syncConfig.roomId) return;
     clearTimeout(syncPushTimer);
     syncPushTimer = setTimeout(() => {
+      syncPushTimer = null;
       syncNow({ interactive: false });
-    }, 900);
+    }, SYNC_PUSH_DEBOUNCE_MS);
   }
 
   function updateSyncUI() {
@@ -5026,9 +5034,16 @@
   });
 
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && syncConfig.enabled && syncConfig.roomId) {
+    if (!syncConfig.enabled || !syncConfig.roomId) return;
+    if (document.visibilityState === 'hidden') {
+      if (syncPushTimer !== null) {
+        syncNow({ interactive: false });
+      }
+      return;
+    }
+    if (document.visibilityState === 'visible') {
       const now = Date.now();
-      if (now - lastAutoPullAt > 3000) {
+      if (now - lastAutoPullAt > SYNC_AUTO_PULL_COOLDOWN_MS) {
         lastAutoPullAt = now;
         syncNow({ interactive: false });
       }
