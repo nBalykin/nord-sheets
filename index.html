@@ -774,9 +774,14 @@
 
   .song-sub {
     padding-left: 31px;
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
+    font-size: 0.8rem;
+    line-height: 1.35;
+    color: var(--text-muted);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    word-break: break-word;
   }
   .song-sub-meta {
     font-family: var(--mono);
@@ -784,30 +789,16 @@
     color: var(--text-dim);
     letter-spacing: 0.02em;
   }
-  .song-note {
-    align-self: flex-start;
-    max-width: 100%;
-    padding: 4px 9px;
-    border-radius: 8px;
-    background: rgba(251, 191, 36, 0.08);
-    border: 1px solid rgba(251, 191, 36, 0.38);
-    color: #fde68a;
-    font-size: 0.79rem;
-    font-weight: 500;
-    line-height: 1.32;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    word-break: break-word;
+  .song-sub-sep {
+    margin: 0 6px;
+    color: var(--text-dim);
+    opacity: 0.65;
+  }
+  .song-card.active .song-sub {
+    color: rgba(242, 243, 245, 0.78);
   }
   .song-card.active .song-sub-meta {
     color: rgba(253, 164, 175, 0.85);
-  }
-  .song-card.active .song-note {
-    background: rgba(251, 191, 36, 0.13);
-    border-color: rgba(251, 191, 36, 0.58);
-    color: #fef3c7;
   }
 
   .card-edit-controls {
@@ -3184,17 +3175,22 @@
         const sub = document.createElement('div');
         sub.className = 'song-sub';
         if (metaParts.length > 0) {
-          const metaSpan = document.createElement('div');
+          const metaSpan = document.createElement('span');
           metaSpan.className = 'song-sub-meta';
           metaSpan.textContent = metaParts.join(' · ');
           sub.appendChild(metaSpan);
         }
+        if (metaParts.length > 0 && noteText) {
+          const sep = document.createElement('span');
+          sep.className = 'song-sub-sep';
+          sep.textContent = '·';
+          sub.appendChild(sep);
+        }
         if (noteText) {
-          const noteEl = document.createElement('div');
-          noteEl.className = 'song-note';
-          noteEl.textContent = noteText;
-          noteEl.title = noteText;
-          sub.appendChild(noteEl);
+          const noteSpan = document.createElement('span');
+          noteSpan.textContent = noteText;
+          sub.appendChild(noteSpan);
+          sub.title = noteText;
         }
         card.appendChild(sub);
       }
