@@ -1435,6 +1435,10 @@
     touch-action: none;
     outline: none;
   }
+  .ns4-fader-col:not(.active) .ns4-fader-track {
+    cursor: default;
+    touch-action: pan-y;
+  }
   .ns4-fader-track:focus-visible .ns4-fader-slot {
     box-shadow: 0 0 0 2px var(--blue);
   }
@@ -1542,16 +1546,17 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    padding: 7px 10px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 6px 8px;
     border-radius: var(--radius-sm);
     background: var(--bg-elev);
     border: 1px solid var(--border-strong);
   }
   .ns4-scene-label {
-    font-size: 0.74rem;
+    font-size: 0.68rem;
     font-weight: 800;
-    letter-spacing: 0.06em;
+    letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--text-muted);
     white-space: nowrap;
@@ -1564,21 +1569,24 @@
     border-radius: 999px;
     padding: 3px;
     gap: 2px;
+    max-width: 100%;
+    margin-left: auto;
   }
   .ns4-scene-btn {
     min-height: 30px;
     height: 30px;
-    padding: 0 11px;
+    padding: 0 8px;
     border-radius: 999px;
     border: none;
     background: transparent;
     color: var(--text-muted);
-    font-size: 0.78rem;
+    font-size: 0.74rem;
     font-weight: 700;
+    white-space: nowrap;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 5px;
+    gap: 4px;
   }
   .ns4-scene-btn:hover {
     background: rgba(255, 255, 255, 0.06);
@@ -1597,9 +1605,13 @@
     background: #30343d;
     color: #fff;
   }
-  .ns4-scene-btn.active.scene-live .scene-dot {
+  #btnScene1.active .scene-dot {
     background: #a3e635;
     box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+  #btnScene2.active .scene-dot {
+    background: var(--nord-red-bright);
+    box-shadow: 0 0 7px rgba(239, 59, 71, 0.95);
   }
 
   .cc-subhead {
@@ -2921,7 +2933,8 @@
     #btnDelSetlist {
       grid-column: 3 / 4;
     }
-    #setlistChartsToggleLabel {
+    #setlistChartsToggleLabel,
+    #setlistLockToggleLabel {
       grid-column: 1 / -1;
     }
     .charts-toolbar {
@@ -3118,6 +3131,11 @@
       <label id="setlistChartsToggleLabel" class="m3-switch setlist-charts-toggle" title="Режим «Пюпитр» для этого сет-листа">
         <span class="m3-switch-label">Режим «Пюпитр»</span>
         <input id="chkSetlistChartsMode" type="checkbox">
+        <span class="m3-switch-track"></span>
+      </label>
+      <label id="setlistLockToggleLabel" class="m3-switch setlist-charts-toggle" title="Запретить удаление этого сет-листа и песен из него">
+        <span class="m3-switch-label">🔒 Защита от удаления</span>
+        <input id="chkSetlistLocked" type="checkbox">
         <span class="m3-switch-track"></span>
       </label>
     </div>
@@ -4514,6 +4532,7 @@
           id: sl1Id,
           name: 'Сетлист — Демо Nord Stage 4',
           chartsMode: false,
+          locked: false,
           songs: [
             {
               id: s1,
@@ -4714,6 +4733,7 @@
       id: sl.id || uid('sl'),
       name: String(sl.name || 'Сет-лист'),
       chartsMode: Boolean(sl.chartsMode),
+      locked: Boolean(sl.locked),
       songs: Array.isArray(sl.songs) ? sl.songs.map(normalizeSong) : []
     }));
     const activeId = setlists.some(sl => sl.id === parsed.activeSetlistId)
@@ -4818,6 +4838,7 @@
     btnDelSetlist: document.getElementById('btnDelSetlist'),
     btnOpenOrganizer: document.getElementById('btnOpenOrganizer'),
     chkSetlistChartsMode: document.getElementById('chkSetlistChartsMode'),
+    chkSetlistLocked: document.getElementById('chkSetlistLocked'),
     btnModeStage: document.getElementById('btnModeStage'),
     btnModeEdit: document.getElementById('btnModeEdit'),
     btnAddSong: document.getElementById('btnAddSong'),
@@ -5315,12 +5336,20 @@
     }
   }
 
+  function syncActiveSetlistLockUI() {
+    const activeSl = getActiveSetlist();
+    const isLocked = Boolean(activeSl && activeSl.locked);
+    el.chkSetlistLocked.checked = isLocked;
+    el.btnDelSetlist.disabled = state.setlists.length <= 1 || isLocked;
+    el.btnDelSetlist.title = isLocked ? 'Сет-лист защищён от удаления' : 'Удалить сет-лист';
+  }
+
   function renderSetlistSelect() {
     el.setlistSelect.innerHTML = '';
     state.setlists.forEach(sl => {
       const opt = document.createElement('option');
       opt.value = sl.id;
-      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      opt.textContent = `${sl.locked ? '🔒 ' : ''}${sl.name} (${sl.songs.length})`;
       el.setlistSelect.appendChild(opt);
     });
     const addOpt = document.createElement('option');
@@ -5328,7 +5357,7 @@
     addOpt.textContent = '+ Новый сет-лист…';
     el.setlistSelect.appendChild(addOpt);
     el.setlistSelect.value = state.activeSetlistId;
-    el.btnDelSetlist.disabled = state.setlists.length <= 1;
+    syncActiveSetlistLockUI();
   }
 
   function renderModeSwitch() {
@@ -6291,6 +6320,7 @@
     const sl = getActiveSetlist();
     const isChartsSetlist = Boolean(sl && sl.chartsMode);
     el.chkSetlistChartsMode.checked = isChartsSetlist;
+    syncActiveSetlistLockUI();
 
     const showFocus = isChartsSetlist && chartsFocusActive;
     if (showFocus && sl && sl.songs.length > 0 && !sl.songs.some(s => s.id === activeSongId)) {
@@ -6446,14 +6476,18 @@
         btnEdit.textContent = 'Изм.';
         btnEdit.addEventListener('click', e => { e.stopPropagation(); openSongModal(song.id); });
 
-        const btnDel = document.createElement('button');
-        btnDel.type = 'button';
-        btnDel.className = 'btn-sm btn-danger btn-icon';
-        btnDel.textContent = '✕';
-        btnDel.title = 'Удалить песню';
-        btnDel.addEventListener('click', e => { e.stopPropagation(); deleteSong(song.id); });
+        controls.appendChild(btnEdit);
 
-        controls.append(btnEdit, btnDel);
+        if (!sl.locked) {
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'btn-sm btn-danger btn-icon';
+          btnDel.textContent = '✕';
+          btnDel.title = 'Удалить песню';
+          btnDel.addEventListener('click', e => { e.stopPropagation(); deleteSong(song.id); });
+          controls.appendChild(btnDel);
+        }
+
         metaRow.appendChild(controls);
         card.appendChild(metaRow);
       }
@@ -6604,6 +6638,10 @@
   function deleteSong(songId) {
     const sl = getActiveSetlist();
     if (!sl) return;
+    if (sl.locked) {
+      showToast('Сет-лист защищён: удаление песен отключено');
+      return;
+    }
     const song = sl.songs.find(s => s.id === songId);
     if (!song) return;
     if (!confirm(`Удалить песню «${song.title}»?`)) return;
@@ -6985,7 +7023,10 @@
     const trackEl = colEl.querySelector('.ns4-fader-track');
     if (trackEl) {
       trackEl.setAttribute('aria-valuenow', String(value));
-      trackEl.setAttribute('aria-valuetext', enabled ? String(value) : 'Выключен');
+      trackEl.setAttribute('aria-valuetext', enabled ? String(value) : 'Выключен (нажмите ON)');
+      trackEl.setAttribute('aria-disabled', String(!enabled));
+      trackEl.setAttribute('tabindex', enabled ? '0' : '-1');
+      trackEl.title = enabled ? '' : 'Нажмите ON, чтобы активировать фейдер';
     }
 
     const capEl = colEl.querySelector('.ns4-fader-cap');
@@ -7073,7 +7114,12 @@
         onTxt.textContent = 'ON';
         onBtn.append(dot, onTxt);
 
-        const applyPointerValue = (clientY, isInitial) => {
+        const isLayerEnabled = () => Boolean(findPrimaryLayerItem(draftSong.ccList, faderDef.cc)?.enabled);
+
+        const applyPointerValue = clientY => {
+          const item = findPrimaryLayerItem(draftSong.ccList, faderDef.cc);
+          if (!item || !item.enabled) return;
+
           const rect = track.getBoundingClientRect();
           const pad = 8;
           const usable = Math.max(1, rect.height - pad * 2);
@@ -7081,30 +7127,24 @@
           const clamped = Math.max(0, Math.min(1, rel));
           const nextVal = Math.round(clamped * 127);
 
-          const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
-          const wasEnabled = item.enabled;
           const prevVal = item.value;
-          if (!item.enabled) item.enabled = true;
           item.value = nextVal;
 
           updateFaderColVisual(col, item);
-          if (isInitial && !wasEnabled) {
-            triggerHaptic('tap');
-          } else {
-            triggerHaptic('fader', nextVal, prevVal);
-          }
+          triggerHaptic('fader', nextVal, prevVal);
         };
 
         let activePointerId = null;
         track.addEventListener('pointerdown', e => {
+          if (!isLayerEnabled()) return;
           e.preventDefault();
           activePointerId = e.pointerId;
           try { track.setPointerCapture(e.pointerId); } catch {}
-          applyPointerValue(e.clientY, true);
+          applyPointerValue(e.clientY);
         });
         track.addEventListener('pointermove', e => {
           if (activePointerId !== e.pointerId) return;
-          applyPointerValue(e.clientY, false);
+          applyPointerValue(e.clientY);
         });
         const endDrag = e => {
           if (activePointerId !== e.pointerId) return;
@@ -7115,20 +7155,19 @@
         track.addEventListener('pointercancel', endDrag);
 
         track.addEventListener('keydown', e => {
+          if (!isLayerEnabled()) return;
+          const item = findPrimaryLayerItem(draftSong.ccList, faderDef.cc);
+          if (!item || !item.enabled) return;
           const step = e.shiftKey ? 8 : 1;
           if (e.key === 'ArrowUp' || e.key === 'ArrowRight') {
             e.preventDefault();
-            const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
             const prev = item.value;
-            item.enabled = true;
             item.value = clampMidi(item.value + step, 0, 127);
             updateFaderColVisual(col, item);
             triggerHaptic('fader', item.value, prev);
           } else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') {
             e.preventDefault();
-            const item = ensurePrimaryLayerItem(draftSong.ccList, faderDef);
             const prev = item.value;
-            item.enabled = true;
             item.value = clampMidi(item.value - step, 0, 127);
             updateFaderColVisual(col, item);
             triggerHaptic('fader', item.value, prev);
@@ -8051,7 +8090,7 @@
       el.setlistSelect.value = state.activeSetlistId;
       return;
     }
-    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, songs: [] };
+    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, locked: false, songs: [] };
     state.setlists.push(newSl);
     state.activeSetlistId = newSl.id;
     activeSongId = null;
@@ -8094,6 +8133,7 @@
       id: uid('sl'),
       name: sl.name + ' (копия)',
       chartsMode: Boolean(sl.chartsMode),
+      locked: false,
       songs: sl.songs.map(s => {
         const c = cloneSong(s);
         c.id = uid('song');
@@ -8115,7 +8155,12 @@
   el.btnDelSetlist.addEventListener('click', () => {
     if (state.setlists.length <= 1) return;
     const sl = getActiveSetlist();
-    if (!sl || !confirm(`Удалить сет-лист «${sl.name}»?`)) return;
+    if (!sl) return;
+    if (sl.locked) {
+      showToast('Сет-лист защищён от удаления');
+      return;
+    }
+    if (!confirm(`Удалить сет-лист «${sl.name}»?`)) return;
     const removedAttIds = sl.songs.flatMap(s => (s.attachments || []).map(a => a.id)).filter(Boolean);
     state.setlists = state.setlists.filter(x => x.id !== sl.id);
     state.activeSetlistId = state.setlists[0].id;
@@ -8126,6 +8171,26 @@
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
+  });
+
+  el.chkSetlistLocked.addEventListener('change', () => {
+    const sl = getActiveSetlist();
+    if (!sl) return;
+    const nextLocked = Boolean(el.chkSetlistLocked.checked);
+    if (!nextLocked && sl.locked) {
+      if (!confirm(`Снять защиту от удаления с сет-листа «${sl.name}»?`)) {
+        el.chkSetlistLocked.checked = true;
+        return;
+      }
+    }
+    sl.locked = nextLocked;
+    touchAndSaveState();
+    renderSetlistSelect();
+    renderSongs();
+    triggerHaptic('tap');
+    showToast(sl.locked
+      ? `Защита от удаления включена для «${sl.name}»`
+      : `Защита от удаления снята с «${sl.name}»`);
   });
 
   // Charts / Pupitr Mode controls
@@ -8600,6 +8665,10 @@
         toSl.songs.splice(insertAt, 0, copy);
       }
     } else {
+      if (mode === 'move' && fromSl.locked) {
+        showToast(`Сет-лист «${fromSl.name}» защищён: перенос недоступен, используйте «Копировать»`);
+        return;
+      }
       const insertAt = toIndex === null ? toSl.songs.length : clampMidi(toIndex, 0, toSl.songs.length);
       if (mode === 'move') {
         fromSl.songs.splice(songIndex, 1);
@@ -8638,7 +8707,7 @@
     state.setlists.forEach(sl => {
       const opt = document.createElement('option');
       opt.value = sl.id;
-      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      opt.textContent = `${sl.locked ? '🔒 ' : ''}${sl.name} (${sl.songs.length})`;
       selectEl.appendChild(opt);
     });
     if (state.setlists.some(s => s.id === selectedId)) {
@@ -8698,23 +8767,30 @@
       actions.className = 'org-row-actions';
 
       if (side === 'source') {
+        const moveBlocked = orgTransferMode === 'move' && Boolean(sl && sl.locked);
         const btnSend = document.createElement('button');
         btnSend.type = 'button';
         btnSend.className = 'btn-sm btn-tonal';
         btnSend.textContent = orgTransferMode === 'copy' ? '+ →' : '→';
-        btnSend.title = orgTransferMode === 'copy' ? 'Копировать в целевой сет-лист' : 'Переместить в целевой сет-лист';
-        btnSend.disabled = sameList && orgTransferMode === 'move';
+        btnSend.title = moveBlocked
+          ? 'Сет-лист защищён: переключитесь на «Копировать»'
+          : (orgTransferMode === 'copy' ? 'Копировать в целевой сет-лист' : 'Переместить в целевой сет-лист');
+        btnSend.disabled = (sameList && orgTransferMode === 'move') || moveBlocked;
         btnSend.addEventListener('click', () => {
           transferSongBetweenSetlists(orgSourceId, idx, orgTargetId, null, orgTransferMode);
         });
         actions.appendChild(btnSend);
       } else {
+        const targetLocked = Boolean(sl && sl.locked);
+        const moveBlocked = orgTransferMode === 'move' && targetLocked;
         const btnBack = document.createElement('button');
         btnBack.type = 'button';
         btnBack.className = 'btn-sm btn-icon';
         btnBack.textContent = '←';
-        btnBack.title = orgTransferMode === 'copy' ? 'Копировать в «Откуда»' : 'Вернуть в «Откуда»';
-        btnBack.disabled = sameList;
+        btnBack.title = moveBlocked
+          ? 'Сет-лист защищён: переключитесь на «Копировать»'
+          : (orgTransferMode === 'copy' ? 'Копировать в «Откуда»' : 'Вернуть в «Откуда»');
+        btnBack.disabled = sameList || moveBlocked;
         btnBack.addEventListener('click', () => {
           transferSongBetweenSetlists(orgTargetId, idx, orgSourceId, null, orgTransferMode);
         });
@@ -8723,10 +8799,15 @@
         btnRm.type = 'button';
         btnRm.className = 'btn-sm btn-danger btn-icon';
         btnRm.textContent = '✕';
-        btnRm.title = 'Удалить из этого сет-листа';
+        btnRm.disabled = targetLocked;
+        btnRm.title = targetLocked ? 'Сет-лист защищён от удаления' : 'Удалить из этого сет-листа';
         btnRm.addEventListener('click', () => {
           const targetSl = state.setlists.find(s => s.id === orgTargetId);
           if (!targetSl) return;
+          if (targetSl.locked) {
+            showToast('Сет-лист защищён: удаление песен отключено');
+            return;
+          }
           const removed = targetSl.songs.splice(idx, 1)[0];
           if (removed && activeSongId === removed.id && orgTargetId === state.activeSetlistId) {
             activeSongId = null;
@@ -8996,7 +9077,7 @@
     state.setlists.forEach(sl => {
       const opt = document.createElement('option');
       opt.value = sl.id;
-      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      opt.textContent = `${sl.locked ? '🔒 ' : ''}${sl.name} (${sl.songs.length})`;
       el.builderFilterSelect.appendChild(opt);
     });
     if (builderFilterSetlistId !== 'all' && !state.setlists.some(s => s.id === builderFilterSetlistId)) {
@@ -9009,7 +9090,7 @@
     state.setlists.forEach(sl => {
       const opt = document.createElement('option');
       opt.value = sl.id;
-      opt.textContent = `${sl.name} (${sl.songs.length})`;
+      opt.textContent = `${sl.locked ? '🔒 ' : ''}${sl.name} (${sl.songs.length})`;
       el.builderTargetSelect.appendChild(opt);
     });
     if (builderTargetId !== '__new__' && !state.setlists.some(s => s.id === builderTargetId)) {
@@ -9018,10 +9099,17 @@
     el.builderTargetSelect.value = builderTargetId;
 
     const isNew = builderTargetId === '__new__';
+    const targetSlForMode = isNew ? null : state.setlists.find(s => s.id === builderTargetId);
+    const targetLocked = Boolean(targetSlForMode && targetSlForMode.locked);
+    if (targetLocked && builderExistingMode === 'replace') {
+      builderExistingMode = 'append';
+    }
     el.builderNewNameWrap.classList.toggle('hidden', !isNew);
     el.builderExistingModeWrap.classList.toggle('hidden', isNew);
     el.btnBuilderModeAppend.classList.toggle('active', builderExistingMode === 'append');
     el.btnBuilderModeReplace.classList.toggle('active', builderExistingMode === 'replace');
+    el.btnBuilderModeReplace.disabled = targetLocked;
+    el.btnBuilderModeReplace.title = targetLocked ? 'Недоступно: сет-лист защищён от удаления' : '';
 
     // Build flattened pool
     const q = builderSearch.trim().toLowerCase();
@@ -9186,7 +9274,7 @@
 
     if (builderTargetId === '__new__') {
       const name = (el.builderNewNameInput.value || '').trim() || `Выступление ${state.setlists.length + 1}`;
-      const newSl = { id: uid('sl'), name, chartsMode: false, songs: builtSongs };
+      const newSl = { id: uid('sl'), name, chartsMode: false, locked: false, songs: builtSongs };
       state.setlists.push(newSl);
       state.activeSetlistId = newSl.id;
       activeSongId = null;
@@ -9196,6 +9284,10 @@
       const targetSl = state.setlists.find(s => s.id === builderTargetId);
       if (!targetSl) return;
       if (builderExistingMode === 'replace') {
+        if (targetSl.locked) {
+          showToast('Сет-лист защищён: перезапись отключена, используйте «Добавить в конец»');
+          return;
+        }
         targetSl.songs = builtSongs;
         if (state.activeSetlistId === targetSl.id) activeSongId = null;
         showToast(`Сет-лист «${targetSl.name}» обновлён (${builtSongs.length})`);
@@ -9230,7 +9322,7 @@
   el.btnOrgNewTarget.addEventListener('click', () => {
     const name = prompt('Название нового целевого сет-листа:', `Сет-лист ${state.setlists.length + 1}`);
     if (!name || !name.trim()) return;
-    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, songs: [] };
+    const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, locked: false, songs: [] };
     state.setlists.push(newSl);
     orgTargetId = newSl.id;
     touchAndSaveState();
@@ -9259,7 +9351,15 @@
     renderOrganizerBuilder();
   });
   el.btnBuilderModeAppend.addEventListener('click', () => { builderExistingMode = 'append'; renderOrganizerBuilder(); });
-  el.btnBuilderModeReplace.addEventListener('click', () => { builderExistingMode = 'replace'; renderOrganizerBuilder(); });
+  el.btnBuilderModeReplace.addEventListener('click', () => {
+    const targetSl = state.setlists.find(s => s.id === builderTargetId);
+    if (targetSl && targetSl.locked) {
+      showToast('Сет-лист защищён: перезапись отключена');
+      return;
+    }
+    builderExistingMode = 'replace';
+    renderOrganizerBuilder();
+  });
   el.btnBuilderClearQueue.addEventListener('click', () => {
     builderQueue = [];
     triggerHaptic('tap');
