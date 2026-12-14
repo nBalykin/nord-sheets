@@ -587,28 +587,35 @@
   .mode-switch {
     height: 40px;
     align-items: stretch;
-    padding: 3px;
-    gap: 2px;
+    padding: 0;
+    gap: 0;
     border-radius: 999px;
+    border-color: var(--border-strong);
+    background: var(--bg-elev);
+    overflow: hidden;
     flex-shrink: 0;
   }
   .mode-switch button {
     height: 100%;
     min-height: 0;
-    padding: 0 13px;
+    padding: 0 14px;
     font-size: 0.82rem;
     font-weight: 600;
-    border-radius: 999px;
+    border-radius: 0;
+    border: none;
+  }
+  .mode-switch button + button {
+    border-left: 1px solid var(--border);
   }
   .mode-switch button.active {
     background: var(--surface-highest);
     color: #fff;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
   }
   .btn-add-song {
     min-height: 40px;
     height: 40px;
-    padding: 0 14px;
+    padding: 0 15px;
     font-size: 0.82rem;
     font-weight: 700;
     border-radius: 999px;
@@ -628,12 +635,12 @@
     background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 11px 13px;
+    padding: 10px 13px;
     min-height: 56px;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 4px;
     cursor: pointer;
     user-select: none;
     touch-action: manipulation;
@@ -660,6 +667,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-height: 36px;
   }
 
   .song-index-title {
@@ -681,6 +689,8 @@
     color: var(--text-dim);
     text-transform: uppercase;
     letter-spacing: 0.04em;
+    min-width: 24px;
+    font-variant-numeric: tabular-nums;
     flex-shrink: 0;
   }
   .song-card.active .song-num { color: #fda4af; }
@@ -695,8 +705,33 @@
   .song-card-right {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
     flex-shrink: 0;
+  }
+
+  .cc-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-family: var(--mono);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .cc-indicator::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 6px rgba(52, 211, 153, 0.55);
+    flex-shrink: 0;
+  }
+  .song-card.active .cc-indicator {
+    color: var(--text);
   }
 
   .patch-badge {
@@ -730,30 +765,37 @@
     justify-content: flex-end;
     gap: 6px;
     padding-top: 8px;
-    margin-top: 2px;
+    margin-top: 4px;
     border-top: 1px solid var(--border);
   }
 
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 5px;
-    align-items: center;
-  }
-  .chip {
-    font-size: 0.75rem;
-    padding: 2px 7px;
-    border-radius: 6px;
-    background: rgba(255, 255, 255, 0.06);
+  .song-sub {
+    padding-left: 31px;
+    font-size: 0.8rem;
+    line-height: 1.35;
     color: var(--text-muted);
-    font-family: var(--mono);
-  }
-  .chip.note {
-    font-family: var(--sans);
-    max-width: 200px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    word-break: break-word;
+  }
+  .song-sub-meta {
+    font-family: var(--mono);
+    font-size: 0.74rem;
+    color: var(--text-dim);
+    letter-spacing: 0.02em;
+  }
+  .song-sub-sep {
+    margin: 0 6px;
+    color: var(--text-dim);
+    opacity: 0.65;
+  }
+  .song-card.active .song-sub {
+    color: rgba(242, 243, 245, 0.78);
+  }
+  .song-card.active .song-sub-meta {
+    color: rgba(253, 164, 175, 0.85);
   }
 
   .card-edit-controls {
@@ -3075,49 +3117,56 @@
       titleLine.append(num, title);
       left.appendChild(titleLine);
 
-      const chips = document.createElement('div');
-      chips.className = 'chips';
-      if (song.key) {
-        const c = document.createElement('span');
-        c.className = 'chip';
-        c.textContent = song.key;
-        chips.appendChild(c);
-      }
-      if (song.bpm) {
-        const c = document.createElement('span');
-        c.className = 'chip';
-        c.textContent = `${song.bpm} BPM`;
-        chips.appendChild(c);
-      }
       const ccCount = (song.ccList || []).filter(c => c.enabled).length;
-      if (ccCount > 0) {
-        const c = document.createElement('span');
-        c.className = 'chip';
-        c.textContent = `${ccCount} CC`;
-        chips.appendChild(c);
-      }
-      if (song.note) {
-        const c = document.createElement('span');
-        c.className = 'chip note';
-        c.title = song.note;
-        c.textContent = song.note;
-        chips.appendChild(c);
-      }
-      if (chips.childElementCount > 0) {
-        left.appendChild(chips);
-      }
 
       const right = document.createElement('div');
       right.className = 'song-card-right';
 
+      if (ccCount > 0 && song.program.enabled) {
+        const ccInd = document.createElement('span');
+        ccInd.className = 'cc-indicator';
+        ccInd.title = `Отправляет ${ccCount} MIDI CC`;
+        ccInd.textContent = `${ccCount} CC`;
+        right.appendChild(ccInd);
+      }
+
       const badge = document.createElement('div');
-      const patchText = formatNordPatch(song.program);
+      const patchText = song.program.enabled
+        ? formatNordPatch(song.program)
+        : (ccCount > 0 ? `${ccCount} CC` : 'CC');
       badge.className = 'patch-badge' + (!song.program.enabled ? ' cc-only' : '');
       badge.textContent = patchText;
       right.appendChild(badge);
 
       top.append(left, right);
       card.appendChild(top);
+
+      const metaParts = [];
+      if (song.key) metaParts.push(song.key);
+      if (song.bpm) metaParts.push(`${song.bpm} BPM`);
+      if (metaParts.length > 0 || song.note) {
+        const sub = document.createElement('div');
+        sub.className = 'song-sub';
+        if (metaParts.length > 0) {
+          const metaSpan = document.createElement('span');
+          metaSpan.className = 'song-sub-meta';
+          metaSpan.textContent = metaParts.join(' · ');
+          sub.appendChild(metaSpan);
+        }
+        if (metaParts.length > 0 && song.note) {
+          const sep = document.createElement('span');
+          sep.className = 'song-sub-sep';
+          sep.textContent = '·';
+          sub.appendChild(sep);
+        }
+        if (song.note) {
+          const noteSpan = document.createElement('span');
+          noteSpan.textContent = song.note;
+          sub.appendChild(noteSpan);
+          sub.title = song.note;
+        }
+        card.appendChild(sub);
+      }
 
       if (uiMode === 'edit') {
         const metaRow = document.createElement('div');
