@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0b0d11">
+<meta name="theme-color" content="#0f1012">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -13,27 +13,32 @@
 <title>NORD SHEETS · Stage 4 MIDI</title>
 <style>
   :root {
-    --bg: #0b0d11;
-    --bg-elev: #12161e;
-    --card: #171c26;
-    --card-hover: #1e2533;
-    --border: #283142;
-    --border-strong: #3a475f;
-    --text: #f3f5f8;
-    --text-muted: #98a3b8;
-    --text-dim: #68748a;
+    --bg: #0f1012;
+    --bg-elev: #16171a;
+    --card: #1e2024;
+    --card-hover: #282b30;
+    --surface-highest: #33373e;
+    --oled: #090a0c;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f2f3f5;
+    --text-muted: #a0a4ad;
+    --text-dim: #717680;
     --nord-red: #dc2632;
     --nord-red-bright: #ef3b47;
-    --nord-red-glow: rgba(220, 38, 50, 0.24);
-    --green: #22c55e;
-    --green-bg: rgba(34, 197, 94, 0.14);
-    --amber: #f59e0b;
-    --amber-bg: rgba(245, 158, 11, 0.14);
+    --nord-red-tonal: rgba(220, 38, 50, 0.16);
+    --nord-red-on-tonal: #ffb4ab;
+    --nord-red-glow: rgba(220, 38, 50, 0.26);
+    --green: #34d399;
+    --green-bg: rgba(52, 211, 153, 0.14);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.14);
     --red-bg: rgba(239, 68, 68, 0.15);
     --blue: #38bdf8;
-    --radius: 12px;
-    --radius-sm: 8px;
-    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --radius: 14px;
+    --radius-lg: 16px;
+    --radius-sm: 10px;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
     --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
   }
@@ -64,12 +69,12 @@
   button {
     cursor: pointer;
     border: 1px solid var(--border);
-    background: var(--card);
+    background: var(--card-hover);
     border-radius: var(--radius-sm);
-    padding: 8px 12px;
-    font-size: 0.9rem;
+    padding: 8px 13px;
+    font-size: 0.88rem;
     font-weight: 600;
-    transition: background 0.12s, border-color 0.12s, transform 0.08s;
+    transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.08s;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -77,48 +82,136 @@
     min-height: 40px;
     touch-action: manipulation;
   }
-  button:hover { background: var(--card-hover); border-color: var(--border-strong); }
+  button:hover { background: var(--surface-highest); border-color: var(--border-strong); }
   button:active { transform: scale(0.98); }
   button:disabled { opacity: 0.42; cursor: not-allowed; transform: none; }
 
   .btn-primary {
     background: var(--nord-red);
-    border-color: var(--nord-red-bright);
+    border-color: transparent;
+    border-radius: 999px;
+    padding: 8px 18px;
     color: #fff;
   }
-  .btn-primary:hover { background: var(--nord-red-bright); border-color: #ff626c; }
+  .btn-primary:hover { background: var(--nord-red-bright); border-color: transparent; }
+
+  .btn-tonal {
+    background: var(--nord-red-tonal);
+    border-color: rgba(239, 59, 71, 0.32);
+    color: var(--nord-red-on-tonal);
+  }
+  .btn-tonal:hover {
+    background: rgba(220, 38, 50, 0.26);
+    border-color: rgba(239, 59, 71, 0.55);
+    color: #fff;
+  }
 
   .btn-ghost {
     background: transparent;
-    border-color: var(--border);
+    border-color: transparent;
+    color: var(--text-muted);
+  }
+  .btn-ghost:hover {
+    background: rgba(255, 255, 255, 0.07);
+    border-color: transparent;
+    color: var(--text);
   }
   .btn-warn {
-    background: rgba(245, 158, 11, 0.14);
-    border-color: rgba(245, 158, 11, 0.45);
-    color: #fbbf24;
+    background: var(--amber-bg);
+    border-color: rgba(251, 191, 36, 0.36);
+    color: #fcd34d;
   }
-  .btn-warn:hover { background: rgba(245, 158, 11, 0.24); }
+  .btn-warn:hover { background: rgba(251, 191, 36, 0.24); border-color: rgba(251, 191, 36, 0.55); }
   .btn-danger {
-    background: rgba(220, 38, 50, 0.14);
-    border-color: rgba(220, 38, 50, 0.45);
-    color: #fda4af;
+    background: var(--nord-red-tonal);
+    border-color: rgba(239, 59, 71, 0.36);
+    color: var(--nord-red-on-tonal);
   }
-  .btn-danger:hover { background: rgba(220, 38, 50, 0.26); }
-  .btn-sm { min-height: 34px; padding: 5px 10px; font-size: 0.82rem; }
+  .btn-danger:hover { background: rgba(220, 38, 50, 0.28); border-color: rgba(239, 59, 71, 0.55); }
+  .btn-sm { min-height: 34px; padding: 5px 11px; font-size: 0.82rem; }
   .btn-icon { width: 38px; padding: 0; }
 
+  /* M3 Filled Text Fields */
   input[type="text"], input[type="number"], select, textarea {
-    background: #0e1218;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 8px 10px;
-    font-size: 0.92rem;
-    min-height: 40px;
+    background: var(--card-hover);
+    border: 1px solid transparent;
+    border-bottom: 1.5px solid rgba(255, 255, 255, 0.22);
+    border-radius: 10px 10px 4px 4px;
+    padding: 9px 12px;
+    font-size: 0.93rem;
+    min-height: 42px;
     outline: none;
-    transition: border-color 0.15s;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--text-dim);
+  }
+  select option {
+    background: var(--card);
+    color: var(--text);
   }
   input:focus, select:focus, textarea:focus {
-    border-color: var(--nord-red-bright);
+    background: var(--surface-highest);
+    border-bottom-color: var(--nord-red-bright);
+    box-shadow: inset 0 -1px 0 var(--nord-red-bright);
+  }
+
+  /* M3 Switch */
+  .m3-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .m3-switch input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+  .m3-switch-track {
+    position: relative;
+    width: 44px;
+    height: 24px;
+    border-radius: 999px;
+    background: var(--surface-highest);
+    border: 1.5px solid var(--border-strong);
+    transition: background 0.16s, border-color 0.16s;
+    flex-shrink: 0;
+  }
+  .m3-switch-track::after {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 50%;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--text-muted);
+    transform: translateY(-50%);
+    transition: transform 0.16s, background 0.16s, width 0.12s;
+  }
+  .m3-switch input:checked + .m3-switch-track {
+    background: var(--nord-red);
+    border-color: var(--nord-red);
+  }
+  .m3-switch input:checked + .m3-switch-track::after {
+    background: #fff;
+    transform: translate(20px, -50%);
+  }
+  .m3-switch input:focus-visible + .m3-switch-track {
+    outline: 2px solid var(--blue);
+    outline-offset: 2px;
+  }
+  .m3-switch-label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--text-muted);
+  }
+  .m3-switch input:checked ~ .m3-switch-label {
+    color: var(--text);
   }
 
   /* Header & MIDI Bar */
@@ -126,8 +219,8 @@
     position: sticky;
     top: 0;
     z-index: 30;
-    background: rgba(11, 13, 17, 0.96);
-    backdrop-filter: blur(10px);
+    background: rgba(22, 23, 26, 0.94);
+    backdrop-filter: blur(12px);
     border-bottom: 1px solid var(--border);
     padding: 8px 12px;
   }
@@ -192,10 +285,10 @@
     gap: 4px;
     min-height: 36px;
     height: 36px;
-    padding: 0 9px;
+    padding: 0 10px;
     border-radius: 999px;
     border: 1px solid var(--border);
-    background: var(--bg-elev);
+    background: var(--card);
     color: var(--text-muted);
     font-size: 0.88rem;
     flex-shrink: 0;
@@ -209,7 +302,7 @@
     flex-shrink: 0;
   }
   .sync-pill.synced {
-    border-color: rgba(34, 197, 94, 0.4);
+    border-color: rgba(52, 211, 153, 0.4);
     color: #bbf7d0;
   }
   .sync-pill.synced .sync-dot {
@@ -217,7 +310,7 @@
     box-shadow: 0 0 7px var(--green);
   }
   .sync-pill.syncing {
-    border-color: rgba(245, 158, 11, 0.5);
+    border-color: rgba(251, 191, 36, 0.5);
     color: #fde68a;
   }
   .sync-pill.syncing .sync-dot {
@@ -236,21 +329,21 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    padding: 5px 10px;
+    padding: 5px 11px;
     min-height: 36px;
     border-radius: 999px;
     font-size: 0.8rem;
     font-weight: 600;
     border: 1px solid var(--border);
-    background: var(--bg-elev);
+    background: var(--card);
     min-width: 0;
     max-width: 100%;
     transition: box-shadow 0.12s, border-color 0.12s, background 0.12s;
   }
-  .status-pill.ok { border-color: rgba(34, 197, 94, 0.45); background: var(--green-bg); color: #86efac; }
-  .status-pill.warn { border-color: rgba(245, 158, 11, 0.45); background: var(--amber-bg); color: #fcd34d; }
-  .status-pill.err { border-color: rgba(239, 68, 68, 0.5); background: var(--red-bg); color: #fca5a5; }
-  .status-pill.tx-flash { box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.55); }
+  .status-pill.ok { border-color: rgba(52, 211, 153, 0.42); background: var(--green-bg); color: #86efac; }
+  .status-pill.warn { border-color: rgba(251, 191, 36, 0.42); background: var(--amber-bg); color: #fcd34d; }
+  .status-pill.err { border-color: rgba(239, 68, 68, 0.48); background: var(--red-bg); color: #fca5a5; }
+  .status-pill.tx-flash { box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.55); }
   .status-pill.sim-flash { box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.55); }
 
   #midiStatusText {
@@ -295,12 +388,12 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 5px 9px;
+    padding: 5px 10px;
     min-height: 34px;
     border-radius: 999px;
     font-size: 0.76rem;
     font-family: var(--mono);
-    background: var(--bg-elev);
+    background: var(--card);
     border: 1px solid var(--border);
     color: var(--text-muted);
     flex-shrink: 0;
@@ -309,7 +402,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #333c4d;
+    background: #3a3d45;
     transition: background 0.06s, box-shadow 0.06s;
   }
   .tx-led.active .dot {
@@ -406,10 +499,10 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
-    background: var(--bg-elev);
+    background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 8px 10px;
+    padding: 10px 12px;
   }
 
   .setlist-main {
@@ -431,23 +524,23 @@
   .setlist-select-wrap select {
     flex: 1;
     min-width: 0;
-    min-height: 38px;
-    height: 38px;
+    min-height: 40px;
+    height: 40px;
     font-size: 0.9rem;
     font-weight: 700;
   }
   .setlist-menu-btn {
-    min-height: 38px;
-    height: 38px;
-    width: 38px;
+    min-height: 40px;
+    height: 40px;
+    width: 40px;
     flex-shrink: 0;
-    background: #0e1218;
+    background: var(--card-hover);
     border: 1px solid var(--border);
     color: var(--text-muted);
     font-size: 1.05rem;
   }
   .setlist-menu-btn.active {
-    background: #263145;
+    background: var(--surface-highest);
     border-color: var(--border-strong);
     color: #fff;
   }
@@ -470,9 +563,9 @@
 
   .seg-switch {
     display: inline-flex;
-    background: #0c0f15;
+    background: var(--bg);
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     padding: 3px;
     gap: 3px;
   }
@@ -483,64 +576,57 @@
     padding: 4px 12px;
     font-size: 0.84rem;
     color: var(--text-muted);
-    border-radius: 6px;
+    border-radius: 999px;
   }
   .seg-switch button.active {
-    background: var(--nord-red);
+    background: var(--surface-highest);
     color: #fff;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
   .mode-switch {
-    padding: 2px;
+    padding: 3px;
     gap: 2px;
-    border-radius: var(--radius-sm);
+    border-radius: 999px;
     flex-shrink: 0;
   }
   .mode-switch button {
-    min-height: 28px;
-    height: 28px;
-    padding: 0 11px;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 12px;
     font-size: 0.8rem;
     font-weight: 600;
-    border-radius: 6px;
+    border-radius: 999px;
   }
   .mode-switch button.active {
-    background: #263145;
+    background: var(--surface-highest);
     color: #fff;
-    box-shadow: inset 0 0 0 1px var(--border-strong);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   }
   .btn-add-song {
-    min-height: 34px;
-    height: 34px;
-    padding: 0 12px;
+    min-height: 36px;
+    height: 36px;
+    padding: 0 14px;
     font-size: 0.82rem;
-    font-weight: 600;
-    border-radius: var(--radius-sm);
-    background: rgba(220, 38, 50, 0.14);
-    border: 1px solid rgba(239, 59, 71, 0.42);
-    color: #ffd4d8;
+    font-weight: 700;
+    border-radius: 999px;
     white-space: nowrap;
     flex-shrink: 0;
-  }
-  .btn-add-song:hover {
-    background: rgba(220, 38, 50, 0.26);
-    border-color: var(--nord-red-bright);
-    color: #fff;
   }
 
   /* Song Grid */
   .song-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-    gap: 9px;
+    gap: 10px;
   }
 
   .song-card {
     position: relative;
     background: var(--card);
-    border: 2px solid var(--border);
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    padding: 9px 11px;
-    min-height: 54px;
+    padding: 11px 13px;
+    min-height: 56px;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -557,13 +643,13 @@
   .song-card:active { transform: scale(0.985); }
 
   .song-card.active {
-    border-color: var(--nord-red-bright);
-    background: linear-gradient(150deg, rgba(220, 38, 50, 0.18), var(--card) 65%);
-    box-shadow: 0 0 0 1px rgba(239, 59, 71, 0.35), 0 8px 26px rgba(220, 38, 50, 0.18);
+    border-color: rgba(239, 59, 71, 0.55);
+    background: linear-gradient(90deg, rgba(220, 38, 50, 0.16), var(--card) 72%);
+    box-shadow: inset 4px 0 0 var(--nord-red-bright), 0 8px 24px rgba(0, 0, 0, 0.35);
   }
 
   .song-card.fired {
-    box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.55), 0 0 26px rgba(220, 38, 50, 0.35);
+    box-shadow: inset 4px 0 0 var(--amber), 0 0 0 2px rgba(251, 191, 36, 0.5), 0 0 24px rgba(220, 38, 50, 0.3);
   }
 
   .song-card-top {
@@ -616,12 +702,12 @@
     font-weight: 800;
     font-size: 0.98rem;
     letter-spacing: 0.04em;
-    padding: 5px 9px;
-    border-radius: 8px;
-    background: #0d1017;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: var(--oled);
     border: 1px solid var(--border-strong);
     color: #fff;
-    min-width: 58px;
+    min-width: 60px;
     text-align: center;
   }
   .song-card.active .patch-badge {
@@ -639,9 +725,10 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: flex-end;
-    gap: 4px;
-    padding-top: 4px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    gap: 6px;
+    padding-top: 8px;
+    margin-top: 2px;
+    border-top: 1px solid var(--border);
   }
 
   .chips {
@@ -683,7 +770,7 @@
 
   /* MIDI Log Drawer / Section */
   .log-panel {
-    background: var(--bg-elev);
+    background: var(--card);
     border: 1px solid var(--border);
     border-radius: var(--radius);
     overflow: hidden;
@@ -698,7 +785,7 @@
     gap: 8px;
     padding: 10px 14px;
     border-bottom: 1px solid var(--border);
-    background: #10141c;
+    background: var(--bg-elev);
   }
   .log-header h2 {
     margin: 0;
@@ -726,7 +813,7 @@
   table.log-table th {
     position: sticky;
     top: 0;
-    background: #10141c;
+    background: var(--bg-elev);
     color: var(--text-muted);
     font-weight: 600;
   }
@@ -741,7 +828,7 @@
     right: 0;
     bottom: 0;
     z-index: 35;
-    background: rgba(11, 13, 17, 0.96);
+    background: rgba(22, 23, 26, 0.94);
     backdrop-filter: blur(12px);
     border-top: 1px solid var(--border-strong);
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
@@ -759,8 +846,9 @@
     font-size: 1.55rem;
     line-height: 1;
     font-weight: 700;
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 0;
+    background: var(--card-hover);
   }
   .transport-center {
     min-width: 0;
@@ -771,7 +859,7 @@
     gap: 4px;
     background: var(--card);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 6px 12px;
     min-height: 68px;
     cursor: pointer;
@@ -818,8 +906,8 @@
     position: fixed;
     inset: 0;
     z-index: 50;
-    background: rgba(5, 7, 10, 0.78);
-    backdrop-filter: blur(4px);
+    background: rgba(5, 6, 8, 0.8);
+    backdrop-filter: blur(6px);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -832,9 +920,9 @@
     max-width: 760px;
     max-height: 92vh;
     min-width: 0;
-    background: var(--bg-elev);
+    background: var(--bg);
     border: 1px solid var(--border-strong);
-    border-radius: 14px;
+    border-radius: 20px;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
@@ -842,45 +930,57 @@
   }
 
   .modal-header {
-    padding: 14px 16px;
+    padding: 14px 18px;
     border-bottom: 1px solid var(--border);
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: #10141c;
+    background: var(--bg-elev);
+    flex-shrink: 0;
   }
-  .modal-header h2 { margin: 0; font-size: 1.05rem; }
+  .modal-header h2 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.01em; }
 
   .modal-body {
     padding: 16px;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
-    gap: 16px;
+    gap: 14px;
+    background: var(--bg);
+    flex: 1;
+    min-height: 0;
   }
 
   .modal-footer {
-    padding: 12px 16px;
+    padding: 12px 18px;
     border-top: 1px solid var(--border);
-    background: #10141c;
+    background: var(--bg-elev);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
+    justify-content: space-between;
+    gap: 10px;
+    flex-shrink: 0;
   }
   .modal-footer-main {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+    margin-left: auto;
+  }
+  .modal-footer-right {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   .form-grid {
     display: grid;
     grid-template-columns: repeat(12, 1fr);
-    gap: 10px;
+    gap: 12px;
   }
   .field {
     display: flex;
@@ -889,9 +989,10 @@
     min-width: 0;
   }
   .field label {
-    font-size: 0.79rem;
+    font-size: 0.77rem;
     color: var(--text-muted);
     font-weight: 600;
+    letter-spacing: 0.02em;
   }
   .col-12 { grid-column: span 12; }
   .col-6 { grid-column: span 6; }
@@ -900,12 +1001,12 @@
 
   .section-box {
     border: 1px solid var(--border);
-    border-radius: var(--radius);
-    background: #11151d;
-    padding: 14px;
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    padding: 16px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 14px;
   }
   .section-head {
     display: flex;
@@ -916,20 +1017,22 @@
   }
   .section-title {
     font-weight: 700;
-    font-size: 0.95rem;
+    font-size: 0.96rem;
+    letter-spacing: 0.01em;
+    color: var(--text);
     display: flex;
     align-items: center;
     gap: 8px;
   }
 
-  /* Nord Patch Picker (Variant 1: Left Bank + Readout, Right 3x3 Calculator) */
+  /* Nord Patch Picker (Variant 1: Bank + 3x3 Calculator) */
   .picker-group {
     display: flex;
     flex-direction: column;
     gap: 6px;
   }
   .picker-label {
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     color: var(--text-muted);
     font-weight: 600;
     letter-spacing: 0.04em;
@@ -937,7 +1040,7 @@
   .btn-grid-8 {
     display: grid;
     grid-template-columns: repeat(8, 1fr);
-    gap: 5px;
+    gap: 6px;
   }
   .pick-btn {
     min-height: 40px;
@@ -945,7 +1048,7 @@
     font-family: var(--mono);
     font-size: 0.95rem;
     font-weight: 700;
-    background: #0d1017;
+    background: var(--card-hover);
     border-color: var(--border);
   }
   .pick-btn.selected {
@@ -957,7 +1060,7 @@
   .patch-calc-layout {
     display: flex;
     align-items: stretch;
-    gap: 10px;
+    gap: 12px;
   }
   .patch-calc-left {
     width: 118px;
@@ -965,11 +1068,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: 6px;
-    background: #0c1017;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 8px;
+    gap: 8px;
+    background: transparent;
+    border: none;
+    padding: 0;
   }
   .bank-select-btn {
     width: 100%;
@@ -977,36 +1079,37 @@
     font-family: var(--mono);
     font-size: 1.25rem;
     font-weight: 800;
-    background: #171e2b;
+    background: var(--card-hover);
     border: 1px solid var(--border-strong);
     color: #fff;
-    border-radius: 8px;
+    border-radius: 10px;
     letter-spacing: 0.04em;
   }
   .bank-select-btn.open {
     border-color: var(--nord-red-bright);
-    background: rgba(220, 38, 50, 0.22);
+    background: var(--nord-red-tonal);
   }
   .patch-calc-display {
     flex: 1;
-    min-height: 46px;
+    min-height: 48px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-family: var(--mono);
-    font-size: 1.38rem;
+    font-size: 1.42rem;
     font-weight: 800;
     letter-spacing: 0.06em;
     color: #fff;
-    background: #070a0f;
-    border: 1px solid #222b3a;
-    border-radius: 8px;
+    background: var(--oled);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
+    border-radius: 10px;
     padding: 4px 6px;
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.16);
   }
   .patch-calc-display.pending {
     color: #fde68a;
-    border-color: rgba(245, 158, 11, 0.55);
+    border-color: rgba(251, 191, 36, 0.55);
   }
   .patch-calc-right {
     flex: 1;
@@ -1023,13 +1126,14 @@
     font-family: var(--mono);
     font-size: 1.15rem;
     font-weight: 800;
-    background: #0d1119;
-    border: 1px solid var(--border-strong);
-    border-radius: 8px;
+    background: var(--card-hover);
+    border: 1px solid var(--border);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    border-radius: 10px;
     color: #f8fafc;
     touch-action: manipulation;
   }
-  .calc-key:hover { background: #1a2232; }
+  .calc-key:hover { background: var(--surface-highest); border-color: var(--border-strong); }
   .calc-key.active-digit {
     background: var(--nord-red);
     border-color: #ff7780;
@@ -1037,8 +1141,8 @@
     box-shadow: 0 0 10px var(--nord-red-glow);
   }
   .calc-key.backspace {
-    background: #171a22;
-    color: #fca5a5;
+    background: #232226;
+    color: #fda4af;
     font-size: 1.05rem;
   }
   .bank-popover-grid {
@@ -1046,20 +1150,24 @@
     grid-template-columns: repeat(4, 1fr);
     gap: 6px;
     padding: 8px;
-    background: #0b0e15;
+    background: var(--surface-highest);
     border: 1px solid var(--border-strong);
-    border-radius: 10px;
+    border-radius: 12px;
+  }
+  .bank-popover-grid .pick-btn {
+    background: var(--card);
+  }
+  .bank-popover-grid .pick-btn:hover {
+    background: var(--card-hover);
+  }
+  .bank-popover-grid .pick-btn.selected {
+    background: var(--nord-red);
   }
 
   .prog-head-actions {
     display: inline-flex;
     align-items: center;
     gap: 10px;
-  }
-  .patch-test-btn {
-    min-height: 30px;
-    padding: 3px 10px;
-    font-size: 0.78rem;
   }
 
   .prog-mode-tabs {
@@ -1077,6 +1185,7 @@
     font-size: 0.78rem;
     font-weight: 700;
     color: var(--text-muted);
+    border: 1px solid var(--border);
   }
   .btn-info-toggle.active {
     background: rgba(56, 189, 248, 0.16);
@@ -1085,8 +1194,8 @@
   }
 
   .advanced-details {
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    padding-top: 10px;
   }
   .advanced-details summary {
     cursor: pointer;
@@ -1117,16 +1226,16 @@
   .midi-preview-pill {
     font-family: var(--mono);
     font-size: 0.82rem;
-    padding: 8px 11px;
-    border-radius: 8px;
-    background: #0a0d13;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: var(--oled);
     border: 1px solid var(--border-strong);
-    color: #cbd5e1;
+    color: #d4d7dd;
     line-height: 1.45;
   }
   .midi-preview-pill strong { color: #fff; }
 
-  /* Nord Stage 4 7-Fader Mixer */
+  /* Nord Stage 4 7-Fader Mixer (Strict Monochrome Hardware Aesthetic) */
   .ns4-mixer {
     display: grid;
     grid-template-columns: 2fr 2fr 3fr;
@@ -1136,22 +1245,23 @@
     -webkit-user-select: none;
   }
   .ns4-section {
-    background: #222c39;
-    border: 1px solid #3c4b5e;
-    border-radius: 9px;
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
     overflow: hidden;
     display: flex;
     flex-direction: column;
     min-width: 0;
   }
   .ns4-section-header {
-    background: #9fb0c2;
-    color: #131922;
+    background: #2b2e34;
+    color: #e4e7ec;
+    border-bottom: 1px solid var(--border);
     font-size: 0.72rem;
     font-weight: 900;
     letter-spacing: 0.08em;
     text-align: center;
-    padding: 3px 4px;
+    padding: 4px;
     text-transform: uppercase;
   }
   .ns4-faders-row {
@@ -1159,7 +1269,7 @@
     grid-auto-flow: column;
     grid-auto-columns: 1fr;
     gap: 2px;
-    padding: 8px 4px 6px;
+    padding: 8px 4px 7px;
     flex: 1;
   }
   .ns4-fader-col {
@@ -1174,11 +1284,11 @@
     font-size: 0.72rem;
     font-weight: 700;
     line-height: 1;
-    color: #e2e8f0;
+    color: #e4e7ec;
     min-height: 12px;
   }
   .ns4-fader-col:not(.active) .ns4-fader-val {
-    color: #64748b;
+    color: var(--text-dim);
   }
   .ns4-fader-body {
     display: flex;
@@ -1205,7 +1315,7 @@
     width: 4px;
     height: 112px;
     border-radius: 2px;
-    background: #080b10;
+    background: #08090b;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
   .ns4-fader-cap {
@@ -1215,8 +1325,8 @@
     height: 15px;
     transform: translate(-50%, 50%);
     border-radius: 3px;
-    background: linear-gradient(180deg, #b8c1cc 0%, #8b95a3 52%, #687280 100%);
-    border: 1px solid #d5dce4;
+    background: linear-gradient(180deg, #c2c6ce 0%, #9297a1 52%, #6e737d 100%);
+    border: 1px solid #d9dce2;
     box-shadow: 0 2px 5px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.45);
     pointer-events: none;
     transition: opacity 0.12s;
@@ -1228,26 +1338,26 @@
     right: 2px;
     top: 50%;
     height: 1px;
-    background: #2f3846;
+    background: #2f333b;
     transform: translateY(-50%);
   }
   .ns4-fader-col:not(.active) .ns4-fader-cap {
-    opacity: 0.48;
+    opacity: 0.46;
   }
   .ns4-led-bar {
     display: flex;
     flex-direction: column-reverse;
     gap: 2.5px;
     padding: 3px 2px;
-    background: #0d1218;
-    border: 1px solid #1b2430;
+    background: var(--oled);
+    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 3px;
   }
   .ns4-led-sq {
     width: 8px;
     height: 7.5px;
     border-radius: 1.2px;
-    background: #202833;
+    background: #23262c;
     box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.7);
     transition: background 0.05s, box-shadow 0.05s, opacity 0.05s;
   }
@@ -1259,11 +1369,11 @@
     font-family: var(--sans);
     font-size: 0.82rem;
     font-weight: 800;
-    color: #f1f5f9;
+    color: #f2f3f5;
     line-height: 1;
   }
   .ns4-fader-col:not(.active) .ns4-layer-label {
-    color: #94a3b8;
+    color: var(--text-muted);
   }
   .ns4-on-btn {
     width: 100%;
@@ -1271,30 +1381,30 @@
     min-height: 26px;
     height: 26px;
     padding: 0 4px;
-    border-radius: 5px;
-    background: #171d26;
-    border: 1px solid #414e61;
+    border-radius: 6px;
+    background: #22252b;
+    border: 1px solid rgba(255, 255, 255, 0.14);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 3px;
     font-size: 0.65rem;
     font-weight: 800;
-    color: #94a3b8;
+    color: var(--text-muted);
     touch-action: manipulation;
   }
   .ns4-on-btn .on-dot {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: #333e4d;
-    border: 1px solid #11161d;
+    background: #373b43;
+    border: 1px solid #14161a;
     flex-shrink: 0;
   }
   .ns4-fader-col.active .ns4-on-btn {
-    background: #273241;
-    border-color: #6b7d94;
-    color: #f8fafc;
+    background: #30343d;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
   }
   .ns4-fader-col.active .ns4-on-btn .on-dot {
     background: #a3e635;
@@ -1307,8 +1417,8 @@
     align-items: center;
     justify-content: space-between;
     gap: 6px;
-    padding-top: 4px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
   }
   .cc-subhead-title {
     font-size: 0.79rem;
@@ -1316,27 +1426,14 @@
     color: var(--text-muted);
   }
 
-  .cc-test-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-  }
-  .cc-test-footer button {
-    width: 100%;
-    min-height: 42px;
-  }
-
   /* Sync UI in Settings */
   .sync-status-card {
     display: flex;
     flex-direction: column;
     gap: 10px;
-    padding: 10px 12px;
-    border-radius: 10px;
-    background: #0c1017;
+    padding: 12px;
+    border-radius: 12px;
+    background: var(--bg-elev);
     border: 1px solid var(--border);
     font-size: 0.85rem;
   }
@@ -1366,12 +1463,12 @@
   .sync-code-box {
     font-family: var(--mono);
     font-size: 0.78rem;
-    background: #080b10;
+    background: var(--oled);
     border: 1px solid var(--border);
-    border-radius: 7px;
-    padding: 7px 9px;
+    border-radius: 8px;
+    padding: 8px 10px;
     word-break: break-all;
-    color: #cbd5e1;
+    color: #d4d7dd;
   }
   .sync-actions-grid {
     display: flex;
@@ -1402,8 +1499,8 @@
   }
   .cc-row {
     border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--card);
+    border-radius: 12px;
+    background: var(--card-hover);
     padding: 10px;
     display: flex;
     flex-direction: column;
@@ -1428,7 +1525,7 @@
     align-items: center;
     gap: 8px;
     padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-top: 1px solid var(--border);
   }
   .cc-row-adv-btn.active {
     border-color: var(--blue);
@@ -1456,11 +1553,11 @@
     right: 14px;
     bottom: 96px;
     z-index: 60;
-    background: #1b2230;
+    background: var(--surface-highest);
     border: 1px solid var(--border-strong);
     color: #fff;
     padding: 10px 14px;
-    border-radius: 10px;
+    border-radius: 12px;
     box-shadow: var(--shadow);
     font-size: 0.86rem;
     opacity: 0;
@@ -1496,7 +1593,7 @@
     .col-sm-6 { grid-column: span 6; }
     .btn-grid-8 { grid-template-columns: repeat(4, 1fr); }
     .patch-calc-layout { gap: 8px; }
-    .patch-calc-left { width: 104px; padding: 6px; }
+    .patch-calc-left { width: 104px; }
     .patch-calc-display { font-size: 1.24rem; }
     .calc-key { min-height: 44px; font-size: 1.08rem; }
     .ns4-mixer { gap: 4px; }
@@ -1506,7 +1603,7 @@
     .ns4-fader-cap { width: 19px; height: 14px; }
     .ns4-led-sq { width: 7px; height: 7px; }
     .ns4-on-btn { max-width: 34px; font-size: 0.6rem; }
-    .song-grid { grid-template-columns: 1fr; gap: 7px; }
+    .song-grid { grid-template-columns: 1fr; gap: 8px; }
 
     .transport { padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px)); }
     .transport-inner { grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 6px; }
@@ -1514,19 +1611,43 @@
     .transport-center { min-height: 66px; padding: 6px 8px; gap: 3px; overflow: hidden; }
     .transport-song-title { font-size: 1.06rem; }
 
-    .modal-backdrop { padding: 6px; }
-    .modal { max-height: 95dvh; border-radius: 12px; }
-    .modal-header { padding: 10px 12px; }
+    /* M3 Full-Screen Dialog on Mobile */
+    .modal-backdrop { padding: 0; }
+    .modal {
+      max-height: 100dvh;
+      height: 100dvh;
+      border-radius: 0;
+      border: none;
+    }
+    .modal-header { padding: 12px 14px; }
     .modal-body { padding: 12px; gap: 12px; }
-    .section-box { padding: 11px; gap: 10px; }
+    .section-box { padding: 13px; gap: 12px; border-radius: 14px; }
     .prog-mode-tabs button {
       font-size: 0.84rem;
       padding: 6px 6px;
       line-height: 1.15;
     }
-    .modal-footer { padding: 10px 12px; flex-direction: column; align-items: stretch; }
-    .modal-footer-main { width: 100%; }
-    .modal-footer-main button { flex: 1; }
+    .modal-footer {
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .modal-footer button {
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      white-space: nowrap;
+    }
+    .modal-footer .btn-primary {
+      padding: 8px 16px;
+    }
+    .modal-footer-main {
+      width: auto;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
   }
 
   @media (max-width: 520px) {
@@ -1606,7 +1727,7 @@
           <button id="btnModeStage" type="button" class="active">Сцена</button>
           <button id="btnModeEdit" type="button">Правка</button>
         </div>
-        <button id="btnAddSong" type="button" class="btn-add-song">+ Песня</button>
+        <button id="btnAddSong" type="button" class="btn-add-song btn-tonal">+ Песня</button>
       </div>
     </div>
 
@@ -1669,22 +1790,27 @@
     </div>
 
     <div class="modal-body">
-      <div class="form-grid">
-        <div class="field col-6">
-          <label for="editSongTitle">Название песни</label>
-          <input id="editSongTitle" type="text" placeholder="Название">
+      <div class="section-box">
+        <div class="section-head">
+          <div class="section-title">О песне</div>
         </div>
-        <div class="field col-3 col-sm-6">
-          <label for="editSongKey">Тональность</label>
-          <input id="editSongKey" type="text" placeholder="Am">
-        </div>
-        <div class="field col-3 col-sm-6">
-          <label for="editSongBpm">BPM</label>
-          <input id="editSongBpm" type="text" placeholder="120">
-        </div>
-        <div class="field col-12">
-          <label for="editSongNote">Заметка для сцены</label>
-          <input id="editSongNote" type="text" placeholder="Интро">
+        <div class="form-grid">
+          <div class="field col-6">
+            <label for="editSongTitle">Название песни</label>
+            <input id="editSongTitle" type="text" placeholder="Название">
+          </div>
+          <div class="field col-3 col-sm-6">
+            <label for="editSongKey">Тональность</label>
+            <input id="editSongKey" type="text" placeholder="Am">
+          </div>
+          <div class="field col-3 col-sm-6">
+            <label for="editSongBpm">BPM</label>
+            <input id="editSongBpm" type="text" placeholder="120">
+          </div>
+          <div class="field col-12">
+            <label for="editSongNote">Заметка для сцены</label>
+            <input id="editSongNote" type="text" placeholder="Интро">
+          </div>
         </div>
       </div>
 
@@ -1696,10 +1822,10 @@
             <button id="btnToggleMidiInfo" type="button" class="btn-sm btn-ghost btn-info-toggle" aria-expanded="false" title="Показать расшифровку MIDI">i</button>
           </div>
           <div class="prog-head-actions">
-            <button id="btnTestSongMidi" type="button" class="btn-sm btn-warn patch-test-btn">Тест MIDI</button>
-            <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;cursor:pointer;">
+            <label class="m3-switch">
               <input id="editProgEnabled" type="checkbox">
-              <span>Вкл</span>
+              <span class="m3-switch-track"></span>
+              <span class="m3-switch-label">Вкл</span>
             </label>
           </div>
         </div>
@@ -1796,7 +1922,7 @@
           <div class="section-title">Громкость слоёв и CC</div>
           <div style="display:flex;align-items:center;gap:6px;">
             <button id="btnToggleCcPresets" type="button" class="btn-sm btn-ghost" aria-expanded="false">Пресеты ▾</button>
-            <button id="btnAddCc" type="button" class="btn-sm btn-primary">+ CC</button>
+            <button id="btnAddCc" type="button" class="btn-sm btn-tonal">+ CC</button>
           </div>
         </div>
 
@@ -1818,14 +1944,11 @@
           </div>
           <div id="ccListContainer" class="cc-list"></div>
         </div>
-
-        <div class="cc-test-footer">
-          <button id="btnTestCcMidi" type="button" class="btn-warn">Тест MIDI (Патч + активные CC)</button>
-        </div>
       </div>
     </div>
 
     <div class="modal-footer">
+      <button id="btnTestSongMidi" type="button" class="btn-warn" title="Отправить патч и активные CC на синтезатор">Тест MIDI</button>
       <div class="modal-footer-main">
         <button id="btnCancelSongModal" type="button" class="btn-ghost">Отмена</button>
         <button id="btnSaveSongModal" type="button" class="btn-primary">Сохранить</button>
@@ -2476,7 +2599,6 @@
     extraCcWrap: document.getElementById('extraCcWrap'),
     ccListContainer: document.getElementById('ccListContainer'),
     btnTestSongMidi: document.getElementById('btnTestSongMidi'),
-    btnTestCcMidi: document.getElementById('btnTestCcMidi'),
     btnCancelSongModal: document.getElementById('btnCancelSongModal'),
     btnSaveSongModal: document.getElementById('btnSaveSongModal'),
 
@@ -4500,7 +4622,6 @@
   });
 
   el.btnTestSongMidi.addEventListener('click', handleTestDraftMidi);
-  el.btnTestCcMidi.addEventListener('click', handleTestDraftMidi);
   el.btnSaveSongModal.addEventListener('click', saveDraftSong);
 
   // Settings & Sync Modal
