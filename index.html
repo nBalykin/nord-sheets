@@ -1695,11 +1695,13 @@
     transform: none !important;
   }
   .drag-hint {
-    font-size: 0.72rem;
+    font-size: 1.05rem;
+    line-height: 1;
     color: var(--text-dim);
     margin-right: auto;
-    padding-left: 31px;
+    padding: 0 4px 0 31px;
     user-select: none;
+    letter-spacing: 0;
   }
   body.is-dragging-reorder {
     user-select: none;
@@ -2218,8 +2220,16 @@
     font-family: var(--mono);
     font-size: 0.74rem;
     color: var(--text-muted);
-    min-width: 32px;
+    min-width: 24px;
     text-align: center;
+  }
+  .charts-edit-btn {
+    min-height: 32px;
+    height: 32px;
+    width: 32px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 0.85rem;
   }
   .charts-body {
     display: flex;
@@ -2923,10 +2933,16 @@
   }
 
   @media (max-width: 520px) {
+    .topbar { padding: 7px 10px; }
+    .brand-row { gap: 6px; }
+    .brand { gap: 6px; min-width: 0; flex-shrink: 1; }
     .brand .brand-sub { display: none; }
-    .brand h1 { font-size: 0.94rem; }
-    #midiStatusText { max-width: 120px; }
-    .header-chart-btn { padding: 0 9px; font-size: 0.76rem; }
+    .brand h1 { font-size: 0.88rem; letter-spacing: 0.02em; overflow: hidden; text-overflow: ellipsis; }
+    .header-right { gap: 5px; flex-shrink: 0; }
+    .sync-pill { min-height: 34px; height: 34px; padding: 0 8px; }
+    .status-pill { min-height: 34px; height: 34px; padding: 4px 8px; gap: 5px; font-size: 0.76rem; max-width: 136px; }
+    #midiStatusText { max-width: 96px; }
+    .header-chart-btn { min-height: 34px; height: 34px; padding: 0 9px; font-size: 0.78rem; }
   }
 </style>
 </head>
@@ -2940,7 +2956,6 @@
         <h1>NORD SHEETS <span class="brand-sub">· Stage 4</span></h1>
       </div>
       <div class="header-right">
-        <button id="btnEditActiveChart" type="button" class="header-chart-btn hidden" title="Редактировать ноты и цифровки активной песни">✎ Ред.</button>
         <button id="btnToggleChartsView" type="button" class="header-chart-btn hidden" title="Переключить вид Пюпитр / Список">Пюпитр</button>
         <button id="syncStatusBtn" type="button" class="sync-pill" title="Синхронизация телефонов">
           <span class="sync-dot"></span>
@@ -3011,9 +3026,9 @@
       <button id="btnRenameSetlist" type="button" class="btn-sm">Переименовать</button>
       <button id="btnDupSetlist" type="button" class="btn-sm">Дублировать</button>
       <button id="btnDelSetlist" type="button" class="btn-sm btn-danger">Удалить</button>
-      <button id="btnOpenOrganizer" type="button" class="btn-sm btn-tonal">Организовать / Собрать</button>
-      <label id="setlistChartsToggleLabel" class="m3-switch setlist-charts-toggle" title="Включить режим нот и цифровок для этого сет-листа">
-        <span class="m3-switch-label">Режим «Пюпитр» (ноты и цифровки)</span>
+      <button id="btnOpenOrganizer" type="button" class="btn-sm btn-tonal">Сборка и перенос</button>
+      <label id="setlistChartsToggleLabel" class="m3-switch setlist-charts-toggle" title="Режим «Пюпитр» для этого сет-листа">
+        <span class="m3-switch-label">Режим «Пюпитр»</span>
         <input id="chkSetlistChartsMode" type="checkbox">
         <span class="m3-switch-track"></span>
       </label>
@@ -3232,22 +3247,21 @@
       <!-- Charts / Chords / Attachments ("Пюпитр") -->
       <div id="songChartsSection" class="section-box">
         <div class="section-head">
-          <div class="section-title">Ноты и цифровки (Пюпитр)</div>
-          <button id="btnChartImportHook" type="button" class="btn-sm btn-tonal btn-import-hook" title="Импорт из iReal Pro, Ultimate Guitar и ChordPro">Импорт (iReal / UG / ChordPro)</button>
+          <div class="section-title">Пюпитр</div>
+          <button id="btnChartImportHook" type="button" class="btn-sm btn-tonal btn-import-hook" title="Импорт из iReal Pro, ChordPro или текста">Импорт</button>
         </div>
 
         <div id="editIRealBadgeWrap" class="hidden"></div>
 
         <div class="field">
-          <label for="editSongChartText">Текст и аккорды (цифровка)</label>
-          <textarea id="editSongChartText" class="chart-editor-textarea" rows="6" placeholder="[Intro]&#10;Am7   Fmaj7 | C   G&#10;&#10;[Куплет 1]&#10;Am7           F&#10;Текст песни или аккордовая сетка..."></textarea>
+          <label for="editSongChartText">Цифровка</label>
+          <textarea id="editSongChartText" class="chart-editor-textarea" rows="6" placeholder="Аккорды или текст..."></textarea>
         </div>
 
         <div class="chart-att-toolbar">
           <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             <button id="btnAddChartFile" type="button" class="btn-sm btn-tonal">+ PDF / Фото</button>
             <input id="editChartFileInput" type="file" accept="application/pdf,image/*" multiple class="hidden">
-            <span class="chart-att-hint">Файлы хранятся офлайн в IndexedDB</span>
           </div>
         </div>
 
@@ -3366,13 +3380,13 @@
 <div id="organizerModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="organizerModalTitle">
   <div class="modal modal-wide">
     <div class="modal-header">
-      <h2 id="organizerModalTitle">Организация и сборка сет-листа</h2>
+      <h2 id="organizerModalTitle">Сет-листы</h2>
       <button id="btnCloseOrganizerModal" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
 
     <div class="modal-body">
       <div class="seg-switch org-tabs" role="tablist" aria-label="Инструмент организации">
-        <button id="tabOrgTransfer" type="button" class="active" role="tab" aria-selected="true">Перенос между сет-листами</button>
+        <button id="tabOrgTransfer" type="button" class="active" role="tab" aria-selected="true">Перенос</button>
         <button id="tabOrgBuilder" type="button" role="tab" aria-selected="false">Собрать выступление</button>
       </div>
 
@@ -3383,7 +3397,6 @@
             <button id="btnOrgModeMove" type="button" class="active">Переместить</button>
             <button id="btnOrgModeCopy" type="button">Копировать</button>
           </div>
-          <span style="font-size:0.8rem;color:var(--text-muted);">Нажмите <strong>→</strong> или перетащите за <strong>⠿</strong></span>
         </div>
 
         <div class="org-columns">
@@ -3417,7 +3430,7 @@
             </div>
             <div class="builder-filters">
               <div class="builder-search-wrap">
-                <input id="builderSearchInput" type="text" placeholder="Поиск по названию, патчу, тональности...">
+                <input id="builderSearchInput" type="text" placeholder="Поиск...">
                 <button id="btnBuilderClearSearch" type="button" class="btn-ghost builder-search-clear hidden" aria-label="Очистить поиск">✕</button>
               </div>
               <select id="builderFilterSelect" aria-label="Фильтр по сет-листу"></select>
@@ -3434,7 +3447,7 @@
             <div class="builder-target-controls">
               <select id="builderTargetSelect" aria-label="Целевой сет-лист выступления"></select>
               <div id="builderNewNameWrap">
-                <input id="builderNewNameInput" type="text" placeholder="Название нового сет-листа выступления">
+                <input id="builderNewNameInput" type="text" placeholder="Название сет-листа">
               </div>
               <div id="builderExistingModeWrap" class="hidden">
                 <div class="seg-switch" style="width:100%;display:grid;grid-template-columns:1fr 1fr;" role="group" aria-label="Режим заполнения">
@@ -3451,8 +3464,7 @@
     </div>
 
     <div class="modal-footer">
-      <span id="organizerFooterHint" style="font-size:0.8rem;color:var(--text-muted);">Изменения применяются сразу</span>
-      <div class="modal-footer-main">
+      <div class="modal-footer-right">
         <button id="btnOrganizerDone" type="button" class="btn-primary">Готово</button>
         <button id="btnBuilderCommit" type="button" class="btn-primary hidden">Создать сет-лист (0)</button>
       </div>
@@ -3464,69 +3476,68 @@
 <div id="chartImportModalBackdrop" class="modal-backdrop modal-nested hidden" role="dialog" aria-modal="true" aria-labelledby="chartImportModalTitle">
   <div class="modal" style="max-width:660px;">
     <div class="modal-header">
-      <h2 id="chartImportModalTitle">Импорт нот и аккордов</h2>
+      <h2 id="chartImportModalTitle">Импорт</h2>
       <button id="btnCloseChartImport" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
 
     <div class="modal-body">
       <div class="seg-switch org-tabs" role="tablist" aria-label="Источник импорта">
         <button id="tabImportIReal" type="button" role="tab" aria-selected="true" class="active">iReal Pro</button>
-        <button id="tabImportText" type="button" role="tab" aria-selected="false">Аккорды (UG / ChordPro)</button>
+        <button id="tabImportText" type="button" role="tab" aria-selected="false">Аккорды</button>
       </div>
 
       <!-- Tab 1: iReal Pro -->
       <div id="importPaneIReal" class="org-pane">
         <div class="import-toolbar">
-          <button id="btnPickIRealFile" type="button" class="btn-sm btn-tonal">Загрузить .html / .txt</button>
+          <button id="btnPickIRealFile" type="button" class="btn-sm btn-tonal">Файл .html</button>
           <input id="importIRealFileInput" type="file" accept=".html,.htm,.txt" class="hidden">
           <button id="btnClearIRealImport" type="button" class="btn-sm btn-ghost">Очистить</button>
         </div>
 
         <div class="field">
-          <label for="importIRealInput">Ссылка irealb:// (или текст плейлиста)</label>
-          <textarea id="importIRealInput" class="chart-editor-textarea" rows="3" style="min-height:76px;" placeholder="Вставьте ссылку irealb://... или irealbook://... (можно загрузить файл .html выше)"></textarea>
+          <label for="importIRealInput">Ссылка или текст плейлиста</label>
+          <textarea id="importIRealInput" class="chart-editor-textarea" rows="3" style="min-height:76px;" placeholder="irealb://..."></textarea>
         </div>
 
-        <div id="importIRealStatus" class="import-status-line">Вставьте ссылку irealb:// или выберите файл плейлиста (.html).</div>
+        <div id="importIRealStatus" class="import-status-line hidden"></div>
 
         <div id="importIRealPickerWrap" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
-          <input id="importIRealSearch" type="text" placeholder="Поиск по названию, автору, стилю, тональности...">
+          <input id="importIRealSearch" type="text" placeholder="Поиск...">
           <div id="importIRealList" class="import-ireal-list"></div>
         </div>
 
         <div class="import-options-row">
-          <label><input id="chkImportIRealFillMeta" type="checkbox" checked> Заполнить название, тональность и BPM, если пустые</label>
+          <label><input id="chkImportIRealFillMeta" type="checkbox" checked> Заполнить пустые поля песни</label>
         </div>
       </div>
 
-      <!-- Tab 2: UG / ChordPro -->
+      <!-- Tab 2: Text / ChordPro -->
       <div id="importPaneText" class="org-pane hidden">
         <div class="import-search-links">
-          <a id="linkSearchFreetar" class="import-ext-link" href="https://freetar.de/" target="_blank" rel="noopener">Найти на Freetar (UG) ↗</a>
+          <a id="linkSearchAmdm" class="import-ext-link" href="https://amdm.ru/" target="_blank" rel="noopener">AmDm ↗</a>
           <a id="linkSearchUG" class="import-ext-link" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener">Ultimate Guitar ↗</a>
         </div>
 
         <div class="import-toolbar">
-          <button id="btnPickTextChartFile" type="button" class="btn-sm btn-tonal">Загрузить .cho / .pro / .txt</button>
+          <button id="btnPickTextChartFile" type="button" class="btn-sm btn-tonal">Файл .cho / .txt</button>
           <input id="importTextChartFileInput" type="file" accept=".cho,.chopro,.crd,.pro,.txt" class="hidden">
           <button id="btnClearTextImport" type="button" class="btn-sm btn-ghost">Очистить</button>
         </div>
 
         <div class="field">
-          <label for="importTextChartInput">Текст из Ultimate Guitar / Freetar или ChordPro</label>
-          <textarea id="importTextChartInput" class="chart-editor-textarea" rows="8" placeholder="Вставьте скопированные аккорды с Freetar / Ultimate Guitar ([ch]Am7[/ch], [tab]...[/tab]) или ChordPro ({title: ...}, [Am7]Текст...)"></textarea>
+          <label for="importTextChartInput">Текст с аккордами</label>
+          <textarea id="importTextChartInput" class="chart-editor-textarea" rows="8" placeholder="Вставьте аккорды или ChordPro"></textarea>
         </div>
 
         <div class="import-options-row">
-          <label><input id="chkImportTextAppend" type="checkbox"> Добавить в конец существующей цифровки</label>
-          <label><input id="chkImportTextFillMeta" type="checkbox" checked> Заполнить название, тональность и BPM из ChordPro</label>
+          <label><input id="chkImportTextAppend" type="checkbox"> Добавить в конец</label>
+          <label><input id="chkImportTextFillMeta" type="checkbox" checked> Заполнить поля из ChordPro</label>
         </div>
       </div>
     </div>
 
     <div class="modal-footer">
-      <span id="chartImportFooterHint" style="font-size:0.78rem;color:var(--text-muted);">Очистка разметки и импорт работают офлайн</span>
-      <div class="modal-footer-main">
+      <div class="modal-footer-right">
         <button id="btnCancelChartImport" type="button" class="btn-ghost">Отмена</button>
         <button id="btnApplyChartImport" type="button" class="btn-primary">Импортировать</button>
       </div>
@@ -4680,7 +4691,6 @@
   // ---------------- DOM References ----------------
 
   const el = {
-    btnEditActiveChart: document.getElementById('btnEditActiveChart'),
     btnToggleChartsView: document.getElementById('btnToggleChartsView'),
     syncStatusBtn: document.getElementById('syncStatusBtn'),
     midiStatusPill: document.getElementById('midiStatusPill'),
@@ -4839,7 +4849,6 @@
     btnBuilderModeReplace: document.getElementById('btnBuilderModeReplace'),
     btnBuilderClearQueue: document.getElementById('btnBuilderClearQueue'),
     builderPreviewList: document.getElementById('builderPreviewList'),
-    organizerFooterHint: document.getElementById('organizerFooterHint'),
     btnOrganizerDone: document.getElementById('btnOrganizerDone'),
     btnBuilderCommit: document.getElementById('btnBuilderCommit'),
 
@@ -4858,7 +4867,7 @@
     importIRealSearch: document.getElementById('importIRealSearch'),
     importIRealList: document.getElementById('importIRealList'),
     chkImportIRealFillMeta: document.getElementById('chkImportIRealFillMeta'),
-    linkSearchFreetar: document.getElementById('linkSearchFreetar'),
+    linkSearchAmdm: document.getElementById('linkSearchAmdm'),
     linkSearchUG: document.getElementById('linkSearchUG'),
     btnPickTextChartFile: document.getElementById('btnPickTextChartFile'),
     importTextChartFileInput: document.getElementById('importTextChartFileInput'),
@@ -6013,6 +6022,15 @@
       right.append(transGroup, btnDec, lblSize, btnInc);
     }
 
+    const btnEditChart = document.createElement('button');
+    btnEditChart.type = 'button';
+    btnEditChart.className = 'charts-edit-btn';
+    btnEditChart.textContent = '✎';
+    btnEditChart.title = 'Редактировать песню и ноты';
+    btnEditChart.setAttribute('aria-label', 'Редактировать');
+    btnEditChart.addEventListener('click', () => openSongModal(song.id, { focusCharts: true }));
+    right.appendChild(btnEditChart);
+
     toolbar.append(left, right);
     el.chartsStagePanel.appendChild(toolbar);
 
@@ -6023,11 +6041,11 @@
     if (!hasIreal && !hasText && atts.length === 0) {
       const emptyChart = document.createElement('div');
       emptyChart.className = 'charts-empty-state';
-      emptyChart.innerHTML = `<div>Для песни «<strong>${escapeHtml(song.title)}</strong>» пока нет нот, фото, PDF или цифровки.</div>`;
+      emptyChart.innerHTML = '<div>Нет нот и цифровок</div>';
       const btnAdd = document.createElement('button');
       btnAdd.type = 'button';
       btnAdd.className = 'btn-tonal';
-      btnAdd.textContent = '✎ Добавить ноты / цифровку';
+      btnAdd.textContent = '✎ Добавить';
       btnAdd.addEventListener('click', () => openSongModal(song.id, { focusCharts: true }));
       emptyChart.appendChild(btnAdd);
       body.appendChild(emptyChart);
@@ -6097,12 +6115,12 @@
       if (!record || !record.blob) {
         const missing = document.createElement('div');
         missing.className = 'chart-missing-card';
-        missing.innerHTML = `<div>Файл «<strong>${escapeHtml(att.name)}</strong>» (${formatBytes(att.size)}) хранится локально на другом устройстве и не передаётся через облако.</div>`;
+        missing.innerHTML = `<div>Файл «<strong>${escapeHtml(att.name)}</strong>» (${formatBytes(att.size)}) на другом устройстве.</div>`;
         const btnFix = document.createElement('button');
         btnFix.type = 'button';
         btnFix.className = 'btn-sm btn-tonal';
         btnFix.style.alignSelf = 'flex-start';
-        btnFix.textContent = 'Прикрепить файл здесь';
+        btnFix.textContent = 'Прикрепить';
         btnFix.addEventListener('click', () => openSongModal(song.id, { focusCharts: true }));
         missing.appendChild(btnFix);
         card.appendChild(missing);
@@ -6182,7 +6200,6 @@
       el.btnToggleChartsView.classList.toggle('active', showFocus);
     }
 
-    el.btnEditActiveChart.classList.toggle('hidden', !(showFocus && activeSong));
     document.body.classList.toggle('charts-focus', showFocus);
     el.chartsStagePanel.classList.toggle('hidden', !showFocus);
 
@@ -6309,7 +6326,9 @@
         if (songs.length > 1) {
           const hint = document.createElement('span');
           hint.className = 'drag-hint';
-          hint.textContent = 'Удерж. — порядок';
+          hint.textContent = '⠿';
+          hint.title = 'Удерживайте для перестановки';
+          hint.setAttribute('aria-hidden', 'true');
           metaRow.appendChild(hint);
         }
 
@@ -7989,12 +8008,6 @@
     triggerHaptic('tap');
   });
 
-  el.btnEditActiveChart.addEventListener('click', () => {
-    const sl = getActiveSetlist();
-    const song = sl?.songs.find(s => s.id === activeSongId);
-    if (song) openSongModal(song.id, { focusCharts: true });
-  });
-
   el.btnAddChartFile.addEventListener('click', () => {
     el.editChartFileInput.click();
   });
@@ -8093,7 +8106,7 @@
       empty.style.textAlign = 'center';
       empty.style.fontSize = '0.82rem';
       empty.style.color = 'var(--text-muted)';
-      empty.textContent = 'Ничего не найдено по запросу.';
+      empty.textContent = 'Ничего не найдено';
       el.importIRealList.appendChild(empty);
       updateImportApplyButton();
       return;
@@ -8145,7 +8158,7 @@
       more.style.textAlign = 'center';
       more.style.fontSize = '0.76rem';
       more.style.color = 'var(--text-muted)';
-      more.textContent = `Показано ${maxShow} из ${filtered.length}. Уточните поиск.`;
+      more.textContent = `Показано ${maxShow} из ${filtered.length}`;
       el.importIRealList.appendChild(more);
     }
 
@@ -8157,20 +8170,22 @@
     if (!raw) {
       parsedIRealSongs = [];
       selectedIRealIndex = -1;
-      el.importIRealStatus.textContent = 'Вставьте ссылку irealb:// или выберите файл плейлиста (.html).';
+      el.importIRealStatus.textContent = '';
+      el.importIRealStatus.classList.add('hidden');
       renderParsedIRealList();
       return;
     }
+    el.importIRealStatus.classList.remove('hidden');
     parsedIRealSongs = parseIRealUrl(raw);
     if (parsedIRealSongs.length === 0) {
       selectedIRealIndex = -1;
-      el.importIRealStatus.textContent = 'Не найдено ни одной песни iReal Pro. Проверьте ссылку irealb:// или .html файл.';
+      el.importIRealStatus.textContent = 'Песни не найдены';
     } else if (parsedIRealSongs.length === 1) {
       selectedIRealIndex = 0;
-      el.importIRealStatus.textContent = `Найдена 1 песня: «${parsedIRealSongs[0].title}»`;
+      el.importIRealStatus.textContent = `«${parsedIRealSongs[0].title}»`;
     } else {
       selectedIRealIndex = 0;
-      el.importIRealStatus.textContent = `Найдено песен: ${parsedIRealSongs.length}. Выберите нужную из списка:`;
+      el.importIRealStatus.textContent = `Найдено: ${parsedIRealSongs.length}`;
     }
     renderParsedIRealList();
   }
@@ -8183,9 +8198,9 @@
   function updateExternalSearchLinks() {
     const query = (el.editSongTitle?.value || '').trim();
     const safeQuery = isDefaultSongTitle(query) ? '' : query;
-    el.linkSearchFreetar.href = safeQuery
-      ? `https://freetar.de/search?search_term=${encodeURIComponent(safeQuery)}`
-      : 'https://freetar.de/';
+    el.linkSearchAmdm.href = safeQuery
+      ? `https://amdm.ru/search/?q=${encodeURIComponent(safeQuery)}`
+      : 'https://amdm.ru/';
     el.linkSearchUG.href = safeQuery
       ? `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(safeQuery)}`
       : 'https://www.ultimate-guitar.com/';
@@ -8410,9 +8425,6 @@
 
     el.btnOrganizerDone.classList.toggle('hidden', !isTransfer);
     el.btnBuilderCommit.classList.toggle('hidden', isTransfer);
-    el.organizerFooterHint.textContent = isTransfer
-      ? 'Изменения применяются сразу'
-      : 'Нажмите на песни слева, чтобы собрать порядок';
 
     if (isTransfer) {
       renderOrganizerTransfer();
@@ -8498,8 +8510,8 @@
       const empty = document.createElement('div');
       empty.className = 'org-empty';
       empty.textContent = side === 'target'
-        ? 'Перетащите песни сюда или нажмите → в списке «Откуда»'
-        : 'В этом сет-листе нет песен';
+        ? 'Перетащите песни или нажмите →'
+        : 'Пусто';
       container.appendChild(empty);
       return;
     }
@@ -8904,7 +8916,7 @@
     if (pool.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'org-empty';
-      empty.textContent = q ? 'Ничего не найдено по запросу' : 'В выбранном источнике нет песен';
+      empty.textContent = q ? 'Ничего не найдено' : 'Нет песен';
       el.builderPoolList.appendChild(empty);
     } else {
       pool.forEach(item => {
@@ -8960,7 +8972,7 @@
     if (builderQueue.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'org-empty';
-      empty.textContent = 'Нажимайте на песни в «Общей куче» — они добавятся как #1, #2, #3…';
+      empty.textContent = 'Нажмите на песни, чтобы добавить #1, #2…';
       el.builderPreviewList.appendChild(empty);
     } else {
       builderQueue.forEach((entry, idx) => {
