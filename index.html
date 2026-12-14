@@ -109,6 +109,17 @@
     color: #fff;
   }
 
+  .btn-tonal-blue {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.34);
+    color: #bae6fd;
+  }
+  .btn-tonal-blue:hover {
+    background: rgba(56, 189, 248, 0.24);
+    border-color: rgba(56, 189, 248, 0.55);
+    color: #fff;
+  }
+
   .btn-ghost {
     background: transparent;
     border-color: transparent;
@@ -1527,6 +1538,70 @@
     box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
   }
 
+  .ns4-scene-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+  }
+  .ns4-scene-label {
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  .ns4-scene-switch {
+    display: inline-grid;
+    grid-template-columns: repeat(3, auto);
+    background: var(--oled);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .ns4-scene-btn {
+    min-height: 30px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 999px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .ns4-scene-btn:hover {
+    background: rgba(255, 255, 255, 0.06);
+    border-color: transparent;
+    color: var(--text);
+  }
+  .ns4-scene-btn .scene-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #373b43;
+    border: 1px solid #14161a;
+    flex-shrink: 0;
+  }
+  .ns4-scene-btn.active {
+    background: #30343d;
+    color: #fff;
+  }
+  .ns4-scene-btn.active.scene-live .scene-dot {
+    background: #a3e635;
+    box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+
   .cc-subhead {
     display: flex;
     flex-wrap: wrap;
@@ -2830,9 +2905,22 @@
     .mode-actions { justify-content: space-between; }
     .setlist-actions-row {
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
     }
-    #btnOpenOrganizer,
+    .setlist-actions-row > button {
+      padding: 6px 6px;
+      font-size: 0.76rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #btnOpenOrganizer {
+      grid-column: 1 / 3;
+    }
+    #btnDelSetlist {
+      grid-column: 3 / 4;
+    }
     #setlistChartsToggleLabel {
       grid-column: 1 / -1;
     }
@@ -3025,8 +3113,8 @@
       <button id="btnNewSetlist" type="button" class="btn-sm">+ Сет-лист</button>
       <button id="btnRenameSetlist" type="button" class="btn-sm">Переименовать</button>
       <button id="btnDupSetlist" type="button" class="btn-sm">Дублировать</button>
+      <button id="btnOpenOrganizer" type="button" class="btn-sm btn-tonal-blue">Сборка и перенос</button>
       <button id="btnDelSetlist" type="button" class="btn-sm btn-danger">Удалить</button>
-      <button id="btnOpenOrganizer" type="button" class="btn-sm btn-tonal">Сборка и перенос</button>
       <label id="setlistChartsToggleLabel" class="m3-switch setlist-charts-toggle" title="Режим «Пюпитр» для этого сет-листа">
         <span class="m3-switch-label">Режим «Пюпитр»</span>
         <input id="chkSetlistChartsMode" type="checkbox">
@@ -3226,11 +3314,18 @@
 
         <div id="ns4FaderPanel" class="ns4-mixer" aria-label="Громкость слоёв Nord Stage 4"></div>
 
+        <div id="ns4SceneBar" class="ns4-scene-bar" aria-label="Layer Scene (CC 8)">
+          <span class="ns4-scene-label">Layer Scene</span>
+          <div class="ns4-scene-switch" role="group" aria-label="Выбор Layer Scene">
+            <button id="btnSceneOff" type="button" class="ns4-scene-btn">Выкл</button>
+            <button id="btnScene1" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene I</button>
+            <button id="btnScene2" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene II</button>
+          </div>
+        </div>
+
         <div id="ccPresetsWrap" class="cc-presets-wrap hidden">
           <div class="quick-helpers">
             <span class="quick-helpers-label">Быстрые CC:</span>
-            <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="0" data-quick-label="Layer Scene">Scene I</button>
-            <button type="button" class="btn-sm" data-quick-cc="8" data-quick-val="127" data-quick-label="Layer Scene">Scene II</button>
             <button type="button" class="btn-sm" data-quick-cc="7" data-quick-val="127" data-quick-label="Main Volume">Vol 100%</button>
             <button type="button" class="btn-sm" data-quick-cc="11" data-quick-val="127" data-quick-label="Control Pedal">Pedal</button>
           </div>
@@ -3515,6 +3610,7 @@
       <div id="importPaneText" class="org-pane hidden">
         <div class="import-search-links">
           <a id="linkSearchAmdm" class="import-ext-link" href="https://amdm.ru/" target="_blank" rel="noopener">AmDm ↗</a>
+          <a id="linkSearchFreetar" class="import-ext-link" href="https://freetar.de/" target="_blank" rel="noopener">Freetar ↗</a>
           <a id="linkSearchUG" class="import-ext-link" href="https://www.ultimate-guitar.com/" target="_blank" rel="noopener">Ultimate Guitar ↗</a>
         </div>
 
@@ -3575,6 +3671,7 @@
     { section: 'SYNTH', layer: 'C', cc: 39, label: 'Synth C Level' }
   ];
   const LAYER_FADER_CC_SET = new Set(LAYER_FADERS.map(f => f.cc));
+  const LAYER_SCENE_CC = 8;
 
   const CC_PRESETS = [
     { cc: 7,   name: 'Main Volume' },
@@ -4775,6 +4872,9 @@
     editProgOrder: document.getElementById('editProgOrder'),
     editProgDelay: document.getElementById('editProgDelay'),
     ns4FaderPanel: document.getElementById('ns4FaderPanel'),
+    btnSceneOff: document.getElementById('btnSceneOff'),
+    btnScene1: document.getElementById('btnScene1'),
+    btnScene2: document.getElementById('btnScene2'),
     btnToggleCcPresets: document.getElementById('btnToggleCcPresets'),
     ccPresetsWrap: document.getElementById('ccPresetsWrap'),
     btnAddCc: document.getElementById('btnAddCc'),
@@ -4868,6 +4968,7 @@
     importIRealList: document.getElementById('importIRealList'),
     chkImportIRealFillMeta: document.getElementById('chkImportIRealFillMeta'),
     linkSearchAmdm: document.getElementById('linkSearchAmdm'),
+    linkSearchFreetar: document.getElementById('linkSearchFreetar'),
     linkSearchUG: document.getElementById('linkSearchUG'),
     btnPickTextChartFile: document.getElementById('btnPickTextChartFile'),
     importTextChartFileInput: document.getElementById('importTextChartFileInput'),
@@ -5222,6 +5323,10 @@
       opt.textContent = `${sl.name} (${sl.songs.length})`;
       el.setlistSelect.appendChild(opt);
     });
+    const addOpt = document.createElement('option');
+    addOpt.value = '__new_setlist__';
+    addOpt.textContent = '+ Новый сет-лист…';
+    el.setlistSelect.appendChild(addOpt);
     el.setlistSelect.value = state.activeSetlistId;
     el.btnDelSetlist.disabled = state.setlists.length <= 1;
   }
@@ -6335,22 +6440,6 @@
         const controls = document.createElement('div');
         controls.className = 'card-edit-controls';
 
-        const btnUp = document.createElement('button');
-        btnUp.type = 'button';
-        btnUp.className = 'btn-sm btn-icon';
-        btnUp.textContent = '↑';
-        btnUp.title = 'Переместить выше';
-        btnUp.disabled = idx === 0;
-        btnUp.addEventListener('click', e => { e.stopPropagation(); moveSong(idx, -1); });
-
-        const btnDown = document.createElement('button');
-        btnDown.type = 'button';
-        btnDown.className = 'btn-sm btn-icon';
-        btnDown.textContent = '↓';
-        btnDown.title = 'Переместить ниже';
-        btnDown.disabled = idx === songs.length - 1;
-        btnDown.addEventListener('click', e => { e.stopPropagation(); moveSong(idx, 1); });
-
         const btnEdit = document.createElement('button');
         btnEdit.type = 'button';
         btnEdit.className = 'btn-sm';
@@ -6364,7 +6453,7 @@
         btnDel.title = 'Удалить песню';
         btnDel.addEventListener('click', e => { e.stopPropagation(); deleteSong(song.id); });
 
-        controls.append(btnUp, btnDown, btnEdit, btnDel);
+        controls.append(btnEdit, btnDel);
         metaRow.appendChild(controls);
         card.appendChild(metaRow);
       }
@@ -6856,6 +6945,8 @@
         || ccList.find(c => c.cc === fader.cc);
       if (match) ids.add(match.id);
     });
+    const sceneMatch = findPrimaryLayerItem(ccList, LAYER_SCENE_CC);
+    if (sceneMatch) ids.add(sceneMatch.id);
     return ids;
   }
 
@@ -7067,8 +7158,53 @@
     });
   }
 
+  function renderNs4SceneBar() {
+    const item = draftSong ? findPrimaryLayerItem(draftSong.ccList, LAYER_SCENE_CC) : null;
+    let mode = 'off';
+    if (item && item.enabled) {
+      mode = (item.value ?? 0) >= 64 ? 'scene2' : 'scene1';
+    }
+    el.btnSceneOff.classList.toggle('active', mode === 'off');
+    el.btnScene1.classList.toggle('active', mode === 'scene1');
+    el.btnScene2.classList.toggle('active', mode === 'scene2');
+    el.btnSceneOff.setAttribute('aria-pressed', String(mode === 'off'));
+    el.btnScene1.setAttribute('aria-pressed', String(mode === 'scene1'));
+    el.btnScene2.setAttribute('aria-pressed', String(mode === 'scene2'));
+  }
+
+  function setLayerScene(mode) {
+    if (!draftSong) return;
+    const existing = findPrimaryLayerItem(draftSong.ccList, LAYER_SCENE_CC);
+    if (mode === 'off') {
+      if (existing) {
+        const idx = draftSong.ccList.indexOf(existing);
+        if (idx !== -1) draftSong.ccList.splice(idx, 1);
+      }
+    } else {
+      const val = mode === 'scene2' ? 127 : 0;
+      if (existing) {
+        existing.enabled = true;
+        existing.value = val;
+        existing.label = existing.label || 'Layer Scene';
+      } else {
+        draftSong.ccList.push({
+          id: uid('cc'),
+          enabled: true,
+          channel: null,
+          cc: LAYER_SCENE_CC,
+          value: val,
+          delayMs: 0,
+          label: 'Layer Scene'
+        });
+      }
+    }
+    triggerHaptic('tap');
+    renderCcEditorList();
+  }
+
   function renderCcEditorList() {
     renderNs4FaderPanel();
+    renderNs4SceneBar();
 
     const list = draftSong.ccList;
     const primaryIds = findPrimaryLayerIds(list);
@@ -7124,7 +7260,7 @@
           item.cc = clampMidi(presetSel.value);
           item.label = CC_NAME_MAP[item.cc] || '';
           ccInput.value = String(item.cc);
-          if (LAYER_FADER_CC_SET.has(item.cc)) renderNs4FaderPanel();
+          if (LAYER_FADER_CC_SET.has(item.cc) || item.cc === LAYER_SCENE_CC) renderCcEditorList();
         }
       });
 
@@ -7909,17 +8045,12 @@
   });
 
   // Setlist controls
-  el.setlistSelect.addEventListener('change', () => {
-    state.activeSetlistId = el.setlistSelect.value;
-    activeSongId = null;
-    syncChartsFocusOnSetlistChange();
-    touchAndSaveState();
-    renderSongs();
-  });
-
-  el.btnNewSetlist.addEventListener('click', () => {
+  function createNewSetlistPrompt() {
     const name = prompt('Название нового сет-листа:', `Сет-лист ${state.setlists.length + 1}`);
-    if (!name || !name.trim()) return;
+    if (!name || !name.trim()) {
+      el.setlistSelect.value = state.activeSetlistId;
+      return;
+    }
     const newSl = { id: uid('sl'), name: name.trim(), chartsMode: false, songs: [] };
     state.setlists.push(newSl);
     state.activeSetlistId = newSl.id;
@@ -7929,7 +8060,21 @@
     renderSetlistSelect();
     renderSongs();
     toggleSetlistMenu(false);
+  }
+
+  el.setlistSelect.addEventListener('change', () => {
+    if (el.setlistSelect.value === '__new_setlist__') {
+      createNewSetlistPrompt();
+      return;
+    }
+    state.activeSetlistId = el.setlistSelect.value;
+    activeSongId = null;
+    syncChartsFocusOnSetlistChange();
+    touchAndSaveState();
+    renderSongs();
   });
+
+  el.btnNewSetlist.addEventListener('click', createNewSetlistPrompt);
 
   el.btnRenameSetlist.addEventListener('click', () => {
     const sl = getActiveSetlist();
@@ -8201,6 +8346,9 @@
     el.linkSearchAmdm.href = safeQuery
       ? `https://amdm.ru/search/?q=${encodeURIComponent(safeQuery)}`
       : 'https://amdm.ru/';
+    el.linkSearchFreetar.href = safeQuery
+      ? `https://freetar.de/search?search_term=${encodeURIComponent(safeQuery)}`
+      : 'https://freetar.de/';
     el.linkSearchUG.href = safeQuery
       ? `https://www.ultimate-guitar.com/search.php?search_type=title&value=${encodeURIComponent(safeQuery)}`
       : 'https://www.ultimate-guitar.com/';
@@ -8561,22 +8709,6 @@
         });
         actions.appendChild(btnSend);
       } else {
-        const btnUp = document.createElement('button');
-        btnUp.type = 'button';
-        btnUp.className = 'btn-sm btn-icon';
-        btnUp.textContent = '↑';
-        btnUp.title = 'Выше';
-        btnUp.disabled = idx === 0;
-        btnUp.addEventListener('click', () => moveSongInSetlistByIndex(orgTargetId, idx, -1));
-
-        const btnDown = document.createElement('button');
-        btnDown.type = 'button';
-        btnDown.className = 'btn-sm btn-icon';
-        btnDown.textContent = '↓';
-        btnDown.title = 'Ниже';
-        btnDown.disabled = idx === songs.length - 1;
-        btnDown.addEventListener('click', () => moveSongInSetlistByIndex(orgTargetId, idx, 1));
-
         const btnBack = document.createElement('button');
         btnBack.type = 'button';
         btnBack.className = 'btn-sm btn-icon';
@@ -8605,7 +8737,7 @@
           renderOrganizerTransfer();
         });
 
-        actions.append(btnUp, btnDown, btnBack, btnRm);
+        actions.append(btnBack, btnRm);
       }
 
       row.append(handle, info, patch, actions);
@@ -9213,6 +9345,10 @@
     el.btnToggleMidiInfo.classList.toggle('active', !isHidden);
     el.btnToggleMidiInfo.setAttribute('aria-expanded', String(!isHidden));
   });
+
+  el.btnSceneOff.addEventListener('click', () => setLayerScene('off'));
+  el.btnScene1.addEventListener('click', () => setLayerScene('scene1'));
+  el.btnScene2.addEventListener('click', () => setLayerScene('scene2'));
 
   el.btnToggleCcPresets.addEventListener('click', () => {
     const isHidden = el.ccPresetsWrap.classList.toggle('hidden');
