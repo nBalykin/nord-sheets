@@ -528,6 +528,7 @@
     height: 40px;
     font-size: 0.9rem;
     font-weight: 700;
+    border-radius: var(--radius-sm);
   }
   .setlist-menu-btn {
     min-height: 40px;
@@ -939,7 +940,26 @@
     background: var(--bg-elev);
     flex-shrink: 0;
   }
-  .modal-header h2 { margin: 0; font-size: 1.08rem; font-weight: 700; letter-spacing: 0.01em; }
+  .modal-header h2 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .modal-close-btn {
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0;
+    border-radius: 999px;
+    font-size: 0.95rem;
+    line-height: 1;
+    flex-shrink: 0;
+  }
 
   .modal-body {
     padding: 16px;
@@ -1058,26 +1078,30 @@
   }
 
   .patch-calc-layout {
-    display: flex;
+    display: grid;
+    grid-template-columns: 124px 1fr;
     align-items: stretch;
-    gap: 12px;
+    gap: 8px;
   }
   .patch-calc-left {
-    width: 118px;
-    flex-shrink: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: 8px;
+    width: auto;
+    display: grid;
+    grid-template-rows: 46px 1fr;
+    gap: 6px;
     background: transparent;
     border: none;
     padding: 0;
   }
   .bank-select-btn {
     width: 100%;
-    min-height: 44px;
+    height: 100%;
+    min-height: 0;
+    padding: 0 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     font-family: var(--mono);
-    font-size: 1.25rem;
+    font-size: 1.15rem;
     font-weight: 800;
     background: var(--card-hover);
     border: 1px solid var(--border-strong);
@@ -1085,16 +1109,26 @@
     border-radius: 10px;
     letter-spacing: 0.04em;
   }
+  .bank-select-btn::before {
+    content: 'БАНК';
+    font-family: var(--sans);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: var(--text-muted);
+  }
   .bank-select-btn.open {
     border-color: var(--nord-red-bright);
     background: var(--nord-red-tonal);
   }
   .patch-calc-display {
-    flex: 1;
-    min-height: 48px;
+    height: 100%;
+    min-height: 0;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 3px;
     font-family: var(--mono);
     font-size: 1.42rem;
     font-weight: 800;
@@ -1104,25 +1138,36 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.75);
     border-radius: 10px;
-    padding: 4px 6px;
+    padding: 8px 6px;
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.16);
+  }
+  .patch-calc-display::before {
+    content: 'ПАТЧ';
+    font-family: var(--sans);
+    font-size: 0.62rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    color: var(--text-dim);
+    text-shadow: none;
   }
   .patch-calc-display.pending {
     color: #fde68a;
     border-color: rgba(251, 191, 36, 0.55);
   }
   .patch-calc-right {
-    flex: 1;
     min-width: 0;
   }
   .calc-pad-grid {
     display: grid;
     grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 46px);
     gap: 6px;
     height: 100%;
   }
   .calc-key {
-    min-height: 46px;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
     font-family: var(--mono);
     font-size: 1.15rem;
     font-weight: 800;
@@ -1175,8 +1220,13 @@
     grid-template-columns: repeat(3, 1fr);
     width: 100%;
   }
+  .prog-mode-tabs button {
+    min-height: 34px;
+    height: 34px;
+  }
 
   .btn-info-toggle {
+    height: 26px;
     min-height: 26px;
     width: 26px;
     padding: 0;
@@ -1184,6 +1234,7 @@
     font-family: var(--mono);
     font-size: 0.78rem;
     font-weight: 700;
+    line-height: 1;
     color: var(--text-muted);
     border: 1px solid var(--border);
   }
@@ -1592,10 +1643,12 @@
     .col-6, .col-4, .col-3 { grid-column: span 12; }
     .col-sm-6 { grid-column: span 6; }
     .btn-grid-8 { grid-template-columns: repeat(4, 1fr); }
-    .patch-calc-layout { gap: 8px; }
-    .patch-calc-left { width: 104px; }
+    .patch-calc-layout { grid-template-columns: 108px 1fr; gap: 6px; }
+    .patch-calc-left { grid-template-rows: 44px 1fr; gap: 6px; width: auto; }
+    .bank-select-btn { padding: 0 9px; font-size: 1.05rem; }
     .patch-calc-display { font-size: 1.24rem; }
-    .calc-key { min-height: 44px; font-size: 1.08rem; }
+    .calc-pad-grid { grid-template-rows: repeat(3, 44px); gap: 6px; }
+    .calc-key { font-size: 1.08rem; }
     .ns4-mixer { gap: 4px; }
     .ns4-faders-row { padding: 6px 2px 5px; gap: 1px; }
     .ns4-fader-track { width: 22px; height: 118px; }
@@ -1786,7 +1839,7 @@
   <div class="modal">
     <div class="modal-header">
       <h2 id="songModalTitle">Настройка песни</h2>
-      <button id="btnCloseSongModal" type="button" class="btn-sm btn-ghost">✕</button>
+      <button id="btnCloseSongModal" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
 
     <div class="modal-body">
@@ -1796,8 +1849,8 @@
         </div>
         <div class="form-grid">
           <div class="field col-6">
-            <label for="editSongTitle">Название песни</label>
-            <input id="editSongTitle" type="text" placeholder="Название">
+            <label for="editSongTitle">Название</label>
+            <input id="editSongTitle" type="text" placeholder="Введите название">
           </div>
           <div class="field col-3 col-sm-6">
             <label for="editSongKey">Тональность</label>
@@ -1841,7 +1894,6 @@
           <div id="paneProgNord" style="display:flex;flex-direction:column;gap:8px;">
             <div class="patch-calc-layout">
               <div class="patch-calc-left">
-                <div class="picker-label">БАНК</div>
                 <button id="btnBankDropdown" type="button" class="bank-select-btn" aria-expanded="false">A ▾</button>
                 <div id="patchCalcDisplay" class="patch-calc-display">A 11</div>
               </div>
@@ -1962,7 +2014,7 @@
   <div class="modal" style="max-width:560px;">
     <div class="modal-header">
       <h2 id="settingsModalTitle">Настройки и JSON-бэкап</h2>
-      <button id="btnCloseSettings" type="button" class="btn-sm btn-ghost">✕</button>
+      <button id="btnCloseSettings" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
     </div>
 
     <div class="modal-body">
@@ -3262,7 +3314,7 @@
       const existing = sl.songs.find(s => s.id === songId);
       if (!existing) return;
       draftSong = cloneSong(existing);
-      el.songModalTitle.textContent = 'Редактировать песню';
+      el.songModalTitle.textContent = existing.title || 'Без названия';
     } else {
       const rememberedBank = getDefaultBankForNewSong(sl);
       draftSong = normalizeSong({
@@ -4529,6 +4581,10 @@
   el.btnCancelSongModal.addEventListener('click', closeSongModal);
   el.songModalBackdrop.addEventListener('click', e => {
     if (e.target === el.songModalBackdrop) closeSongModal();
+  });
+
+  el.editSongTitle.addEventListener('input', () => {
+    el.songModalTitle.textContent = el.editSongTitle.value.trim() || (editingSongId ? 'Без названия' : 'Новая песня');
   });
 
   el.editProgEnabled.addEventListener('change', () => {
