@@ -8,7 +8,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -77,141 +79,152 @@ fun HeaderBar(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                // Brand Pill
+            BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                val showStage4Badge = !chartsModeEnabled && maxWidth >= 340.dp
                 Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.weight(1f)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 4.dp, height = 22.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(NordColors.NordRed)
-                    )
-                    Text(
-                        text = "NORD SHEETS",
-                        color = NordColors.TextPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 15.sp,
-                        letterSpacing = 0.5.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Surface(
-                        color = NordColors.NordRedTonal,
-                        shape = RoundedCornerShape(6.dp)
+                    // Brand Pill
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .size(width = 4.dp, height = 22.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(NordColors.NordRed)
+                        )
                         Text(
-                            text = "STAGE 4",
-                            color = NordColors.NordRedOnTonal,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            text = "NORD SHEETS",
+                            color = NordColors.TextPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 15.sp,
+                            letterSpacing = 0.4.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis
                         )
+                        if (showStage4Badge) {
+                            Surface(
+                                color = NordColors.NordRedTonal,
+                                shape = RoundedCornerShape(6.dp)
+                            ) {
+                                Text(
+                                    text = "STAGE 4",
+                                    color = NordColors.NordRedOnTonal,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
-                }
 
-                if (chartsModeEnabled) {
+                    if (chartsModeEnabled) {
+                        Surface(
+                            onClick = onToggleChartsView,
+                            color = if (chartsFocusActive) NordColors.NordRedTonal else NordColors.CardHover,
+                            shape = CircleShape,
+                            border = BorderStroke(
+                                1.dp,
+                                if (chartsFocusActive) NordColors.NordRedBright.copy(alpha = 0.45f) else NordColors.Border
+                            )
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (chartsFocusActive) Icons.AutoMirrored.Rounded.List else Icons.Rounded.MenuBook,
+                                    contentDescription = null,
+                                    tint = if (chartsFocusActive) NordColors.NordRedOnTonal else NordColors.TextPrimary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = if (chartsFocusActive) "Список" else "Пюпитр",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    color = if (chartsFocusActive) NordColors.NordRedOnTonal else NordColors.TextPrimary
+                                )
+                            }
+                        }
+                    }
+
+                    // Sync Pill
+                    val (syncIcon, syncTint, syncBg) = when (syncUiState) {
+                        SyncUiState.OFF -> Triple(Icons.Rounded.CloudOff, NordColors.TextDim, NordColors.Card)
+                        SyncUiState.SYNCED -> Triple(Icons.Rounded.CloudDone, NordColors.GreenLed, NordColors.GreenBg)
+                        SyncUiState.SYNCING -> Triple(Icons.Rounded.CloudSync, NordColors.Blue, NordColors.BlueBg)
+                        SyncUiState.ERROR -> Triple(Icons.Rounded.CloudOff, NordColors.Amber, NordColors.AmberBg)
+                    }
                     Surface(
-                        onClick = onToggleChartsView,
-                        color = if (chartsFocusActive) NordColors.NordRedTonal else NordColors.CardHover,
+                        onClick = onSyncClick,
+                        color = syncBg,
                         shape = CircleShape,
-                        border = BorderStroke(
-                            1.dp,
-                            if (chartsFocusActive) NordColors.NordRedBright.copy(alpha = 0.45f) else NordColors.Border
-                        )
+                        border = BorderStroke(1.dp, NordColors.Border)
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
+                            Icon(
+                                imageVector = syncIcon,
+                                contentDescription = "Синхронизация",
+                                tint = syncTint,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
+                    }
+
+                    // MIDI Status Pill
+                    val flashBorder = when (midiState.txFlash) {
+                        TxFlashMode.TX -> NordColors.GreenLed
+                        TxFlashMode.SIM -> NordColors.Amber
+                        TxFlashMode.NONE -> if (midiState.isPortOpen) NordColors.GreenLed.copy(alpha = 0.5f) else NordColors.Border
+                    }
+                    val ledColor = when (midiState.txFlash) {
+                        TxFlashMode.TX -> NordColors.GreenLed
+                        TxFlashMode.SIM -> NordColors.Amber
+                        TxFlashMode.NONE -> if (midiState.isPortOpen) NordColors.GreenLed else NordColors.TextDim
+                    }
+                    Surface(
+                        onClick = onMidiPillClick,
+                        color = NordColors.Card,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, flashBorder)
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
-                            Icon(
-                                imageVector = if (chartsFocusActive) Icons.AutoMirrored.Rounded.List else Icons.Rounded.MenuBook,
-                                contentDescription = null,
-                                tint = if (chartsFocusActive) NordColors.NordRedOnTonal else NordColors.TextPrimary,
-                                modifier = Modifier.size(16.dp)
+                            Box(
+                                modifier = Modifier
+                                    .size(8.dp)
+                                    .clip(CircleShape)
+                                    .background(ledColor)
                             )
                             Text(
-                                text = if (chartsFocusActive) "Список" else "Пюпитр",
+                                text = when {
+                                    midiState.txFlash == TxFlashMode.SIM -> "SIM"
+                                    midiState.isPortOpen -> midiState.selectedPortName.take(12)
+                                    else -> "MIDI"
+                                },
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (chartsFocusActive) NordColors.NordRedOnTonal else NordColors.TextPrimary
+                                color = if (midiState.isPortOpen) NordColors.TextPrimary else NordColors.TextMuted,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
-                    }
-                }
-
-                // Sync Pill
-                val (syncIcon, syncTint, syncBg) = when (syncUiState) {
-                    SyncUiState.OFF -> Triple(Icons.Rounded.CloudOff, NordColors.TextDim, NordColors.Card)
-                    SyncUiState.SYNCED -> Triple(Icons.Rounded.CloudDone, NordColors.GreenLed, NordColors.GreenBg)
-                    SyncUiState.SYNCING -> Triple(Icons.Rounded.CloudSync, NordColors.Blue, NordColors.BlueBg)
-                    SyncUiState.ERROR -> Triple(Icons.Rounded.CloudOff, NordColors.Amber, NordColors.AmberBg)
-                }
-                Surface(
-                    onClick = onSyncClick,
-                    color = syncBg,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, NordColors.Border)
-                ) {
-                    Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
-                        Icon(
-                            imageVector = syncIcon,
-                            contentDescription = "Синхронизация",
-                            tint = syncTint,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-
-                // MIDI Status Pill
-                val flashBorder = when (midiState.txFlash) {
-                    TxFlashMode.TX -> NordColors.GreenLed
-                    TxFlashMode.SIM -> NordColors.Amber
-                    TxFlashMode.NONE -> if (midiState.isPortOpen) NordColors.GreenLed.copy(alpha = 0.5f) else NordColors.Border
-                }
-                val ledColor = when (midiState.txFlash) {
-                    TxFlashMode.TX -> NordColors.GreenLed
-                    TxFlashMode.SIM -> NordColors.Amber
-                    TxFlashMode.NONE -> if (midiState.isPortOpen) NordColors.GreenLed else NordColors.TextDim
-                }
-                Surface(
-                    onClick = onMidiPillClick,
-                    color = NordColors.Card,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, flashBorder)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(8.dp)
-                                .clip(CircleShape)
-                                .background(ledColor)
-                        )
-                        Text(
-                            text = when {
-                                midiState.txFlash == TxFlashMode.SIM -> "SIM"
-                                midiState.isPortOpen -> midiState.selectedPortName.take(14)
-                                else -> "MIDI"
-                            },
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (midiState.isPortOpen) NordColors.TextPrimary else NordColors.TextMuted,
-                            maxLines = 1
-                        )
                     }
                 }
             }
@@ -325,31 +338,35 @@ fun MidiDrawerPanel(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val drawerBtnPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp)
                     OutlinedButton(
                         onClick = onPanic,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.NordRedOnTonal),
                         border = BorderStroke(1.dp, NordColors.NordRed.copy(alpha = 0.5f)),
+                        contentPadding = drawerBtnPadding,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Panic / Off", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Panic / Off", fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = onToggleLog,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.TextPrimary),
                         border = BorderStroke(1.dp, NordColors.BorderStrong),
+                        contentPadding = drawerBtnPadding,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("MIDI Лог", fontSize = 12.sp)
+                        Text("MIDI Лог", fontSize = 12.sp, maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         onClick = onOpenSettings,
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.TextPrimary),
                         border = BorderStroke(1.dp, NordColors.BorderStrong),
+                        contentPadding = drawerBtnPadding,
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Настройки", fontSize = 12.sp)
+                        Text("Настройки", fontSize = 12.sp, maxLines = 1, softWrap = false)
                     }
                 }
             }

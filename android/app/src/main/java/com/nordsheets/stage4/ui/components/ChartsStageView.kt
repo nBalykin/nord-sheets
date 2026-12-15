@@ -21,13 +21,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -52,13 +56,18 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.charts.ChordTransposer
 import com.nordsheets.stage4.charts.IRealBar
 import com.nordsheets.stage4.charts.IRealParser
 import com.nordsheets.stage4.charts.IRealToken
+import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.AttachmentMeta
 import com.nordsheets.stage4.model.IRealChart
 import com.nordsheets.stage4.model.Song
@@ -78,14 +87,21 @@ fun ChartsStageView(
     onTranspose: (Int) -> Unit,
     onFontChange: (Int) -> Unit,
     onEditSong: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    bottomContentPadding: Dp = 186.dp
 ) {
     if (song == null) {
-        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            contentAlignment = Alignment.Center
+        ) {
             Text(
                 text = "Выберите песню внизу или переключитесь на «Список».",
                 color = NordColors.TextMuted,
-                fontSize = 14.sp
+                fontSize = 15.sp,
+                textAlign = TextAlign.Center
             )
         }
         return
@@ -215,7 +231,7 @@ fun ChartsStageView(
             modifier = Modifier
                 .weight(1f)
                 .verticalScroll(scrollState)
-                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 124.dp),
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = bottomContentPadding),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (!hasIReal && !hasText && !hasAtts) {
@@ -671,6 +687,85 @@ private fun NativePdfViewer(file: File) {
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+fun QuickChartDialog(
+    song: Song,
+    chartFontSp: Int,
+    getAttachmentFile: (String) -> File?,
+    onTranspose: (Int) -> Unit,
+    onFontChange: (Int) -> Unit,
+    onEditSong: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var filter by remember(song.id) { mutableStateOf("all") }
+    val scrollState = rememberScrollState()
+    val patchText = NordMidiMapper.formatNordPatch(song.program)
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
+    ) {
+        Surface(color = NordColors.Bg, modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .imePadding()
+            ) {
+                Surface(color = NordColors.BgElev) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = song.title,
+                                color = NordColors.TextPrimary,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = patchText,
+                                color = NordColors.NordRedBright,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                        IconButton(onClick = onDismiss) {
+                            Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
+                        }
+                    }
+                }
+                HorizontalDivider(color = NordColors.Border)
+
+                ChartsStageView(
+                    song = song,
+                    chartFontSp = chartFontSp,
+                    activeFilter = filter,
+                    scrollState = scrollState,
+                    getAttachmentFile = getAttachmentFile,
+                    onSelectFilter = { filter = it },
+                    onTranspose = onTranspose,
+                    onFontChange = onFontChange,
+                    onEditSong = {
+                        onDismiss()
+                        onEditSong(it)
+                    },
+                    bottomContentPadding = 24.dp,
+                    modifier = Modifier.weight(1f)
+                )
             }
         }
     }
