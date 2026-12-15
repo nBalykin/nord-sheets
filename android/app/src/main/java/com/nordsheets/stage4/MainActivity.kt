@@ -9,7 +9,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -190,8 +189,7 @@ private fun NordSheetsRootScreen(
                     shape = RoundedCornerShape(12.dp),
                     containerColor = NordColors.SurfaceHighest,
                     contentColor = NordColors.TextPrimary,
-                    actionColor = NordColors.NordRedOnTonal,
-                    modifier = Modifier.border(1.dp, NordColors.BorderStrong, RoundedCornerShape(12.dp))
+                    actionColor = NordColors.NordRedOnTonal
                 )
             }
         }
