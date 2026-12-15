@@ -39,6 +39,12 @@ object NordColors {
     val RedBg = Color(0x26EF4444)
     val Blue = Color(0xFF38BDF8)
     val BlueBg = Color(0x2438BDF8)
+
+    val InputBg = Color(0xFF25282F)
+    val InputBgFocused = Color(0xFF2B2F37)
+    val InputBorder = Color(0x1CFFFFFF)
+    val AmberBorder = Color(0x66FBBF24)
+    val AmberSubtleBg = Color(0x1CFBBF24)
 }
 
 private val NordDarkScheme = darkColorScheme(
