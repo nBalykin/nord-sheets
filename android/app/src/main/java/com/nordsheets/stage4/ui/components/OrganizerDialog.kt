@@ -1,6 +1,7 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,9 +17,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -28,6 +31,8 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,15 +41,16 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,6 +69,10 @@ import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
+
+private val TRANSFER_MODE_OPTIONS = listOf("Переместить", "Копировать")
+private val BUILDER_DEST_OPTIONS = listOf("Новый", "В существующий")
+private val BUILDER_WRITE_OPTIONS = listOf("Дописать", "Заменить")
 
 private data class PoolSongItem(
     val key: String,
@@ -88,7 +98,7 @@ fun OrganizerDialog(
 ) {
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
 
-    // Tab 0 state
+    // Tab 0 state (Transfer)
     var sourceId by remember { mutableStateOf(activeSetlistId) }
     var targetId by remember {
         mutableStateOf(setlists.firstOrNull { it.id != activeSetlistId }?.id ?: activeSetlistId)
@@ -103,13 +113,15 @@ fun OrganizerDialog(
     // Tab 1 state (Gig Builder)
     var searchQuery by remember { mutableStateOf("") }
     var filterSetlistId by remember { mutableStateOf("all") }
-    var nextQueueUid by remember { mutableStateOf(1L) }
+    var nextQueueUid by remember { mutableLongStateOf(1L) }
     val pickedQueue = remember { mutableStateListOf<QueuedSongItem>() }
-    var builderTargetId by remember { mutableStateOf<String?>(null) } // null = new setlist
+    var builderCreateNew by remember { mutableStateOf(true) }
+    var builderExistingTargetId by remember { mutableStateOf(activeSetlistId) }
     var builderNewName by remember { mutableStateOf("Выступление") }
     var builderReplace by remember { mutableStateOf(false) }
 
-    val targetForBuilder = setlists.firstOrNull { it.id == builderTargetId }
+    val effectiveTargetId = if (builderCreateNew) null else builderExistingTargetId
+    val targetForBuilder = setlists.firstOrNull { it.id == effectiveTargetId }
     val effectiveReplace = builderReplace && (targetForBuilder?.locked != true)
 
     Dialog(
@@ -132,9 +144,18 @@ fun OrganizerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Сет-листы", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = "Сет-листы",
+                            color = NordColors.TextPrimary,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                         IconButton(onClick = onDismiss) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
+                            Icon(
+                                imageVector = Icons.Rounded.Close,
+                                contentDescription = "Закрыть",
+                                tint = NordColors.TextMuted
+                            )
                         }
                     }
                 }
@@ -152,9 +173,10 @@ fun OrganizerDialog(
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Сборка сет-листа", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        text = { Text("Сборка", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     )
                 }
+                HorizontalDivider(color = NordColors.Border)
 
                 if (selectedTab == 0) {
                     Column(
@@ -162,70 +184,110 @@ fun OrganizerDialog(
                             .weight(1f)
                             .verticalScroll(rememberScrollState())
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            OrgToggleChip(
-                                label = if (sourceSetlist.locked) "Переместить (🔒)" else "Переместить",
-                                selected = effectiveMove,
-                                enabled = !sourceSetlist.locked,
-                                onClick = { moveMode = true }
+                        // Section 1: Mode
+                        NordSectionCard(title = "Режим") {
+                            NordSegmentedControl(
+                                options = TRANSFER_MODE_OPTIONS,
+                                selectedIndex = if (effectiveMove) 0 else 1,
+                                disabledIndices = if (sourceSetlist.locked) setOf(0) else emptySet(),
+                                lockedIndices = if (sourceSetlist.locked) setOf(0) else emptySet(),
+                                onSelect = { idx -> moveMode = (idx == 0) }
                             )
-                            OrgToggleChip(
-                                label = "Копировать",
-                                selected = !effectiveMove,
-                                enabled = true,
-                                onClick = { moveMode = false }
-                            )
-                        }
-
-                        // Source Pane
-                        SetlistSelectorRow(
-                            label = "Источник (${sourceSetlist.songs.size})",
-                            setlists = setlists,
-                            selectedId = sourceSetlist.id,
-                            onSelect = { sourceId = it }
-                        )
-                        TransferSongList(
-                            songs = sourceSetlist.songs,
-                            actionIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "В цель", tint = NordColors.NordRedBright) },
-                            onAction = { song ->
-                                onTransferSong(sourceSetlist.id, targetSetlist.id, song.id, effectiveMove)
-                            }
-                        )
-
-                        // Target Pane
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) {
-                                SetlistSelectorRow(
-                                    label = "Цель (${targetSetlist.songs.size})",
-                                    setlists = setlists,
-                                    selectedId = targetSetlist.id,
-                                    onSelect = { targetId = it }
+                            if (sourceSetlist.locked) {
+                                Text(
+                                    text = "Исходный сет-лист защищён — доступно только копирование.",
+                                    color = NordColors.TextMuted,
+                                    fontSize = 12.sp
                                 )
                             }
-                            OutlinedButton(onClick = { showNewTargetDialog = true }) {
-                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Text("Новый", fontSize = 12.sp)
-                            }
                         }
 
-                        TransferSongList(
-                            songs = targetSetlist.songs,
-                            actionIcon = { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "В источник", tint = NordColors.Blue) },
-                            onAction = { song ->
-                                val canMoveBack = moveMode && !targetSetlist.locked
-                                onTransferSong(targetSetlist.id, sourceSetlist.id, song.id, canMoveBack)
+                        // Section 2: Source Setlist
+                        NordSectionCard(
+                            title = "Откуда",
+                            trailing = { NordCountBadge(text = "${sourceSetlist.songs.size}") }
+                        ) {
+                            SetlistDropdownSelector(
+                                setlists = setlists,
+                                selectedId = sourceSetlist.id,
+                                onSelect = { sourceId = it }
+                            )
+                            TransferSongList(
+                                songs = sourceSetlist.songs,
+                                actionIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                        contentDescription = "В целевой",
+                                        tint = NordColors.NordRedBright,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                },
+                                onAction = { song ->
+                                    onTransferSong(sourceSetlist.id, targetSetlist.id, song.id, effectiveMove)
+                                }
+                            )
+                        }
+
+                        // Section 3: Target Setlist
+                        NordSectionCard(
+                            title = "Куда",
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        onClick = { showNewTargetDialog = true },
+                                        color = NordColors.InputBg,
+                                        shape = CircleShape,
+                                        border = BorderStroke(1.dp, NordColors.BorderStrong)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Add,
+                                                contentDescription = null,
+                                                tint = NordColors.TextPrimary,
+                                                modifier = Modifier.size(14.dp)
+                                            )
+                                            Text(
+                                                text = "Новый",
+                                                color = NordColors.TextPrimary,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                    NordCountBadge(text = "${targetSetlist.songs.size}")
+                                }
                             }
-                        )
+                        ) {
+                            SetlistDropdownSelector(
+                                setlists = setlists,
+                                selectedId = targetSetlist.id,
+                                onSelect = { targetId = it }
+                            )
+                            TransferSongList(
+                                songs = targetSetlist.songs,
+                                actionIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
+                                        contentDescription = "В исходный",
+                                        tint = NordColors.Blue,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                },
+                                onAction = { song ->
+                                    val canMoveBack = moveMode && !targetSetlist.locked
+                                    onTransferSong(targetSetlist.id, sourceSetlist.id, song.id, canMoveBack)
+                                }
+                            )
+                        }
                     }
                 } else {
                     val allPoolSongs = remember(setlists, filterSetlistId, searchQuery) {
@@ -261,215 +323,247 @@ fun OrganizerDialog(
                         }
                     }
 
+                    val pickedCountBySongId by remember {
+                        derivedStateOf {
+                            pickedQueue.groupingBy { it.song.id }.eachCount()
+                        }
+                    }
+
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .verticalScroll(rememberScrollState())
                             .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
                     ) {
-                        NordTextField(
-                            value = searchQuery,
-                            onValueChange = { searchQuery = it },
-                            label = "Поиск песни или патча",
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        // Pool Filter
-                        var filterOpen by remember { mutableStateOf(false) }
-                        Box {
-                            Surface(
-                                onClick = { filterOpen = true },
-                                color = NordColors.Card,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, NordColors.BorderStrong),
+                        // Section 1: Catalog
+                        NordSectionCard(
+                            title = "Каталог",
+                            trailing = { NordCountBadge(text = "${allPoolSongs.size}") }
+                        ) {
+                            NordTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                label = "Поиск песни или патча",
+                                singleLine = true,
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Search,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                trailingIcon = if (searchQuery.isNotEmpty()) {
+                                    {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Close,
+                                                contentDescription = "Очистить поиск",
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                } else null,
                                 modifier = Modifier.fillMaxWidth()
+                            )
+
+                            LazyRow(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val filterLabel = if (filterSetlistId == "all") "Все сет-листы (${allPoolSongs.size})"
-                                else "${setlists.firstOrNull { it.id == filterSetlistId }?.name ?: ""} (${allPoolSongs.size})"
-                                Text(
-                                    text = "Фильтр: $filterLabel ▾",
-                                    color = NordColors.TextPrimary,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = filterOpen,
-                                onDismissRequest = { filterOpen = false },
-                                containerColor = NordColors.CardHover
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("Все сет-листы", color = NordColors.TextPrimary) },
-                                    onClick = { filterSetlistId = "all"; filterOpen = false }
-                                )
-                                setlists.forEach { sl ->
-                                    DropdownMenuItem(
-                                        text = { Text(sl.name, color = NordColors.TextPrimary) },
-                                        onClick = { filterSetlistId = sl.id; filterOpen = false }
+                                item(key = "filter_all") {
+                                    PoolFilterChip(
+                                        label = "Все",
+                                        selected = filterSetlistId == "all",
+                                        locked = false,
+                                        onClick = { filterSetlistId = "all" }
+                                    )
+                                }
+                                items(setlists, key = { "filter_${it.id}" }) { sl ->
+                                    PoolFilterChip(
+                                        label = sl.name,
+                                        selected = filterSetlistId == sl.id,
+                                        locked = sl.locked,
+                                        onClick = { filterSetlistId = sl.id }
                                     )
                                 }
                             }
-                        }
 
-                        // Pool List
-                        Surface(
-                            color = NordColors.Card,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, NordColors.Border),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            LazyColumn(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(max = 200.dp)
-                                    .padding(8.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            Surface(
+                                color = NordColors.BgElev,
+                                shape = RoundedCornerShape(12.dp),
+                                border = BorderStroke(1.dp, NordColors.Border),
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                items(allPoolSongs, key = { it.key }, contentType = { "pool_song" }) { item ->
-                                    Surface(
-                                        onClick = { pickedQueue.add(QueuedSongItem(uid = nextQueueUid++, song = item.song)) },
-                                        color = NordColors.BgElev,
-                                        shape = RoundedCornerShape(8.dp),
-                                        border = BorderStroke(1.dp, NordColors.Border),
-                                        modifier = Modifier.fillMaxWidth()
+                                if (allPoolSongs.isEmpty()) {
+                                    Text(
+                                        text = "Ничего не найдено",
+                                        color = NordColors.TextMuted,
+                                        fontSize = 13.sp,
+                                        modifier = Modifier.padding(14.dp)
+                                    )
+                                } else {
+                                    val showSetlistSubtitle = filterSetlistId == "all"
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 260.dp)
                                     ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Column(modifier = Modifier.weight(1f)) {
-                                                Text(item.song.title, color = NordColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(item.setlistName, color = NordColors.TextDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        itemsIndexed(
+                                            allPoolSongs,
+                                            key = { _, item -> item.key },
+                                            contentType = { _, _ -> "pool_song" }
+                                        ) { index, item ->
+                                            val pickedCount = pickedCountBySongId[item.song.id] ?: 0
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        pickedQueue.add(
+                                                            QueuedSongItem(
+                                                                uid = nextQueueUid++,
+                                                                song = item.song
+                                                            )
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Column(modifier = Modifier.weight(1f)) {
+                                                    Text(
+                                                        text = item.song.title,
+                                                        color = NordColors.TextPrimary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        fontSize = 14.sp,
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis
+                                                    )
+                                                    if (showSetlistSubtitle) {
+                                                        Text(
+                                                            text = item.setlistName,
+                                                            color = NordColors.TextMuted,
+                                                            fontSize = 12.sp,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                    }
+                                                }
+                                                Text(
+                                                    text = item.patchText,
+                                                    color = NordColors.NordRedBright,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = FontWeight.Bold
+                                                )
+                                                if (pickedCount > 0) {
+                                                    Surface(
+                                                        color = NordColors.GreenBg,
+                                                        shape = CircleShape
+                                                    ) {
+                                                        Text(
+                                                            text = "×$pickedCount",
+                                                            color = NordColors.GreenLed,
+                                                            fontSize = 11.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                                        )
+                                                    }
+                                                }
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Add,
+                                                    contentDescription = "Добавить",
+                                                    tint = NordColors.GreenLed,
+                                                    modifier = Modifier.size(20.dp)
+                                                )
                                             }
-                                            Text(
-                                                item.patchText,
-                                                color = NordColors.NordRedBright,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 12.sp,
-                                                fontWeight = FontWeight.Bold
-                                            )
-                                            Icon(Icons.Rounded.Add, contentDescription = "Добавить", tint = NordColors.GreenLed, modifier = Modifier.size(18.dp))
+                                            if (index < allPoolSongs.lastIndex) {
+                                                HorizontalDivider(
+                                                    color = NordColors.Border,
+                                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                                )
+                                            }
                                         }
                                     }
                                 }
                             }
                         }
 
-                        // Target Selector
-                        var targetMenuOpen by remember { mutableStateOf(false) }
-                        Box {
-                            Surface(
-                                onClick = { targetMenuOpen = true },
-                                color = NordColors.Card,
-                                shape = RoundedCornerShape(10.dp),
-                                border = BorderStroke(1.dp, NordColors.BorderStrong),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                val tLabel = targetForBuilder?.let { (if (it.locked) "🔒 " else "") + it.name } ?: "+ Новый сет-лист"
-                                Text(
-                                    text = "Куда сохранить: $tLabel ▾",
-                                    color = NordColors.TextPrimary,
-                                    fontSize = 13.sp,
-                                    modifier = Modifier.padding(12.dp)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = targetMenuOpen,
-                                onDismissRequest = { targetMenuOpen = false },
-                                containerColor = NordColors.CardHover
-                            ) {
-                                DropdownMenuItem(
-                                    text = { Text("+ Новый сет-лист", color = NordColors.GreenLed, fontWeight = FontWeight.Bold) },
-                                    onClick = { builderTargetId = null; targetMenuOpen = false }
-                                )
-                                setlists.forEach { sl ->
-                                    DropdownMenuItem(
-                                        text = { Text((if (sl.locked) "🔒 " else "") + sl.name, color = NordColors.TextPrimary) },
-                                        onClick = { builderTargetId = sl.id; targetMenuOpen = false }
+                        // Section 2: Queue / Order
+                        NordSectionCard(
+                            title = "Порядок",
+                            trailing = {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (pickedQueue.isNotEmpty()) {
+                                        Surface(
+                                            onClick = { pickedQueue.clear() },
+                                            color = NordColors.RedBg,
+                                            shape = CircleShape
+                                        ) {
+                                            Text(
+                                                text = "Очистить",
+                                                color = NordColors.RedDanger,
+                                                fontSize = 12.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                    NordCountBadge(
+                                        text = "${pickedQueue.size}",
+                                        accent = pickedQueue.isNotEmpty()
                                     )
                                 }
                             }
-                        }
-
-                        if (builderTargetId == null) {
-                            NordTextField(
-                                value = builderNewName,
-                                onValueChange = { builderNewName = it },
-                                label = "Название нового сет-листа",
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        } else {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OrgToggleChip("Дописать в конец", !effectiveReplace, true) { builderReplace = false }
-                                OrgToggleChip(
-                                    label = if (targetForBuilder?.locked == true) "Перезаписать (🔒)" else "Перезаписать",
-                                    selected = effectiveReplace,
-                                    enabled = targetForBuilder?.locked != true,
-                                    onClick = { builderReplace = true }
-                                )
-                            }
-                        }
-
-                        // Picked Queue
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Выбрано песен: ${pickedQueue.size}", color = NordColors.TextPrimary, fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                            if (pickedQueue.isNotEmpty()) {
-                                TextButton(onClick = { pickedQueue.clear() }) {
-                                    Text("Очистить", color = NordColors.RedDanger, fontSize = 12.sp)
-                                }
-                            }
-                        }
-
-                        Surface(
-                            color = NordColors.Card,
-                            shape = RoundedCornerShape(12.dp),
-                            border = BorderStroke(1.dp, NordColors.Border),
-                            modifier = Modifier.fillMaxWidth()
                         ) {
                             if (pickedQueue.isEmpty()) {
                                 Text(
-                                    text = "Нажмите на песни выше, чтобы собрать порядок выступления.",
-                                    color = NordColors.TextDim,
-                                    fontSize = 12.sp,
-                                    modifier = Modifier.padding(14.dp)
+                                    text = "Добавьте песни из каталога выше",
+                                    color = NordColors.TextMuted,
+                                    fontSize = 13.sp
                                 )
                             } else {
-                                LazyColumn(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .heightIn(max = 200.dp)
-                                        .padding(8.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                Surface(
+                                    color = NordColors.BgElev,
+                                    shape = RoundedCornerShape(12.dp),
+                                    border = BorderStroke(1.dp, NordColors.Border),
+                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    itemsIndexed(
-                                        pickedQueue,
-                                        key = { _, q -> q.uid },
-                                        contentType = { _, _ -> "queued_song" }
-                                    ) { idx, qItem ->
-                                        val song = qItem.song
-                                        Surface(
-                                            color = NordColors.BgElev,
-                                            shape = RoundedCornerShape(8.dp),
-                                            modifier = Modifier.fillMaxWidth()
-                                        ) {
+                                    LazyColumn(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 240.dp)
+                                    ) {
+                                        itemsIndexed(
+                                            pickedQueue,
+                                            key = { _, q -> q.uid },
+                                            contentType = { _, _ -> "queued_song" }
+                                        ) { idx, qItem ->
+                                            val song = qItem.song
                                             Row(
-                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(start = 12.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Text("#${idx + 1}", color = NordColors.NordRedBright, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                                 Text(
-                                                    song.title,
-                                                    color = NordColors.TextPrimary,
+                                                    text = "${idx + 1}",
+                                                    color = NordColors.NordRedBright,
+                                                    fontFamily = FontFamily.Monospace,
+                                                    fontWeight = FontWeight.Bold,
                                                     fontSize = 13.sp,
+                                                    modifier = Modifier.width(24.dp)
+                                                )
+                                                Text(
+                                                    text = song.title,
+                                                    color = NordColors.TextPrimary,
+                                                    fontSize = 14.sp,
+                                                    fontWeight = FontWeight.Medium,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                     modifier = Modifier.weight(1f)
@@ -482,8 +576,15 @@ fun OrganizerDialog(
                                                         }
                                                     },
                                                     enabled = idx > 0,
-                                                    modifier = Modifier.size(28.dp)
-                                                ) { Icon(Icons.Rounded.ArrowUpward, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.ArrowUpward,
+                                                        contentDescription = "Выше",
+                                                        tint = if (idx > 0) NordColors.TextPrimary else NordColors.TextDim,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
                                                 IconButton(
                                                     onClick = {
                                                         if (idx < pickedQueue.lastIndex) {
@@ -492,15 +593,83 @@ fun OrganizerDialog(
                                                         }
                                                     },
                                                     enabled = idx < pickedQueue.lastIndex,
-                                                    modifier = Modifier.size(28.dp)
-                                                ) { Icon(Icons.Rounded.ArrowDownward, contentDescription = null, modifier = Modifier.size(16.dp)) }
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.ArrowDownward,
+                                                        contentDescription = "Ниже",
+                                                        tint = if (idx < pickedQueue.lastIndex) NordColors.TextPrimary else NordColors.TextDim,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
                                                 IconButton(
                                                     onClick = { pickedQueue.removeAt(idx) },
-                                                    modifier = Modifier.size(28.dp)
-                                                ) { Icon(Icons.Rounded.Close, contentDescription = null, tint = NordColors.RedDanger, modifier = Modifier.size(16.dp)) }
+                                                    modifier = Modifier.size(32.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Close,
+                                                        contentDescription = "Убрать",
+                                                        tint = NordColors.RedDanger,
+                                                        modifier = Modifier.size(18.dp)
+                                                    )
+                                                }
+                                            }
+                                            if (idx < pickedQueue.lastIndex) {
+                                                HorizontalDivider(
+                                                    color = NordColors.Border,
+                                                    modifier = Modifier.padding(horizontal = 12.dp)
+                                                )
                                             }
                                         }
                                     }
+                                }
+                            }
+                        }
+
+                        // Section 3: Destination
+                        NordSectionCard(title = "Куда сохранить") {
+                            NordSegmentedControl(
+                                options = BUILDER_DEST_OPTIONS,
+                                selectedIndex = if (builderCreateNew) 0 else 1,
+                                disabledIndices = if (setlists.isEmpty()) setOf(1) else emptySet(),
+                                onSelect = { idx ->
+                                    builderCreateNew = (idx == 0)
+                                    if (!builderCreateNew && setlists.none { it.id == builderExistingTargetId }) {
+                                        builderExistingTargetId = setlists.firstOrNull()?.id ?: activeSetlistId
+                                    }
+                                }
+                            )
+
+                            if (builderCreateNew) {
+                                NordTextField(
+                                    value = builderNewName,
+                                    onValueChange = { builderNewName = it },
+                                    label = "Название",
+                                    placeholder = "Выступление",
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            } else {
+                                SetlistDropdownSelector(
+                                    setlists = setlists,
+                                    selectedId = builderExistingTargetId,
+                                    onSelect = { builderExistingTargetId = it }
+                                )
+
+                                val replaceLocked = targetForBuilder?.locked == true
+                                NordSegmentedControl(
+                                    options = BUILDER_WRITE_OPTIONS,
+                                    selectedIndex = if (effectiveReplace) 1 else 0,
+                                    disabledIndices = if (replaceLocked) setOf(1) else emptySet(),
+                                    lockedIndices = if (replaceLocked) setOf(1) else emptySet(),
+                                    onSelect = { idx -> builderReplace = (idx == 1) }
+                                )
+                                if (replaceLocked) {
+                                    Text(
+                                        text = "Сет-лист защищён — доступно только добавление в конец.",
+                                        color = NordColors.TextMuted,
+                                        fontSize = 12.sp
+                                    )
                                 }
                             }
                         }
@@ -513,7 +682,8 @@ fun OrganizerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.End
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         if (selectedTab == 0) {
                             Button(
@@ -527,11 +697,16 @@ fun OrganizerDialog(
                                 Text("Отмена", color = NordColors.TextMuted)
                             }
                             Spacer(Modifier.width(8.dp))
+                            val actionLabel = if (builderCreateNew) {
+                                "Создать (${pickedQueue.size})"
+                            } else {
+                                "Сохранить (${pickedQueue.size})"
+                            }
                             Button(
                                 onClick = {
                                     onCommitBuilder(
                                         pickedQueue.map { it.song },
-                                        builderTargetId,
+                                        effectiveTargetId,
                                         builderNewName,
                                         effectiveReplace
                                     )
@@ -539,7 +714,7 @@ fun OrganizerDialog(
                                 enabled = pickedQueue.isNotEmpty(),
                                 colors = ButtonDefaults.buttonColors(containerColor = NordColors.NordRed)
                             ) {
-                                Text("Собрать (${pickedQueue.size})", color = Color.White, fontWeight = FontWeight.Bold)
+                                Text(actionLabel, color = Color.White, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -580,31 +755,45 @@ fun OrganizerDialog(
 }
 
 @Composable
-private fun OrgToggleChip(label: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) {
+private fun PoolFilterChip(
+    label: String,
+    selected: Boolean,
+    locked: Boolean,
+    onClick: () -> Unit
+) {
     Surface(
         onClick = onClick,
-        enabled = enabled,
-        color = if (selected) NordColors.NordRedTonal else NordColors.Card,
-        shape = RoundedCornerShape(8.dp),
+        color = if (selected) NordColors.NordRedTonal else NordColors.InputBg,
+        shape = CircleShape,
         border = BorderStroke(1.dp, if (selected) NordColors.NordRedBright else NordColors.Border)
     ) {
-        Text(
-            text = label,
-            color = when {
-                !enabled -> NordColors.TextDim
-                selected -> NordColors.NordRedOnTonal
-                else -> NordColors.TextMuted
-            },
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-        )
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (locked) {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = if (selected) NordColors.NordRedOnTonal else NordColors.Amber,
+                    modifier = Modifier.size(13.dp)
+                )
+            }
+            Text(
+                text = label,
+                color = if (selected) NordColors.NordRedOnTonal else NordColors.TextMuted,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 
 @Composable
-private fun SetlistSelectorRow(
-    label: String,
+private fun SetlistDropdownSelector(
     setlists: List<Setlist>,
     selectedId: String,
     onSelect: (String) -> Unit
@@ -612,24 +801,14 @@ private fun SetlistSelectorRow(
     var open by remember { mutableStateOf(false) }
     val selected = setlists.firstOrNull { it.id == selectedId } ?: setlists.first()
 
-    Box {
-        Surface(
-            onClick = { open = true },
-            color = NordColors.Card,
-            shape = RoundedCornerShape(10.dp),
-            border = BorderStroke(1.dp, NordColors.BorderStrong),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "$label: ${(if (selected.locked) "🔒 " else "")}${selected.name} ▾",
-                color = NordColors.TextPrimary,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
-            )
-        }
+    Box(modifier = Modifier.fillMaxWidth()) {
+        NordDropdownField(
+            value = selected.name,
+            locked = selected.locked,
+            trailingText = "${selected.songs.size}",
+            expanded = open,
+            onClick = { open = true }
+        )
         DropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
@@ -637,7 +816,32 @@ private fun SetlistSelectorRow(
         ) {
             setlists.forEach { sl ->
                 DropdownMenuItem(
-                    text = { Text((if (sl.locked) "🔒 " else "") + sl.name, color = NordColors.TextPrimary) },
+                    leadingIcon = if (sl.locked) {
+                        {
+                            Icon(
+                                imageVector = Icons.Rounded.Lock,
+                                contentDescription = "Защищён",
+                                tint = NordColors.Amber,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    } else null,
+                    text = {
+                        Text(
+                            text = sl.name,
+                            color = NordColors.TextPrimary,
+                            fontWeight = if (sl.id == selected.id) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    trailingIcon = {
+                        Text(
+                            text = "${sl.songs.size}",
+                            color = NordColors.TextMuted,
+                            fontSize = 12.sp
+                        )
+                    },
                     onClick = {
                         open = false
                         onSelect(sl.id)
@@ -655,7 +859,7 @@ private fun TransferSongList(
     onAction: (Song) -> Unit
 ) {
     Surface(
-        color = NordColors.Card,
+        color = NordColors.BgElev,
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, NordColors.Border),
         modifier = Modifier.fillMaxWidth()
@@ -663,47 +867,52 @@ private fun TransferSongList(
         if (songs.isEmpty()) {
             Text(
                 text = "Нет песен",
-                color = NordColors.TextDim,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(12.dp)
+                color = NordColors.TextMuted,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(14.dp)
             )
         } else {
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 180.dp)
-                    .padding(6.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .heightIn(max = 220.dp)
             ) {
-                items(songs, key = { it.id }, contentType = { "transfer_song" }) { song ->
-                    Surface(
-                        onClick = { onAction(song) },
-                        color = NordColors.BgElev,
-                        shape = RoundedCornerShape(8.dp),
-                        modifier = Modifier.fillMaxWidth()
+                itemsIndexed(
+                    songs,
+                    key = { _, song -> song.id },
+                    contentType = { _, _ -> "transfer_song" }
+                ) { index, song ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onAction(song) }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Text(
-                                text = song.title,
-                                color = NordColors.TextPrimary,
-                                fontSize = 13.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Text(
-                                text = NordMidiMapper.formatNordPatch(song.program),
-                                color = NordColors.NordRedBright,
-                                fontFamily = FontFamily.Monospace,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
-                            actionIcon()
-                        }
+                        Text(
+                            text = song.title,
+                            color = NordColors.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Text(
+                            text = NordMidiMapper.formatNordPatch(song.program),
+                            color = NordColors.NordRedBright,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        actionIcon()
+                    }
+                    if (index < songs.lastIndex) {
+                        HorizontalDivider(
+                            color = NordColors.Border,
+                            modifier = Modifier.padding(horizontal = 12.dp)
+                        )
                     }
                 }
             }

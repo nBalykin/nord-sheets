@@ -869,33 +869,11 @@ private fun IslandCard(
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    Surface(
-        color = NordColors.Card,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, NordColors.Border),
-        modifier = Modifier.fillMaxWidth()
+    NordSectionCard(
+        title = title,
+        horizontalPadding = horizontalPadding,
+        trailing = trailing
     ) {
-        Column(
-            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Text(
-                    text = title,
-                    color = NordColors.TextPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
-                trailing?.invoke()
-            }
-            content()
-        }
+        content()
     }
 }
