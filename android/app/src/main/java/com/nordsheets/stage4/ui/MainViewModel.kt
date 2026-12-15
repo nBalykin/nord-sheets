@@ -831,9 +831,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
             // If download succeeds, installation intent starts on Main thread
-            _ui.update { it.copy(isDownloadingUpdate = false) }
-        }
-    }
+        fun commitGigBuilder(
         pickedSongs: List<Song>,
         targetSetlistId: String?, // null = create new
         newSetlistName: String,
