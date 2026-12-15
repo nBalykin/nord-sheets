@@ -11,7 +11,7 @@
 
 ## Файлы
 - `android/` — **основное** нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`).
-- `.github/workflows/android-apk.yml` — облачная CI-сборка Debug/Release APK и публикация в GitHub Releases (`android-latest`).
+- `.github/workflows/android-apk.yml` — облачная CI-сборка Debug/Release APK и публикация в GitHub Releases (`android-latest`). Release подписывается постоянным ключом из GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); без них используется эфемерный debug-ключ раннера (не обновляется поверх).
 - `index.html` — веб-версия PWA (UI, стили, Web MIDI движок, синхронизация и хранилище).
 - `manifest.json`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `.nojekyll` — PWA и статика для GitHub Pages (`sw.js` не кэширует `/api/`).
 - `server/sync-server.mjs`, `server/README.md` — опциональный сервер синхронизации на чистом Node.js.
