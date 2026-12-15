@@ -7,11 +7,17 @@ import com.nordsheets.stage4.model.CloudSyncPayload
 import com.nordsheets.stage4.model.NordJson
 import com.nordsheets.stage4.model.SyncConfig
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.RequestBody
+import okhttp3.Response
+import okio.BufferedSink
+import java.io.IOException
+import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.util.concurrent.TimeUnit
@@ -37,17 +43,80 @@ data class CloudPullResult(
 object CloudSyncEngine {
     private const val TEXTDB_API_URL = "https://textdb.dev/api/data"
     private const val JSONBLOB_API_URL = "https://jsonblob.com/api/jsonBlob"
+    private const val RETRY_DELAY_MS = 1200L
 
     private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
-    private val TEXT_MEDIA = "text/plain; charset=utf-8".toMediaType()
+    // IMPORTANT: textdb.dev fails/hangs on POST when "; charset=utf-8" is appended to Content-Type.
+    private val TEXT_PLAIN_EXACT_MEDIA = "text/plain".toMediaType()
 
     private val client = OkHttpClient.Builder()
-        .connectTimeout(7, TimeUnit.SECONDS)
-        .readTimeout(7, TimeUnit.SECONDS)
-        .writeTimeout(7, TimeUnit.SECONDS)
+        .connectTimeout(10, TimeUnit.SECONDS)
+        .readTimeout(18, TimeUnit.SECONDS)
+        .writeTimeout(18, TimeUnit.SECONDS)
+        .callTimeout(22, TimeUnit.SECONDS)
         .build()
 
     private val random = SecureRandom()
+
+    internal fun createPlainTextBody(text: String): RequestBody {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        return object : RequestBody() {
+            override fun contentType(): MediaType = TEXT_PLAIN_EXACT_MEDIA
+            override fun contentLength(): Long = bytes.size.toLong()
+            override fun writeTo(sink: BufferedSink) {
+                sink.write(bytes)
+            }
+        }
+    }
+
+    private fun createJsonBody(text: String): RequestBody {
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        return object : RequestBody() {
+            override fun contentType(): MediaType = JSON_MEDIA
+            override fun contentLength(): Long = bytes.size.toLong()
+            override fun writeTo(sink: BufferedSink) {
+                sink.write(bytes)
+            }
+        }
+    }
+
+    private suspend fun executeWithRetry(request: Request, retries: Int = 1): Response {
+        var lastErr: Exception? = null
+        for (attempt in 0..retries) {
+            try {
+                val resp = client.newCall(request).execute()
+                val retryableStatus = resp.code in listOf(429, 502, 503, 504)
+                if (retryableStatus && attempt < retries) {
+                    resp.close()
+                    delay(RETRY_DELAY_MS)
+                    continue
+                }
+                return resp
+            } catch (err: IOException) {
+                lastErr = err
+                if (attempt < retries) {
+                    delay(RETRY_DELAY_MS)
+                    continue
+                }
+                throw toReadableNetworkError(err)
+            }
+        }
+        throw toReadableNetworkError(lastErr ?: IOException("Ошибка сети"))
+    }
+
+    private fun toReadableNetworkError(err: Exception): Exception {
+        return when (err) {
+            is SocketTimeoutException -> IOException("Таймаут сети", err)
+            else -> {
+                val msg = err.message.orEmpty()
+                if (msg.contains("timeout", ignoreCase = true) || msg.contains("timed out", ignoreCase = true)) {
+                    IOException("Таймаут сети", err)
+                } else {
+                    err
+                }
+            }
+        }
+    }
 
     private fun encodeUrlPart(value: String): String =
         URLEncoder.encode(value, "UTF-8").replace("+", "%20")
@@ -84,9 +153,9 @@ object CloudSyncEngine {
                         if (base.isBlank()) error("Укажите URL сервера синхронизации")
                         val req = Request.Builder()
                             .url("$base/api/sync")
-                            .post(payloadJson.toRequestBody(JSON_MEDIA))
+                            .post(createJsonBody(payloadJson))
                             .build()
-                        client.newCall(req).execute().use { resp ->
+                        executeWithRetry(req).use { resp ->
                             if (!resp.isSuccessful) error("HTTP ${resp.code}")
                             val body = resp.body?.string().orEmpty()
                             val data = NordJson.decodeFromString<CloudCreateResponse>(body)
@@ -103,9 +172,9 @@ object CloudSyncEngine {
                         val roomId = generateSyncRoomId()
                         val req = Request.Builder()
                             .url("$TEXTDB_API_URL/${encodeUrlPart(roomId)}")
-                            .post(payloadJson.toRequestBody(TEXT_MEDIA))
+                            .post(createPlainTextBody(payloadJson))
                             .build()
-                        client.newCall(req).execute().use { resp ->
+                        executeWithRetry(req).use { resp ->
                             if (!resp.isSuccessful) error("Облако вернуло HTTP ${resp.code}")
                             resp.body?.string()
                             CloudCreateResult(roomId = roomId, writeKey = "", updatedAt = payload.updatedAt)
@@ -115,9 +184,9 @@ object CloudSyncEngine {
                     else -> {
                         val req = Request.Builder()
                             .url(JSONBLOB_API_URL)
-                            .post(payloadJson.toRequestBody(JSON_MEDIA))
+                            .post(createJsonBody(payloadJson))
                             .build()
-                        client.newCall(req).execute().use { resp ->
+                        executeWithRetry(req).use { resp ->
                             if (!resp.isSuccessful) error("Облако вернуло HTTP ${resp.code}")
                             var roomId = resp.header("X-jsonblob-id").orEmpty()
                             if (roomId.isBlank()) {
@@ -141,7 +210,7 @@ object CloudSyncEngine {
                     else -> "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
                 }
                 val req = Request.Builder().url(url).get().build()
-                client.newCall(req).execute().use { resp ->
+                executeWithRetry(req).use { resp ->
                     if (!resp.isSuccessful) error("HTTP ${resp.code}")
                     val body = resp.body?.string().orEmpty()
                     if (body.isBlank()) error("В облаке нет данных сет-листов")
@@ -162,17 +231,19 @@ object CloudSyncEngine {
             runCatching {
                 val payload = buildCloudPayload(state)
                 val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
+                val bodyKb = maxOf(1, (payloadJson.toByteArray(Charsets.UTF_8).size + 512) / 1024)
 
                 when (cfg.provider) {
                     "custom" -> {
                         val url = "${cfg.apiBaseUrl.trimEnd('/')}/api/sync/${encodeUrlPart(cfg.roomId)}"
                         val builder = Request.Builder()
                             .url(url)
-                            .put(payloadJson.toRequestBody(JSON_MEDIA))
+                            .put(createJsonBody(payloadJson))
                         if (cfg.writeKey.isNotBlank()) {
                             builder.header("X-Sync-Key", cfg.writeKey)
                         }
-                        client.newCall(builder.build()).execute().use { resp ->
+                        executeWithRetry(builder.build()).use { resp ->
+                            if (resp.code == 413) error("Слишком большой размер ($bodyKb КБ, HTTP 413)")
                             if (!resp.isSuccessful) error("HTTP ${resp.code}")
                         }
                     }
@@ -181,10 +252,12 @@ object CloudSyncEngine {
                         val url = "$TEXTDB_API_URL/${encodeUrlPart(cfg.roomId)}"
                         val req = Request.Builder()
                             .url(url)
-                            .post(payloadJson.toRequestBody(TEXT_MEDIA))
+                            .post(createPlainTextBody(payloadJson))
                             .build()
-                        client.newCall(req).execute().use { resp ->
+                        executeWithRetry(req).use { resp ->
+                            if (resp.code == 413) error("Слишком большой размер ($bodyKb КБ, HTTP 413)")
                             if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                            resp.body?.string()
                         }
                     }
 
@@ -192,9 +265,10 @@ object CloudSyncEngine {
                         val url = "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
                         val req = Request.Builder()
                             .url(url)
-                            .put(payloadJson.toRequestBody(JSON_MEDIA))
+                            .put(createJsonBody(payloadJson))
                             .build()
-                        client.newCall(req).execute().use { resp ->
+                        executeWithRetry(req).use { resp ->
+                            if (resp.code == 413) error("Слишком большой размер ($bodyKb КБ, HTTP 413)")
                             if (!resp.isSuccessful) error("HTTP ${resp.code}")
                         }
                     }

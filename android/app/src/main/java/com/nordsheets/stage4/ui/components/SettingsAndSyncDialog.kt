@@ -335,7 +335,7 @@ fun SettingsAndSyncDialog(
                                 OutlinedTextField(
                                     value = globalChannelText,
                                     onValueChange = { globalChannelText = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text("Глобальный MIDI канал (1–16)") },
+                                    label = { Text("MIDI-канал (1–16)", maxLines = 1) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f)
@@ -343,7 +343,7 @@ fun SettingsAndSyncDialog(
                                 OutlinedTextField(
                                     value = doubleTapText,
                                     onValueChange = { doubleTapText = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text("Защита от 2-го тапа (мс)") },
+                                    label = { Text("Антидребезг (мс)", maxLines = 1) },
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f)

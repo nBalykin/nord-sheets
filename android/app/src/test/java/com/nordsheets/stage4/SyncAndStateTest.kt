@@ -4,8 +4,10 @@ import com.nordsheets.stage4.model.AppState
 import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.NordJson
 import com.nordsheets.stage4.model.SyncConfig
+import com.nordsheets.stage4.sync.CloudSyncEngine
 import com.nordsheets.stage4.sync.SyncTokenCodec
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -17,6 +19,8 @@ class SyncAndStateTest {
     fun syncToken_roundTripAllProviders() {
         val textdb = SyncConfig(enabled = true, provider = "textdb", roomId = "ns4_123456")
         val token1 = SyncTokenCodec.encodeSyncToken(textdb)
+        val decodedJson = String(java.util.Base64.getUrlDecoder().decode(token1), Charsets.UTF_8)
+        assertFalse("Sync token should omit null fields", decodedJson.contains("null"))
         val decoded1 = SyncTokenCodec.decodeSyncToken("https://nbalykin.github.io/nord-sheets/#sync=$token1")
         assertNotNull(decoded1)
         assertEquals("textdb", decoded1!!.provider)
@@ -38,6 +42,13 @@ class SyncAndStateTest {
         assertEquals("secret99", decoded2.writeKey)
 
         assertNull(SyncTokenCodec.decodeSyncToken("not-a-valid-token"))
+    }
+
+    @Test
+    fun textdbRequestBody_usesExactTextPlainWithoutCharset() {
+        val body = CloudSyncEngine.createPlainTextBody("{\"ok\":true}")
+        assertEquals("text/plain", body.contentType()?.toString())
+        assertEquals(11L, body.contentLength())
     }
 
     @Test

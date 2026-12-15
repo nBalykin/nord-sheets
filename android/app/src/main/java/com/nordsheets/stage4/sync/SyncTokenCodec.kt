@@ -3,6 +3,8 @@ package com.nordsheets.stage4.sync
 import com.nordsheets.stage4.model.NordJson
 import com.nordsheets.stage4.model.SyncConfig
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import java.util.Base64
 
 @Serializable
@@ -18,17 +20,17 @@ object SyncTokenCodec {
     private val HASH_RE = Regex("""#sync=([A-Za-z0-9\-_]+)""")
 
     fun encodeSyncToken(cfg: SyncConfig): String {
-        val payload = SyncTokenPayload(
-            p = when (cfg.provider) {
-                "custom" -> "c"
-                "jsonblob" -> "j"
-                else -> "t"
-            },
-            id = cfg.roomId,
-            k = cfg.writeKey.takeIf { it.isNotBlank() },
-            u = if (cfg.provider == "custom" && cfg.apiBaseUrl.isNotBlank()) cfg.apiBaseUrl else null
-        )
-        val json = NordJson.encodeToString(SyncTokenPayload.serializer(), payload)
+        val providerCode = when (cfg.provider) {
+            "custom" -> "c"
+            "jsonblob" -> "j"
+            else -> "t"
+        }
+        val json = buildJsonObject {
+            put("p", providerCode)
+            put("id", cfg.roomId)
+            if (cfg.writeKey.isNotBlank()) put("k", cfg.writeKey)
+            if (cfg.provider == "custom" && cfg.apiBaseUrl.isNotBlank()) put("u", cfg.apiBaseUrl)
+        }.toString()
         return Base64.getUrlEncoder().withoutPadding().encodeToString(json.toByteArray(Charsets.UTF_8))
     }
 
