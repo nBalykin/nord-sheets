@@ -8581,13 +8581,29 @@
     };
   }
 
-  async function fetchWithTimeout(url, options = {}, timeoutMs = 7000) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-    try {
-      return await fetch(url, { ...options, signal: ctrl.signal });
-    } finally {
-      clearTimeout(timer);
+  async function fetchWithTimeout(url, options = {}, timeoutMs = 18000, retries = 1) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { ...options, signal: ctrl.signal });
+        if ((res.status === 429 || res.status === 502 || res.status === 503 || res.status === 504)
+            && attempt < retries
+            && document.visibilityState !== 'hidden') {
+          await new Promise(r => setTimeout(r, 1200));
+          continue;
+        }
+        return res;
+      } catch (err) {
+        const isRetryable = err && (err.name === 'AbortError' || err instanceof TypeError);
+        if (isRetryable && attempt < retries && document.visibilityState !== 'hidden') {
+          await new Promise(r => setTimeout(r, 1200));
+          continue;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
     }
   }
 
@@ -8667,6 +8683,8 @@
 
   async function cloudPushRoom(cfg) {
     const payload = buildCloudPayload();
+    const bodyStr = JSON.stringify(payload);
+    const bodyKb = Math.max(1, Math.round(bodyStr.length / 1024));
     if (cfg.provider === 'custom') {
       const url = `${cfg.apiBaseUrl.replace(/\/+$/, '')}/api/sync/${encodeURIComponent(cfg.roomId)}`;
       const headers = { 'Content-Type': 'application/json' };
@@ -8674,8 +8692,9 @@
       const res = await fetchWithTimeout(url, {
         method: 'PUT',
         headers,
-        body: JSON.stringify(payload)
+        body: bodyStr
       });
+      if (res.status === 413) throw new Error(`Слишком большой размер (${bodyKb} КБ, HTTP 413)`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return;
     }
@@ -8685,8 +8704,9 @@
       const res = await fetchWithTimeout(url, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
+        body: bodyStr
       });
+      if (res.status === 413) throw new Error(`Слишком большой размер (${bodyKb} КБ, HTTP 413)`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       await res.text();
       return;
@@ -8696,8 +8716,9 @@
     const res = await fetchWithTimeout(url, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
+      body: bodyStr
     });
+    if (res.status === 413) throw new Error(`Слишком большой размер (${bodyKb} КБ, HTTP 413)`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
   }
 
@@ -8770,9 +8791,14 @@
         if (interactive) showToast('Всё уже синхронизировано');
       }
     } catch (err) {
-      syncUiState = 'error';
-      syncLastError = err && err.name === 'AbortError' ? 'Таймаут сети' : (err?.message || 'Ошибка сети');
-      if (interactive) showToast('Ошибка синхронизации: ' + syncLastError);
+      if (!interactive && err && err.name === 'AbortError' && document.visibilityState === 'hidden') {
+        syncUiState = 'idle';
+        syncLastError = '';
+      } else {
+        syncUiState = 'error';
+        syncLastError = err && err.name === 'AbortError' ? 'Таймаут сети' : (err?.message || 'Ошибка сети');
+        if (interactive) showToast('Ошибка синхронизации: ' + syncLastError);
+      }
     } finally {
       syncInFlight = false;
       updateSyncUI();
