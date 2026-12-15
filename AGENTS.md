@@ -10,7 +10,7 @@
 - **Дизайн и язык:** русский UI, тёмная контрастная тема **Material Design 3 Dark** + акцент Nord Red, тёмные stage-уведомления без ярких вспышек.
 
 ## Файлы
-- `android/` — **основное** нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`).
+- `android/` — **основное** нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`). Релиз **v1.3.0** (versionCode `4`).
 - `.github/workflows/android-apk.yml` — облачная CI-сборка только Release APK (`assembleRelease`, без debug) и публикация в GitHub Releases (`android-latest`). Release подписывается постоянным ключом из GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); без них сборка падает, fallback на debug-подпись убран.
 - `index.html` — веб-версия PWA (UI, стили, Web MIDI движок, синхронизация и хранилище).
 - `manifest.json`, `sw.js`, `icon.svg`, `icon-192.png`, `icon-512.png`, `.nojekyll` — PWA и статика для GitHub Pages (`sw.js` не кэширует `/api/`).

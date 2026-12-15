@@ -2,6 +2,7 @@ package com.nordsheets.stage4.ui.components
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -55,6 +56,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -757,13 +759,15 @@ fun SongStageGrid(
                                 // Вложения — сразу слева от номера патча.
                                 if (hasChart) {
                                     Surface(
-                                        onClick = { onOpenQuickChart(song.id) },
                                         color = if (isActive) Color(0x1AFFFFFF) else NordColors.BgElev,
                                         shape = badgeShape,
                                         border = BorderStroke(
                                             1.dp,
                                             if (isActive) NordColors.BorderStrong else NordColors.Border
-                                        )
+                                        ),
+                                        modifier = Modifier
+                                            .clip(badgeShape)
+                                            .clickable { onOpenQuickChart(song.id) }
                                     ) {
                                         Box(modifier = Modifier.padding(6.dp)) {
                                             Icon(
