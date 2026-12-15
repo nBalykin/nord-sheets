@@ -22,6 +22,8 @@ object ChordTransposer {
     private val BRACKET_CHORD_RE = Regex("""\[([A-G](?:#|b)?(?:maj|min|m|dim|aug|sus|add|alt|M|ø|°|Δ|\^|\+|-|[0-9]|(?:#|b)[0-9]+|\([#b0-9,a-zA-Z+]+\)|/[0-9]+)*(?:/[A-G](?:#|b)?)?)\]""")
     private val NON_WORD_CHORD_LINE_RE = Regex("""^(\||/|-|x\d+|\d+x|N\.?C\.?)$""", RegexOption.IGNORE_CASE)
     private val TOKEN_PUNCT_RE = Regex("""^([|(]*)(.+?)([|),.:;]*)$""")
+    private val WS_SPLIT_RE = Regex("""\s+""")
+    private val WS_KEEP_RE = Regex("""(\s+|\S+)""")
 
     fun clampTranspose(value: Int): Int {
         if (value in -11..11) return value
@@ -95,7 +97,7 @@ object ChordTransposer {
     }
 
     fun isTextChordLine(rawLine: String): Boolean {
-        val tokens = rawLine.trim().split(Regex("""\s+""")).filter { it.isNotEmpty() }
+        val tokens = rawLine.trim().split(WS_SPLIT_RE).filter { it.isNotEmpty() }
         if (tokens.isEmpty()) return false
         var chordCount = 0
         var wordCount = 0
@@ -119,8 +121,7 @@ object ChordTransposer {
                 }
             } else if (isTextChordLine(line)) {
                 val sb = StringBuilder()
-                val wsSplit = Regex("""(\s+|\S+)""")
-                wsSplit.findAll(line).forEach { partMatch ->
+                WS_KEEP_RE.findAll(line).forEach { partMatch ->
                     val part = partMatch.value
                     if (part.isBlank()) {
                         sb.append(part)

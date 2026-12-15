@@ -1,5 +1,6 @@
 package com.nordsheets.stage4.model
 
+import androidx.compose.runtime.Immutable
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -9,6 +10,7 @@ val NordJson = Json {
     isLenient = true
 }
 
+@Immutable
 @Serializable
 data class AppState(
     val schemaVersion: Int = 1,
@@ -18,6 +20,7 @@ data class AppState(
     val setlists: List<Setlist> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class AppSettings(
     val globalChannel: Int = 1,
@@ -29,6 +32,7 @@ data class AppSettings(
     val lastBank: String = "A"
 )
 
+@Immutable
 @Serializable
 data class Setlist(
     val id: String = "",
@@ -38,6 +42,7 @@ data class Setlist(
     val songs: List<Song> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class Song(
     val id: String = "",
@@ -53,6 +58,7 @@ data class Song(
     val attachments: List<AttachmentMeta> = emptyList()
 )
 
+@Immutable
 @Serializable
 data class ProgramConfig(
     val enabled: Boolean = true,
@@ -67,6 +73,7 @@ data class ProgramConfig(
     val raw: RawProgram = RawProgram()
 )
 
+@Immutable
 @Serializable
 data class RawProgram(
     val sendMsb: Boolean = true,
@@ -76,6 +83,7 @@ data class RawProgram(
     val pc: Int = 0
 )
 
+@Immutable
 @Serializable
 data class CcItem(
     val id: String = "",
@@ -89,6 +97,7 @@ data class CcItem(
     val compFast: Boolean? = null
 )
 
+@Immutable
 @Serializable
 data class IRealChart(
     val title: String = "",
@@ -99,6 +108,7 @@ data class IRealChart(
     val raw: String = ""
 )
 
+@Immutable
 @Serializable
 data class AttachmentMeta(
     val id: String = "",
@@ -107,6 +117,7 @@ data class AttachmentMeta(
     val size: Long = 0L
 )
 
+@Immutable
 @Serializable
 data class SyncConfig(
     val enabled: Boolean = false,
@@ -155,7 +166,9 @@ data class CloudPullEnvelope(
     val data: String = ""
 )
 
+@Immutable
 data class MidiLogEntry(
+    val id: Long = 0L,
     val time: String,
     val modeText: String,
     val isSim: Boolean,

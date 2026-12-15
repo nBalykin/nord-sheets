@@ -2,6 +2,7 @@ package com.nordsheets.stage4.ui
 
 import android.app.Application
 import android.net.Uri
+import androidx.compose.runtime.Immutable
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nordsheets.stage4.charts.ChordTransposer
@@ -47,12 +48,14 @@ data class ToastEvent(
     val onAction: (() -> Unit)? = null
 )
 
+@Immutable
 data class PendingChartImportData(
     val irealInput: String = "",
     val textInput: String = "",
     val targetTab: Int = 0 // 0 = iReal, 1 = Text/URL
 )
 
+@Immutable
 data class MainUiState(
     val appState: AppState = DemoData.createDemoState(),
     val isLoaded: Boolean = false,

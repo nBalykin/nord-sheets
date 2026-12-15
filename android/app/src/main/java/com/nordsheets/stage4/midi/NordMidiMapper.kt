@@ -1,9 +1,11 @@
 package com.nordsheets.stage4.midi
 
+import androidx.compose.runtime.Immutable
 import com.nordsheets.stage4.model.ProgramConfig
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
+@Immutable
 data class ComputedNordMidi(
     val sendMsb: Boolean,
     val msb: Int,
@@ -13,6 +15,7 @@ data class ComputedNordMidi(
     val label: String
 )
 
+@Immutable
 data class LedSegmentState(
     val lit: Boolean,
     val opacity: Float

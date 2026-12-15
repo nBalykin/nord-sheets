@@ -9,6 +9,7 @@ import android.media.midi.MidiManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.runtime.Immutable
 import com.nordsheets.stage4.model.AppSettings
 import com.nordsheets.stage4.model.MidiLogEntry
 import com.nordsheets.stage4.model.Setlist
@@ -28,7 +29,9 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
+@Immutable
 data class MidiPortInfo(
     val id: String,
     val name: String,
@@ -42,6 +45,7 @@ enum class TxFlashMode {
     SIM
 }
 
+@Immutable
 data class MidiConnectionState(
     val midiSupported: Boolean = false,
     val ports: List<MidiPortInfo> = emptyList(),
@@ -65,6 +69,7 @@ class NordMidiEngine(
     private val midiDispatcher = Executors.newSingleThreadExecutor().asCoroutineDispatcher()
     private val scope = CoroutineScope(SupervisorJob() + midiDispatcher)
     private val timeFormat = SimpleDateFormat("HH:mm:ss.SSS", Locale.US)
+    private val nextLogId = AtomicLong(1L)
 
     private var openDevice: MidiDevice? = null
     private var openInputPort: MidiInputPort? = null
@@ -304,6 +309,7 @@ class NordMidiEngine(
 
         appendLog(
             MidiLogEntry(
+                id = nextLogId.getAndIncrement(),
                 time = timeStr,
                 modeText = modeText,
                 isSim = isSim,

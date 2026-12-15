@@ -1,5 +1,8 @@
 package com.nordsheets.stage4.midi
 
+import androidx.compose.runtime.Immutable
+
+@Immutable
 data class LayerFaderDef(
     val section: String,
     val layer: String,
@@ -7,6 +10,7 @@ data class LayerFaderDef(
     val label: String
 )
 
+@Immutable
 data class CcPresetDef(
     val cc: Int,
     val name: String
@@ -18,6 +22,7 @@ enum class HwPresetKind {
     COMPRESSOR
 }
 
+@Immutable
 data class HwPresetDef(
     val kind: HwPresetKind,
     val title: String

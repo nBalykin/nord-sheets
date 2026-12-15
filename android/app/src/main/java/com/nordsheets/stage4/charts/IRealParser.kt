@@ -1,22 +1,25 @@
 package com.nordsheets.stage4.charts
 
+import androidx.compose.runtime.Immutable
 import java.net.URLDecoder
 
+@Immutable
 sealed class IRealToken {
-    data class Comment(val text: String) : IRealToken()
-    data class TimeSig(val text: String) : IRealToken()
-    data class Section(val text: String) : IRealToken()
-    data class Ending(val value: String) : IRealToken()
-    data class Bar(val symbol: String) : IRealToken()
-    data class Symbol(val value: String) : IRealToken()
+    @Immutable data class Comment(val text: String) : IRealToken()
+    @Immutable data class TimeSig(val text: String) : IRealToken()
+    @Immutable data class Section(val text: String) : IRealToken()
+    @Immutable data class Ending(val value: String) : IRealToken()
+    @Immutable data class Bar(val symbol: String) : IRealToken()
+    @Immutable data class Symbol(val value: String) : IRealToken()
     data object Break : IRealToken()
     data object Repeat1 : IRealToken()
     data object Repeat2 : IRealToken()
     data object Slash : IRealToken()
     data object NoChord : IRealToken()
-    data class Chord(val text: String, val small: Boolean = false, val paren: Boolean = false) : IRealToken()
+    @Immutable data class Chord(val text: String, val small: Boolean = false, val paren: Boolean = false) : IRealToken()
 }
 
+@Immutable
 data class IRealBar(
     val section: String = "",
     val timeSig: String = "",
@@ -29,6 +32,7 @@ data class IRealBar(
     val lineBreak: Boolean = false
 )
 
+@Immutable
 data class ParsedIRealSong(
     val title: String,
     val composer: String,
@@ -46,6 +50,11 @@ object IRealParser {
     private val COMPRESSED_TOKEN_RE = Regex("""XyQ|LZ|Kcl""")
     private val HREF_RE = Regex("""href\s*=\s*(?:"((?:irealb|irealbook)://[^"]+)"|'((?:irealb|irealbook)://[^']+)')""", RegexOption.IGNORE_CASE)
     private val BARE_URL_RE = Regex("""(?:irealb|irealbook)://[^\s"'<>]+""", RegexOption.IGNORE_CASE)
+    private val MINOR_DASH_RE = Regex("""^([A-G](?:#|b)?)-""")
+    private val HALF_DIM_RE = Regex("""h(?=\d|$|/)""")
+    private val DIM_CIRCLE_RE = Regex("""o(?=\d|$|/)""")
+    private val BAD_PCT_RE = Regex("""%(?![0-9A-Fa-f]{2})""")
+    private val SCHEME_PREFIX_RE = Regex("""^(?:irealb|irealbook)://""", RegexOption.IGNORE_CASE)
 
     fun obfusc50(block: String): String {
         if (block.length < 50) return block
@@ -346,10 +355,10 @@ object IRealParser {
     fun formatIRealChordDisplay(chordText: String): String {
         if (chordText.startsWith("W/")) return "/" + chordText.substring(2)
         if (chordText == "W") return "/"
-        var s = chordText.replace(Regex("""^([A-G](?:#|b)?)-"""), "$1m")
+        var s = chordText.replace(MINOR_DASH_RE, "$1m")
         s = s.replace("^", "Δ")
-        s = s.replace(Regex("""h(?=\d|$|/)"""), "ø")
-        s = s.replace(Regex("""o(?=\d|$|/)"""), "°")
+        s = s.replace(HALF_DIM_RE, "ø")
+        s = s.replace(DIM_CIRCLE_RE, "°")
         return s
     }
 
@@ -366,7 +375,7 @@ object IRealParser {
             URLDecoder.decode(str.replace("+", "%2B"), "UTF-8")
         } catch (_: Exception) {
             try {
-                val fixed = str.replace("+", "%2B").replace(Regex("""%(?![0-9A-Fa-f]{2})"""), "%25")
+                val fixed = str.replace("+", "%2B").replace(BAD_PCT_RE, "%25")
                 URLDecoder.decode(fixed, "UTF-8")
             } catch (_: Exception) {
                 str
@@ -464,9 +473,8 @@ object IRealParser {
         }
 
         val songs = mutableListOf<ParsedIRealSong>()
-        val schemePrefixRe = Regex("""^(?:irealb|irealbook)://""", RegexOption.IGNORE_CASE)
         for (url in urls) {
-            val stripped = schemePrefixRe.replaceFirst(url, "")
+            val stripped = SCHEME_PREFIX_RE.replaceFirst(url, "")
             val decoded = safeDecodeURIComponent(stripped)
             val segments = decoded.split("===")
             for (seg in segments) {
