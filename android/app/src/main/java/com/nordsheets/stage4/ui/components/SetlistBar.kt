@@ -7,10 +7,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
@@ -87,12 +90,16 @@ fun SetlistBar(
                 Surface(
                     onClick = { setlistDropdownOpen = true },
                     color = NordColors.Card,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, NordColors.BorderStrong),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(42.dp)
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .padding(horizontal = 12.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
@@ -121,7 +128,7 @@ fun SetlistBar(
                     expanded = setlistDropdownOpen,
                     onDismissRequest = { setlistDropdownOpen = false },
                     containerColor = NordColors.CardHover,
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, NordColors.BorderStrong)
                 ) {
                     setlists.forEach { sl ->
@@ -146,11 +153,17 @@ fun SetlistBar(
             Surface(
                 onClick = onToggleMenu,
                 color = if (menuExpanded) NordColors.SurfaceHighest else NordColors.Card,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, NordColors.BorderStrong)
+                shape = CircleShape,
+                border = BorderStroke(1.dp, NordColors.BorderStrong),
+                modifier = Modifier.size(42.dp)
             ) {
-                Box(modifier = Modifier.padding(10.dp)) {
-                    Icon(Icons.Rounded.MoreVert, contentDescription = "Меню сет-листа", tint = NordColors.TextPrimary, modifier = Modifier.size(20.dp))
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.MoreVert,
+                        contentDescription = "Меню сет-листа",
+                        tint = if (menuExpanded) NordColors.TextPrimary else NordColors.TextMuted,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
             }
         }
@@ -163,37 +176,52 @@ fun SetlistBar(
         ) {
             // Stage / Edit Segmented Switch
             Surface(
-                color = NordColors.Card,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, NordColors.Border)
+                color = NordColors.BgElev,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, NordColors.BorderStrong),
+                modifier = Modifier.height(40.dp)
             ) {
-                Row(modifier = Modifier.padding(2.dp)) {
+                Row(modifier = Modifier.fillMaxHeight().padding(3.dp)) {
                     val stageActive = uiMode == UiMode.STAGE
                     Surface(
                         onClick = { onSetUiMode(UiMode.STAGE) },
-                        color = if (stageActive) NordColors.NordRed else Color.Transparent,
-                        shape = RoundedCornerShape(8.dp)
+                        color = if (stageActive) Color(0xFF454A54) else Color.Transparent,
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxHeight()
                     ) {
-                        Text(
-                            text = "Сцена",
-                            color = if (stageActive) Color.White else NordColors.TextMuted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 13.dp)
+                        ) {
+                            Text(
+                                text = "Сцена",
+                                color = if (stageActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                     Surface(
                         onClick = { onSetUiMode(UiMode.EDIT) },
                         color = if (!stageActive) NordColors.SurfaceHighest else Color.Transparent,
-                        shape = RoundedCornerShape(8.dp)
+                        shape = CircleShape,
+                        modifier = Modifier.fillMaxHeight()
                     ) {
-                        Text(
-                            text = "Правка",
-                            color = if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                        )
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 13.dp)
+                        ) {
+                            Text(
+                                text = "Правка",
+                                color = if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
+                            )
+                        }
                     }
                 }
             }
@@ -204,25 +232,28 @@ fun SetlistBar(
             Surface(
                 onClick = onOpenGigBuilder,
                 color = NordColors.BlueBg,
-                shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, NordColors.Blue.copy(alpha = 0.45f))
+                shape = CircleShape,
+                border = BorderStroke(1.dp, NordColors.Blue.copy(alpha = 0.34f)),
+                modifier = Modifier.height(40.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
                         contentDescription = "Сборка сет-листа",
-                        tint = NordColors.Blue,
-                        modifier = Modifier.size(18.dp)
+                        tint = Color(0xFFBAE6FD),
+                        modifier = Modifier.size(17.dp)
                     )
                     Text(
                         text = "Сборка",
-                        color = NordColors.Blue,
+                        color = Color(0xFFBAE6FD),
                         fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
                         softWrap = false
                     )
@@ -232,18 +263,27 @@ fun SetlistBar(
             // + Song
             Surface(
                 onClick = onAddSong,
-                color = NordColors.NordRed,
-                shape = RoundedCornerShape(10.dp)
+                color = NordColors.NordRedTonal,
+                shape = CircleShape,
+                border = BorderStroke(1.dp, NordColors.NordRedBright.copy(alpha = 0.32f)),
+                modifier = Modifier.height(40.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .padding(horizontal = 13.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Добавить песню", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = "Добавить песню",
+                        tint = NordColors.NordRedOnTonal,
+                        modifier = Modifier.size(17.dp)
+                    )
                     Text(
                         text = "Песня",
-                        color = Color.White,
+                        color = NordColors.NordRedOnTonal,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -261,7 +301,7 @@ fun SetlistBar(
         ) {
             Surface(
                 color = NordColors.Card,
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(14.dp),
                 border = BorderStroke(1.dp, NordColors.BorderStrong),
                 modifier = Modifier.fillMaxWidth()
             ) {

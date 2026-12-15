@@ -78,7 +78,7 @@ fun BottomTransportBar(
                 Surface(
                     color = NordColors.AmberBg,
                     border = BorderStroke(1.dp, NordColors.Amber.copy(alpha = 0.35f)),
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(start = 10.dp, end = 10.dp, top = 8.dp)
@@ -102,7 +102,7 @@ fun BottomTransportBar(
                     onClick = onNext,
                     enabled = nextSong != null,
                     color = NordColors.Card,
-                    shape = RoundedCornerShape(10.dp),
+                    shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, NordColors.Border),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -218,9 +218,9 @@ fun BottomTransportBar(
                             if (activeHasChart && !chartsFocusActive && activeSong != null) {
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(7.dp))
+                                        .clip(RoundedCornerShape(8.dp))
                                         .background(NordColors.NordRedTonal)
-                                        .border(1.dp, NordColors.NordRedBright.copy(alpha = 0.4f), RoundedCornerShape(7.dp))
+                                        .border(1.dp, NordColors.NordRedBright.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
                                         .clickable { onOpenQuickChart(activeSong.id) }
                                         .padding(4.dp)
                                 ) {
