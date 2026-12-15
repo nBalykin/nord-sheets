@@ -34,42 +34,38 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Decode optional Release Keystore
+      - name: Decode Release Keystore
         shell: bash
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
-            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          else
-            echo "No RELEASE_KEYSTORE_BASE64 secret set; Release APK will use debug signing."
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 secret is not set; refusing to build an unsigned/improperly signed Release APK."
+            exit 1
           fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
 
       - name: Run Unit Tests
-        run: gradle testDebugUnitTest --no-daemon
+        run: gradle testReleaseUnitTest --no-daemon
 
-      - name: Build Debug & Release APKs
+      - name: Build Release APK
         env:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
-        run: gradle assembleDebug assembleRelease --no-daemon
+        run: gradle assembleRelease --no-daemon
 
-      - name: Verify APK signing certificates
+      - name: Verify APK signing certificate
         working-directory: .
         run: |
           BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          echo "== Release APK =="
           "$BT/apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk
-          echo "== Debug APK =="
-          "$BT/apksigner" verify --print-certs android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: Prepare APK outputs
         working-directory: .
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/debug/app-debug.apk dist/nord-sheets-stage4-debug.apk
           cp android/app/build/outputs/apk/release/app-release.apk dist/nord-sheets-stage4-release.apk
 
       - name: Upload APK artifacts
@@ -87,4 +83,3 @@ jobs:
           prerelease: true
           files: |
             dist/nord-sheets-stage4-release.apk
-            dist/nord-sheets-stage4-debug.apk
