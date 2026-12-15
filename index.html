@@ -951,8 +951,19 @@
     overflow: hidden;
   }
   .transport-center:hover { border-color: var(--nord-red); }
-  .transport-song-title {
+  .transport-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
     width: 100%;
+    min-width: 0;
+  }
+  .transport-song-title {
+    width: auto;
+    max-width: 100%;
+    flex: 0 1 auto;
+    min-width: 0;
     text-align: center;
     font-weight: 700;
     font-size: 1.12rem;
@@ -960,6 +971,33 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+  }
+  .transport-chart-btn {
+    min-height: 26px;
+    height: 26px;
+    padding: 0 7px;
+    border-radius: 999px;
+    flex-shrink: 0;
+    background: var(--nord-red-tonal);
+    border: 1px solid rgba(239, 59, 71, 0.36);
+    color: var(--nord-red-on-tonal);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .transport-chart-btn:hover {
+    background: rgba(220, 38, 50, 0.28);
+    border-color: rgba(239, 59, 71, 0.6);
+    color: #fff;
+  }
+  .quick-chart-body {
+    padding: 10px 12px 14px;
+    gap: 10px;
+  }
+  .quick-chart-body .charts-toolbar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
   }
   .transport-meta-row {
     display: flex;
@@ -3478,7 +3516,12 @@
   <div class="transport-inner">
     <button id="btnPrevSong" type="button" class="transport-btn" aria-label="Предыдущая песня" title="Предыдущая песня (←)">◀</button>
     <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Повторно отправить MIDI (Space)">
-      <div id="transportTitle" class="transport-song-title">Выберите песню</div>
+      <div class="transport-title-row">
+        <div id="transportTitle" class="transport-song-title">Выберите песню</div>
+        <button id="btnTransportOpenChart" type="button" class="transport-chart-btn hidden" title="Открыть ноты" aria-label="Открыть ноты">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        </button>
+      </div>
       <div class="transport-meta-row">
         <span id="transportBadge" class="transport-badge">—</span>
         <span id="transportCounter" class="transport-counter hidden"></span>
@@ -3977,6 +4020,17 @@
         <button id="btnApplyChartImport" type="button" class="btn-primary">Импортировать</button>
       </div>
     </div>
+  </div>
+</div>
+
+<!-- Quick Song Charts Modal (without switching setlist to Пюпитр mode) -->
+<div id="quickChartModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="quickChartModalTitle" style="z-index:46;">
+  <div class="modal modal-wide">
+    <div class="modal-header">
+      <h2 id="quickChartModalTitle">Ноты</h2>
+      <button id="btnCloseQuickChart" type="button" class="btn-ghost modal-close-btn" aria-label="Закрыть">✕</button>
+    </div>
+    <div id="quickChartBody" class="modal-body quick-chart-body"></div>
   </div>
 </div>
 
@@ -5199,7 +5253,12 @@
     transportBadge: document.getElementById('transportBadge'),
     transportCounter: document.getElementById('transportCounter'),
     transportTitle: document.getElementById('transportTitle'),
+    btnTransportOpenChart: document.getElementById('btnTransportOpenChart'),
     transportNote: document.getElementById('transportNote'),
+    quickChartModalBackdrop: document.getElementById('quickChartModalBackdrop'),
+    quickChartModalTitle: document.getElementById('quickChartModalTitle'),
+    btnCloseQuickChart: document.getElementById('btnCloseQuickChart'),
+    quickChartBody: document.getElementById('quickChartBody'),
 
     songModalBackdrop: document.getElementById('songModalBackdrop'),
     songModalTitle: document.getElementById('songModalTitle'),
@@ -6397,15 +6456,28 @@
     card.appendChild(grid);
   }
 
-  function saveChartFontSize(nextSize) {
+  function songHasCharts(song) {
+    return Boolean(
+      song && (
+        (song.ireal && song.ireal.raw)
+        || (song.chartText && song.chartText.trim())
+        || (Array.isArray(song.attachments) && song.attachments.length > 0)
+      )
+    );
+  }
+
+  function saveChartFontSize(nextSize, targetEl = el.chartsStagePanel) {
     chartFontSize = Math.max(13, Math.min(30, nextSize));
     try { localStorage.setItem(CHART_FONT_KEY, String(chartFontSize)); } catch {}
-    const textEl = el.chartsStagePanel.querySelector('.chart-text-view');
-    if (textEl) textEl.style.fontSize = `${chartFontSize}px`;
-    const irealCard = el.chartsStagePanel.querySelector('.ireal-chart-card');
-    if (irealCard) irealCard.style.setProperty('--ireal-font-size', `${chartFontSize}px`);
-    const lblEl = el.chartsStagePanel.querySelector('.charts-font-label');
-    if (lblEl) lblEl.textContent = `${chartFontSize}`;
+    const roots = new Set([el.chartsStagePanel, targetEl].filter(Boolean));
+    roots.forEach(root => {
+      const textEl = root.querySelector('.chart-text-view');
+      if (textEl) textEl.style.fontSize = `${chartFontSize}px`;
+      const irealCard = root.querySelector('.ireal-chart-card');
+      if (irealCard) irealCard.style.setProperty('--ireal-font-size', `${chartFontSize}px`);
+      const lblEl = root.querySelector('.charts-font-label');
+      if (lblEl) lblEl.textContent = `${chartFontSize}`;
+    });
   }
 
   function buildChartSignature(song) {
@@ -6415,7 +6487,7 @@
     return `${song.id}|${song.title}|${song.key}|${song.bpm}|t:${song.chartTranspose || 0}|${activeChartFilter}|${irealSig}|${(song.chartText || '').length}:${song.chartText || ''}|${attSig}`;
   }
 
-  function applyLiveTranspose(song, delta, reset = false) {
+  function applyLiveTranspose(song, delta, reset = false, targetEl = el.chartsStagePanel) {
     if (!song) return;
     const prev = clampTranspose(song.chartTranspose ?? 0);
     let next = reset ? 0 : prev + delta;
@@ -6424,36 +6496,40 @@
     song.chartTranspose = next;
     touchAndSaveState();
 
-    const badge = el.chartsStagePanel.querySelector('.charts-transpose-badge');
-    if (badge) {
-      badge.textContent = formatTransposeBadgeText(next);
-      badge.classList.toggle('shifted', next !== 0);
-    }
-    const metaExtraEl = el.chartsStagePanel.querySelector('.charts-song-meta-extra');
-    if (metaExtraEl) {
-      const txt = formatSongToolbarMeta(song);
-      metaExtraEl.textContent = txt;
-      metaExtraEl.classList.toggle('hidden', !txt);
-    }
-    const irealCard = el.chartsStagePanel.querySelector('.ireal-chart-card');
-    if (irealCard) renderIRealCardContent(irealCard, song);
-    const textEl = el.chartsStagePanel.querySelector('.chart-text-view');
-    if (textEl) textEl.innerHTML = renderFormattedChartText(song.chartText, next);
+    const roots = new Set([el.chartsStagePanel, targetEl].filter(Boolean));
+    roots.forEach(root => {
+      const badge = root.querySelector('.charts-transpose-badge');
+      if (badge) {
+        badge.textContent = formatTransposeBadgeText(next);
+        badge.classList.toggle('shifted', next !== 0);
+      }
+      const metaExtraEl = root.querySelector('.charts-song-meta-extra');
+      if (metaExtraEl) {
+        const txt = formatSongToolbarMeta(song);
+        metaExtraEl.textContent = txt;
+        metaExtraEl.classList.toggle('hidden', !txt);
+      }
+      const irealCard = root.querySelector('.ireal-chart-card');
+      if (irealCard) renderIRealCardContent(irealCard, song);
+      const textEl = root.querySelector('.chart-text-view');
+      if (textEl) textEl.innerHTML = renderFormattedChartText(song.chartText, next);
+    });
 
     activeChartRenderSig = buildChartSignature(song);
     triggerHaptic('tap');
   }
 
-  async function renderChartsStage(song, { force = false } = {}) {
+  async function renderChartsStage(song, { force = false, targetEl = el.chartsStagePanel } = {}) {
+    const isMainStage = targetEl === el.chartsStagePanel;
     const sig = buildChartSignature(song);
-    if (!force && sig === activeChartRenderSig && el.chartsStagePanel.childElementCount > 0) {
+    if (isMainStage && !force && sig === activeChartRenderSig && targetEl.childElementCount > 0) {
       return;
     }
-    activeChartRenderSig = sig;
+    if (isMainStage) activeChartRenderSig = sig;
     const renderSeq = ++chartsRenderSeq;
 
     revokeChartObjectUrls();
-    el.chartsStagePanel.innerHTML = '';
+    targetEl.innerHTML = '';
 
     const sl = getActiveSetlist();
     if (!sl || sl.songs.length === 0) {
@@ -6466,7 +6542,7 @@
       btnAdd.textContent = '+ Добавить первую песню';
       btnAdd.addEventListener('click', () => openSongModal(null, { focusCharts: true }));
       emptySl.appendChild(btnAdd);
-      el.chartsStagePanel.appendChild(emptySl);
+      targetEl.appendChild(emptySl);
       return;
     }
 
@@ -6474,7 +6550,7 @@
       const pick = document.createElement('div');
       pick.className = 'charts-empty-state';
       pick.textContent = 'Выберите песню кнопками навигации внизу.';
-      el.chartsStagePanel.appendChild(pick);
+      targetEl.appendChild(pick);
       return;
     }
 
@@ -6521,7 +6597,7 @@
         b.title = label;
         b.addEventListener('click', () => {
           activeChartFilter = key;
-          renderChartsStage(song, { force: true });
+          renderChartsStage(song, { force: true, targetEl });
         });
         return b;
       };
@@ -6545,21 +6621,21 @@
       btnTransDown.className = 'charts-transpose-btn';
       btnTransDown.textContent = '-1';
       btnTransDown.title = 'Транспонировать на полтона вниз';
-      btnTransDown.addEventListener('click', () => applyLiveTranspose(song, -1));
+      btnTransDown.addEventListener('click', () => applyLiveTranspose(song, -1, false, targetEl));
 
       const btnTransReset = document.createElement('button');
       btnTransReset.type = 'button';
       btnTransReset.className = 'charts-transpose-badge' + (transposeShift !== 0 ? ' shifted' : '');
       btnTransReset.textContent = formatTransposeBadgeText(transposeShift);
       btnTransReset.title = 'Сбросить транспозицию (0)';
-      btnTransReset.addEventListener('click', () => applyLiveTranspose(song, 0, true));
+      btnTransReset.addEventListener('click', () => applyLiveTranspose(song, 0, true, targetEl));
 
       const btnTransUp = document.createElement('button');
       btnTransUp.type = 'button';
       btnTransUp.className = 'charts-transpose-btn';
       btnTransUp.textContent = '+1';
       btnTransUp.title = 'Транспонировать на полтона вверх';
-      btnTransUp.addEventListener('click', () => applyLiveTranspose(song, 1));
+      btnTransUp.addEventListener('click', () => applyLiveTranspose(song, 1, false, targetEl));
 
       transGroup.append(btnTransDown, btnTransReset, btnTransUp);
 
@@ -6568,7 +6644,7 @@
       btnDec.className = 'charts-font-btn';
       btnDec.textContent = 'A-';
       btnDec.title = 'Уменьшить шрифт цифровки';
-      btnDec.addEventListener('click', () => saveChartFontSize(chartFontSize - 2));
+      btnDec.addEventListener('click', () => saveChartFontSize(chartFontSize - 2, targetEl));
 
       const lblSize = document.createElement('span');
       lblSize.className = 'charts-font-label';
@@ -6579,7 +6655,7 @@
       btnInc.className = 'charts-font-btn';
       btnInc.textContent = 'A+';
       btnInc.title = 'Увеличить шрифт цифровки';
-      btnInc.addEventListener('click', () => saveChartFontSize(chartFontSize + 2));
+      btnInc.addEventListener('click', () => saveChartFontSize(chartFontSize + 2, targetEl));
 
       right.append(transGroup, btnDec, lblSize, btnInc);
     }
@@ -6594,11 +6670,11 @@
     right.appendChild(btnEditChart);
 
     toolbar.append(left, right);
-    el.chartsStagePanel.appendChild(toolbar);
+    targetEl.appendChild(toolbar);
 
     const body = document.createElement('div');
     body.className = 'charts-body';
-    el.chartsStagePanel.appendChild(body);
+    targetEl.appendChild(body);
 
     if (!hasIreal && !hasText && atts.length === 0) {
       const emptyChart = document.createElement('div');
@@ -6767,10 +6843,34 @@
     el.chartsStagePanel.classList.toggle('hidden', !showFocus);
 
     if (showFocus) {
+      closeQuickChartModal();
       renderChartsStage(activeSong, { force });
     } else {
       chartsRenderSeq++;
       activeChartRenderSig = '';
+      if (el.quickChartModalBackdrop.classList.contains('hidden')) {
+        revokeChartObjectUrls();
+      }
+    }
+  }
+
+  function openQuickChartModal() {
+    const sl = getActiveSetlist();
+    const song = sl?.songs.find(s => s.id === activeSongId);
+    if (!song) return;
+    activeChartFilter = 'all';
+    el.quickChartModalTitle.textContent = song.title;
+    el.quickChartModalBackdrop.classList.remove('hidden');
+    renderChartsStage(song, { force: true, targetEl: el.quickChartBody });
+    triggerHaptic('tap');
+  }
+
+  function closeQuickChartModal() {
+    if (el.quickChartModalBackdrop.classList.contains('hidden')) return;
+    el.quickChartModalBackdrop.classList.add('hidden');
+    el.quickChartBody.innerHTML = '';
+    if (!isChartsFocusActive()) {
+      chartsRenderSeq++;
       revokeChartObjectUrls();
     }
   }
@@ -6957,6 +7057,7 @@
       el.transportCounter.textContent = songs.length ? `0/${songs.length}` : '';
       el.transportCounter.classList.toggle('hidden', !songs.length);
       el.transportTitle.textContent = songs.length ? 'Выберите песню' : 'Сет-лист пуст';
+      el.btnTransportOpenChart.classList.add('hidden');
       el.transportNote.textContent = '';
       el.transportNote.classList.add('hidden');
       document.body.classList.remove('has-transport-note');
@@ -6968,6 +7069,8 @@
     el.transportCounter.textContent = `${idx + 1}/${songs.length}`;
     el.transportCounter.classList.remove('hidden');
     el.transportTitle.textContent = song.title;
+    const showQuickChartBtn = songHasCharts(song) && !(sl && sl.chartsMode && chartsFocusActive);
+    el.btnTransportOpenChart.classList.toggle('hidden', !showQuickChartBtn);
 
     const noteText = (song.note || '').trim();
     if (noteText) {
@@ -8283,6 +8386,15 @@
     renderSetlistSelect();
     renderSongs();
     closeSongModal();
+    if (!el.quickChartModalBackdrop.classList.contains('hidden')) {
+      const updated = sl.songs.find(s => s.id === activeSongId);
+      if (updated) {
+        el.quickChartModalTitle.textContent = updated.title;
+        renderChartsStage(updated, { force: true, targetEl: el.quickChartBody });
+      } else {
+        closeQuickChartModal();
+      }
+    }
     triggerHaptic('confirm');
     showToast('Песня сохранена');
   }
@@ -10152,10 +10264,19 @@
   // Transport
   el.btnPrevSong.addEventListener('click', () => stepSong(-1));
   el.btnNextSong.addEventListener('click', () => stepSong(1));
-  el.transportCenter.addEventListener('click', () => {
+  el.transportCenter.addEventListener('click', e => {
+    if (e.target.closest('#btnTransportOpenChart')) return;
     const sl = getActiveSetlist();
     const song = sl?.songs.find(s => s.id === activeSongId) || sl?.songs[0];
     if (song) handleSongPress(song.id);
+  });
+  el.btnTransportOpenChart.addEventListener('click', e => {
+    e.stopPropagation();
+    openQuickChartModal();
+  });
+  el.btnCloseQuickChart.addEventListener('click', closeQuickChartModal);
+  el.quickChartModalBackdrop.addEventListener('click', e => {
+    if (e.target === el.quickChartModalBackdrop) closeQuickChartModal();
   });
 
   // Song modal events
@@ -10525,16 +10646,21 @@
     const isTyping = tag === 'input' || tag === 'textarea' || tag === 'select';
     const songModalOpen = !el.songModalBackdrop.classList.contains('hidden');
     const chartImportModalOpen = !el.chartImportModalBackdrop.classList.contains('hidden');
+    const quickChartModalOpen = !el.quickChartModalBackdrop.classList.contains('hidden');
     const settingsModalOpen = !el.settingsModalBackdrop.classList.contains('hidden');
     const organizerModalOpen = !el.organizerModalBackdrop.classList.contains('hidden');
 
-    if (chartImportModalOpen || songModalOpen || settingsModalOpen || organizerModalOpen) {
+    if (chartImportModalOpen || songModalOpen || quickChartModalOpen || settingsModalOpen || organizerModalOpen) {
       if (e.key === 'Escape') {
         if (chartImportModalOpen) {
           closeChartImportModal();
           return;
         }
-        if (songModalOpen) closeSongModal();
+        if (songModalOpen) {
+          closeSongModal();
+          return;
+        }
+        if (quickChartModalOpen) closeQuickChartModal();
         if (settingsModalOpen) closeSettings();
         if (organizerModalOpen) closeOrganizerModal();
         return;
