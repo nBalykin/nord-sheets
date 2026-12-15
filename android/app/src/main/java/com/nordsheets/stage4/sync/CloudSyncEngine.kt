@@ -1,6 +1,7 @@
 package com.nordsheets.stage4.sync
 
 import com.nordsheets.stage4.model.AppState
+import com.nordsheets.stage4.model.CloudCompressedPayload
 import com.nordsheets.stage4.model.CloudCreateResponse
 import com.nordsheets.stage4.model.CloudPullEnvelope
 import com.nordsheets.stage4.model.CloudSyncPayload
@@ -15,11 +16,16 @@ import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import java.io.ByteArrayInputStream
+import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.concurrent.TimeUnit
+import java.util.zip.GZIPInputStream
+import java.util.zip.GZIPOutputStream
 
 enum class SyncUiState {
     OFF,
@@ -110,28 +116,73 @@ object CloudSyncEngine {
         return "ns4_" + bytes.joinToString("") { "%02x".format(it) }
     }
 
-    private fun buildCloudPayload(state: AppState): CloudSyncPayload {
-        val sanitized = state.copy(
-            settings = state.settings.copy(
-                selectedPortId = "",
-                selectedPortName = ""
-            )
+    private fun sanitizeStateForCloud(state: AppState): AppState = state.copy(
+        settings = state.settings.copy(
+            selectedPortId = "",
+            selectedPortName = ""
         )
-        return CloudSyncPayload(
+    )
+
+    private fun buildCloudPayload(state: AppState): CloudSyncPayload = CloudSyncPayload(
+        app = "nord-sheets",
+        updatedAt = state.updatedAt,
+        state = sanitizeStateForCloud(state)
+    )
+
+    internal fun encodeGzipBase64(plainText: String): String {
+        val raw = plainText.toByteArray(Charsets.UTF_8)
+        val baos = ByteArrayOutputStream()
+        GZIPOutputStream(baos).use { gzip ->
+            gzip.write(raw)
+        }
+        return Base64.getEncoder().encodeToString(baos.toByteArray())
+    }
+
+    internal fun decodeGzipBase64(encoded: String): String {
+        val compressed = Base64.getDecoder().decode(encoded)
+        GZIPInputStream(ByteArrayInputStream(compressed)).use { gzip ->
+            return gzip.readBytes().toString(Charsets.UTF_8)
+        }
+    }
+
+    internal fun serializeTextDbPayload(state: AppState): String {
+        val sanitized = sanitizeStateForCloud(state)
+        val stateJson = NordJson.encodeToString(AppState.serializer(), sanitized)
+        val compressed = encodeGzipBase64(stateJson)
+        val env = CloudCompressedPayload(
             app = "nord-sheets",
             updatedAt = state.updatedAt,
-            state = sanitized
+            enc = "gzip-b64",
+            data = compressed
         )
+        return NordJson.encodeToString(CloudCompressedPayload.serializer(), env)
+    }
+
+    internal fun parsePullEnvelope(body: String): CloudPullResult {
+        val env = NordJson.decodeFromString<CloudPullEnvelope>(body)
+        val remoteState = when {
+            env.enc == "gzip-b64" && env.data.isNotBlank() -> {
+                val decodedJson = decodeGzipBase64(env.data)
+                NordJson.decodeFromString<AppState>(decodedJson)
+            }
+            env.state != null -> env.state
+            else -> error("В облаке нет данных сет-листов")
+        }
+        val ts = when {
+            env.updatedAt > 0L -> env.updatedAt
+            remoteState.updatedAt > 0L -> remoteState.updatedAt
+            else -> 0L
+        }
+        return CloudPullResult(updatedAt = ts, state = remoteState)
     }
 
     suspend fun createRoom(cfg: SyncConfig, state: AppState): Result<CloudCreateResult> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val payload = buildCloudPayload(state)
-                val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
-
                 when (cfg.provider) {
                     "custom" -> {
+                        val payload = buildCloudPayload(state)
+                        val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
                         val base = cfg.apiBaseUrl.trimEnd('/')
                         if (base.isBlank()) error("Укажите URL сервера синхронизации")
                         val req = Request.Builder()
@@ -153,18 +204,22 @@ object CloudSyncEngine {
 
                     "textdb" -> {
                         val roomId = generateSyncRoomId()
+                        val payloadJson = serializeTextDbPayload(state)
                         val req = Request.Builder()
                             .url("$TEXTDB_API_URL/${encodeUrlPart(roomId)}")
+                            .header("Connection", "close")
                             .post(createPlainTextBody(payloadJson))
                             .build()
                         executeWithRetry(req).use { resp ->
                             if (!resp.isSuccessful) error("Облако вернуло HTTP ${resp.code}")
                             resp.body?.string()
-                            CloudCreateResult(roomId = roomId, writeKey = "", updatedAt = payload.updatedAt)
+                            CloudCreateResult(roomId = roomId, writeKey = "", updatedAt = state.updatedAt)
                         }
                     }
 
                     else -> {
+                        val payload = buildCloudPayload(state)
+                        val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
                         val req = Request.Builder()
                             .url(JSONBLOB_API_URL)
                             .post(createJsonBody(payloadJson))
@@ -192,19 +247,15 @@ object CloudSyncEngine {
                     "textdb" -> "$TEXTDB_API_URL/${encodeUrlPart(cfg.roomId)}"
                     else -> "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
                 }
-                val req = Request.Builder().url(url).get().build()
-                executeWithRetry(req).use { resp ->
+                val builder = Request.Builder().url(url).get()
+                if (cfg.provider == "textdb") {
+                    builder.header("Connection", "close")
+                }
+                executeWithRetry(builder.build()).use { resp ->
                     if (!resp.isSuccessful) error("HTTP ${resp.code}")
                     val body = resp.body?.string().orEmpty()
                     if (body.isBlank()) error("В облаке нет данных сет-листов")
-                    val env = NordJson.decodeFromString<CloudPullEnvelope>(body)
-                    val remoteState = env.state ?: error("В облаке нет данных сет-листов")
-                    val ts = when {
-                        env.updatedAt > 0L -> env.updatedAt
-                        remoteState.updatedAt > 0L -> remoteState.updatedAt
-                        else -> 0L
-                    }
-                    CloudPullResult(updatedAt = ts, state = remoteState)
+                    parsePullEnvelope(body)
                 }
             }
         }
@@ -212,12 +263,11 @@ object CloudSyncEngine {
     suspend fun pushRoom(cfg: SyncConfig, state: AppState): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val payload = buildCloudPayload(state)
-                val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
-                val bodyKb = maxOf(1, (payloadJson.toByteArray(Charsets.UTF_8).size + 512) / 1024)
-
                 when (cfg.provider) {
                     "custom" -> {
+                        val payload = buildCloudPayload(state)
+                        val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
+                        val bodyKb = maxOf(1, (payloadJson.toByteArray(Charsets.UTF_8).size + 512) / 1024)
                         val url = "${cfg.apiBaseUrl.trimEnd('/')}/api/sync/${encodeUrlPart(cfg.roomId)}"
                         val builder = Request.Builder()
                             .url(url)
@@ -232,9 +282,12 @@ object CloudSyncEngine {
                     }
 
                     "textdb" -> {
+                        val payloadJson = serializeTextDbPayload(state)
+                        val bodyKb = maxOf(1, (payloadJson.toByteArray(Charsets.UTF_8).size + 512) / 1024)
                         val url = "$TEXTDB_API_URL/${encodeUrlPart(cfg.roomId)}"
                         val req = Request.Builder()
                             .url(url)
+                            .header("Connection", "close")
                             .post(createPlainTextBody(payloadJson))
                             .build()
                         executeWithRetry(req).use { resp ->
@@ -246,6 +299,9 @@ object CloudSyncEngine {
                     }
 
                     else -> {
+                        val payload = buildCloudPayload(state)
+                        val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
+                        val bodyKb = maxOf(1, (payloadJson.toByteArray(Charsets.UTF_8).size + 512) / 1024)
                         val url = "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
                         val req = Request.Builder()
                             .url(url)

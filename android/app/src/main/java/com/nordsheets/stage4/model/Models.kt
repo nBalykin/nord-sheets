@@ -132,6 +132,14 @@ data class CloudSyncPayload(
 )
 
 @Serializable
+data class CloudCompressedPayload(
+    val app: String = "nord-sheets",
+    val updatedAt: Long = 0L,
+    val enc: String = "gzip-b64",
+    val data: String
+)
+
+@Serializable
 data class CloudCreateResponse(
     val id: String = "",
     val writeKey: String = "",
@@ -142,7 +150,9 @@ data class CloudCreateResponse(
 data class CloudPullEnvelope(
     val id: String = "",
     val updatedAt: Long = 0L,
-    val state: AppState? = null
+    val state: AppState? = null,
+    val enc: String = "",
+    val data: String = ""
 )
 
 data class MidiLogEntry(

@@ -1,6 +1,7 @@
 package com.nordsheets.stage4
 
 import com.nordsheets.stage4.model.AppState
+import com.nordsheets.stage4.model.CloudSyncPayload
 import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.NordJson
 import com.nordsheets.stage4.model.SyncConfig
@@ -49,6 +50,39 @@ class SyncAndStateTest {
         val body = CloudSyncEngine.createPlainTextBody("{\"ok\":true}")
         assertEquals("text/plain", body.contentType()?.toString())
         assertEquals(11L, body.contentLength())
+    }
+
+    @Test
+    fun textdbPayload_gzipBase64RoundTripAndLegacyFallback() {
+        val demo = DemoData.createDemoState()
+        val bigSongs = (1..25).map { idx ->
+            demo.setlists.first().songs.first().copy(
+                id = "song_$idx",
+                title = "Song Number $idx",
+                chartText = "[Verse]\nAm F C G\nSample chord chart line $idx repeated for compression test.\n"
+            )
+        }
+        val state = demo.copy(
+            updatedAt = 1797340000000L,
+            setlists = listOf(demo.setlists.first().copy(songs = bigSongs))
+        )
+
+        val compressedJson = CloudSyncEngine.serializeTextDbPayload(state)
+        val rawJson = NordJson.encodeToString(
+            CloudSyncPayload.serializer(),
+            CloudSyncPayload(app = "nord-sheets", updatedAt = state.updatedAt, state = state)
+        )
+        assertTrue(compressedJson.contains("\"enc\":\"gzip-b64\""))
+        assertTrue("Compressed payload should be much smaller than raw", compressedJson.length < rawJson.length / 2)
+
+        val pulledCompressed = CloudSyncEngine.parsePullEnvelope(compressedJson)
+        assertEquals(state.updatedAt, pulledCompressed.updatedAt)
+        assertEquals(25, pulledCompressed.state.setlists.first().songs.size)
+        assertEquals("Song Number 12", pulledCompressed.state.setlists.first().songs[11].title)
+
+        val pulledLegacy = CloudSyncEngine.parsePullEnvelope(rawJson)
+        assertEquals(state.updatedAt, pulledLegacy.updatedAt)
+        assertEquals(25, pulledLegacy.state.setlists.first().songs.size)
     }
 
     @Test

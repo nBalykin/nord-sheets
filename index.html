@@ -8763,6 +8763,50 @@
     return 'ns4_' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
   }
 
+  async function gzipBase64Encode(str) {
+    if (typeof CompressionStream !== 'function' || typeof TextEncoder !== 'function') return null;
+    try {
+      const bytes = new TextEncoder().encode(str);
+      const stream = new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));
+      const buf = await new Response(stream).arrayBuffer();
+      const out = new Uint8Array(buf);
+      let bin = '';
+      for (let i = 0; i < out.length; i += 0x8000) {
+        bin += String.fromCharCode(...out.subarray(i, i + 0x8000));
+      }
+      return btoa(bin);
+    } catch {
+      return null;
+    }
+  }
+
+  async function gzipBase64Decode(b64) {
+    if (typeof DecompressionStream !== 'function') {
+      throw new Error('Браузер не поддерживает DecompressionStream');
+    }
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return await new Response(stream).text();
+  }
+
+  async function buildTextDbPayloadString(payload) {
+    const rawStr = JSON.stringify(payload);
+    const stateStr = JSON.stringify(payload.state);
+    const compressed = await gzipBase64Encode(stateStr);
+    if (compressed) {
+      const envStr = JSON.stringify({
+        app: payload.app || 'nord-sheets',
+        updatedAt: payload.updatedAt,
+        enc: 'gzip-b64',
+        data: compressed
+      });
+      if (envStr.length < rawStr.length) return envStr;
+    }
+    return rawStr;
+  }
+
   async function cloudCreateRoom(cfg) {
     const payload = buildCloudPayload();
     if (cfg.provider === 'custom') {
@@ -8784,10 +8828,11 @@
 
     if (cfg.provider === 'textdb') {
       const roomId = generateSyncRoomId();
+      const bodyStr = await buildTextDbPayloadString(payload);
       const res = await fetchWithTimeout(`${TEXTDB_API_URL}/${encodeURIComponent(roomId)}`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify(payload)
+        body: bodyStr
       });
       if (!res.ok) throw new Error(`Облако вернуло HTTP ${res.status}`);
       await res.text();
@@ -8821,16 +8866,22 @@
     const data = cfg.provider === 'textdb'
       ? JSON.parse(await res.text())
       : await res.json();
-    if (!data || !data.state) throw new Error('В облаке нет данных сет-листов');
+    let remoteState = data?.state || null;
+    if (!remoteState && data?.enc === 'gzip-b64' && typeof data.data === 'string' && data.data) {
+      remoteState = JSON.parse(await gzipBase64Decode(data.data));
+    }
+    if (!remoteState) throw new Error('В облаке нет данных сет-листов');
     return {
-      updatedAt: Number(data.updatedAt ?? data.state?.updatedAt) || 0,
-      state: data.state
+      updatedAt: Number(data.updatedAt ?? remoteState?.updatedAt) || 0,
+      state: remoteState
     };
   }
 
   async function cloudPushRoom(cfg) {
     const payload = buildCloudPayload();
-    const bodyStr = JSON.stringify(payload);
+    const bodyStr = cfg.provider === 'textdb'
+      ? await buildTextDbPayloadString(payload)
+      : JSON.stringify(payload);
     const bodyKb = Math.max(1, Math.round(bodyStr.length / 1024));
     if (cfg.provider === 'custom') {
       const url = `${cfg.apiBaseUrl.replace(/\/+$/, '')}/api/sync/${encodeURIComponent(cfg.roomId)}`;
