@@ -72,10 +72,9 @@ jobs:
           APK_SIZE=$(wc -c < dist/nord-sheets-stage4-release.apk | tr -d ' ')
           APK_SHA256=$(sha256sum dist/nord-sheets-stage4-release.apk | awk '{print $1}')
           
-          # Read base versionCode from build.gradle.kts and add github run number (+1 increment per run)
-          BASE_CODE=$(grep 'versionCode\s*=' android/app/build.gradle.kts | head -1 | awk '{print $3}')
-          CALC_VERSION_CODE=$((BASE_CODE + github.run_number))
-          CALC_VERSION_NAME="1.2.${{ github.run_number }}"
+          # Read versionCode and versionName from build.gradle.kts so latest.json matches the built APK
+          CALC_VERSION_CODE=$(grep -E 'versionCode\s*=' android/app/build.gradle.kts | head -1 | awk '{print $3}')
+          CALC_VERSION_NAME=$(grep -E 'versionName\s*=' android/app/build.gradle.kts | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
           
           echo "Generated versionCode: $CALC_VERSION_CODE, versionName: $CALC_VERSION_NAME, size: $APK_SIZE, sha256: $APK_SHA256"
           
