@@ -1807,6 +1807,64 @@
     background: linear-gradient(90deg, rgba(251, 191, 36, 0.55), #f97316);
     box-shadow: 0 0 8px rgba(249, 115, 22, 0.6);
   }
+  .cc-hw-card.hw-comp.active .ns4-hfader-fill {
+    background: linear-gradient(90deg, rgba(52, 211, 153, 0.5), var(--green));
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+  }
+  .cc-comp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .cc-comp-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .cc-comp-tag {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: var(--text-dim);
+    text-transform: uppercase;
+  }
+  .cc-comp-state-btn.active.st-on .scene-dot {
+    background: #a3e635;
+    box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+  .cc-comp-state-btn.active.st-off .scene-dot {
+    background: var(--nord-red-bright);
+    box-shadow: 0 0 7px rgba(239, 59, 71, 0.95);
+  }
+  .cc-comp-fast-btn {
+    width: auto;
+    max-width: none;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 999px;
+    gap: 5px;
+    font-size: 0.74rem;
+  }
+  .cc-hw-card.active .cc-comp-fast-btn.is-fast {
+    background: #30343d;
+    border-color: rgba(251, 191, 36, 0.45);
+    color: #fff;
+  }
+  .cc-hw-card.active .cc-comp-fast-btn.is-fast .on-dot {
+    background: var(--amber);
+    box-shadow: 0 0 7px rgba(251, 191, 36, 0.9);
+  }
+  .cc-hw-card:not(.active) .cc-comp-state-btn.active {
+    background: #23262c;
+    color: var(--text-muted);
+  }
+  .cc-hw-card:not(.active) .cc-comp-state-btn.active .scene-dot {
+    background: #373b43;
+    box-shadow: none;
+  }
   .cc-rotary-switch {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -3608,6 +3666,7 @@
             <button type="button" class="btn-sm" data-quick-cc="108" data-quick-val="127" data-quick-label="Rotary Speed">Rotary Fast</button>
             <button type="button" class="btn-sm" data-quick-cc="1" data-quick-val="127" data-quick-label="Mod Wheel">Mod Wheel</button>
             <button type="button" class="btn-sm" data-quick-cc="110" data-quick-val="80" data-quick-label="Rotary Drive">Rotary Drive</button>
+            <button type="button" class="btn-sm" data-quick-cc="117" data-quick-val="64" data-quick-label="Compressor Amount">Compressor</button>
           </div>
         </div>
 
@@ -3953,6 +4012,7 @@
   const LAYER_FADER_CC_SET = new Set(LAYER_FADERS.map(f => f.cc));
   const LAYER_SCENE_CC = 8;
   const MAIN_VOLUME_CC = 7;
+  const COMPRESSOR_AMOUNT_CC = 117;
 
   const CC_PRESETS = [
     { cc: 7,   name: 'Main Volume' },
@@ -3961,6 +4021,7 @@
     { cc: 1,   name: 'Mod Wheel' },
     { cc: 108, name: 'Rotary Speed' },
     { cc: 110, name: 'Rotary Drive' },
+    { cc: 117, name: 'Compressor Amount' },
     { cc: 10,  name: 'Pan' },
     { cc: 12,  name: 'Octave Shift' },
     { cc: 13,  name: 'Organ A Level' },
@@ -3981,7 +4042,8 @@
     108: { kind: 'rotary', title: 'Rotary', theme: 'hw-rotary' },
     110: { kind: 'hfader', title: 'Rotary Drive', theme: 'hw-drive' },
     1:   { kind: 'hfader', title: 'Mod Wheel', theme: 'hw-mod' },
-    11:  { kind: 'hfader', title: 'Pedal', theme: 'hw-pedal' }
+    11:  { kind: 'hfader', title: 'Pedal', theme: 'hw-pedal' },
+    117: { kind: 'compressor', title: 'Compressor', theme: 'hw-comp' }
   };
 
   const CC_NAME_MAP = Object.fromEntries(CC_PRESETS.map(p => [p.cc, p.name]));
@@ -4962,15 +5024,20 @@
           pc: clampMidi(p.raw?.pc ?? 0)
         }
       },
-      ccList: Array.isArray(rawSong.ccList) ? rawSong.ccList.map(c => ({
-        id: c.id || uid('cc'),
-        enabled: c.enabled !== false,
-        channel: c.channel ? clampMidi(c.channel, 1, 16) : null,
-        cc: clampMidi(c.cc ?? 7),
-        value: clampMidi(c.value ?? 127),
-        delayMs: clampMidi(c.delayMs ?? 0, 0, 10000),
-        label: String(c.label || '')
-      })) : [],
+      ccList: Array.isArray(rawSong.ccList) ? rawSong.ccList.map(c => {
+        const item = {
+          id: c.id || uid('cc'),
+          enabled: c.enabled !== false,
+          channel: c.channel ? clampMidi(c.channel, 1, 16) : null,
+          cc: clampMidi(c.cc ?? 7),
+          value: clampMidi(c.value ?? 127),
+          delayMs: clampMidi(c.delayMs ?? 0, 0, 10000),
+          label: String(c.label || '')
+        };
+        if (typeof c.compEnable === 'boolean') item.compEnable = c.compEnable;
+        if (typeof c.compFast === 'boolean') item.compFast = c.compFast;
+        return item;
+      }) : [],
       chartText: typeof rawSong.chartText === 'string' ? rawSong.chartText : '',
       chartTranspose: clampTranspose(rawSong.chartTranspose ?? 0),
       ireal: (rawSong.ireal && typeof rawSong.ireal === 'object' && typeof rawSong.ireal.raw === 'string' && rawSong.ireal.raw.trim())
@@ -5430,6 +5497,14 @@
     sendMidiBytes(bytes, { ch, cmd: cmdText, val: String(val) });
   }
 
+  function sendNRPN(channel, msb, lsb, value, label) {
+    const prefix = label ? `${label} · ` : '';
+    sendCC(channel, 99, msb, `${prefix}NRPN MSB`);
+    sendCC(channel, 98, lsb, `${prefix}NRPN LSB`);
+    sendCC(channel, 6, 0, `${prefix}Data MSB`);
+    sendCC(channel, 38, value, `${prefix}Data LSB`);
+  }
+
   function sendProgramChange(channel, pc) {
     const ch = clampMidi(channel || state.settings.globalChannel, 1, 16);
     const pcNum = clampMidi(pc, 0, 127);
@@ -5496,7 +5571,16 @@
         const d = clampMidi(item.delayMs ?? 0, 0, 10000);
         if (d > maxOffset) maxOffset = d;
         scheduleAction(baseDelay + d, () => {
-          sendCC(item.channel || globalCh, item.cc, item.value, item.label);
+          const ch = item.channel || globalCh;
+          if (item.cc === COMPRESSOR_AMOUNT_CC) {
+            if (typeof item.compEnable === 'boolean') {
+              sendNRPN(ch, 2, 96, item.compEnable ? 127 : 0, 'Comp Enable');
+            }
+            if (typeof item.compFast === 'boolean') {
+              sendNRPN(ch, 2, 97, item.compFast ? 127 : 0, 'Comp Fast');
+            }
+          }
+          sendCC(ch, item.cc, item.value, item.label);
           if (item.cc === MAIN_VOLUME_CC) {
             lastSentMainVol = clampMidi(item.value, 0, 127);
           }
@@ -7769,6 +7853,27 @@
     const actions = document.createElement('div');
     actions.className = 'cc-hw-actions';
 
+    let nrpnInfoBox = null;
+    if (hwDef.kind === 'compressor') {
+      const btnInfo = document.createElement('button');
+      btnInfo.type = 'button';
+      btnInfo.className = 'btn-sm btn-ghost btn-info-toggle';
+      btnInfo.textContent = 'i';
+      btnInfo.title = 'Настройка NRPN на Nord Stage 4';
+      btnInfo.setAttribute('aria-expanded', 'false');
+
+      nrpnInfoBox = document.createElement('div');
+      nrpnInfoBox.className = 'midi-preview-pill hidden';
+      nrpnInfoBox.innerHTML = '<strong>NRPN (Nord Stage 4):</strong> для Вкл/Выкл и Fast откройте <strong>Shift + MIDI</strong> → <strong>CC/NRPN</strong> → <strong>CC+NRPN</strong>. Ползунок Amount (CC 117) работает и без NRPN.';
+
+      btnInfo.addEventListener('click', () => {
+        const isHidden = nrpnInfoBox.classList.toggle('hidden');
+        btnInfo.classList.toggle('active', !isHidden);
+        btnInfo.setAttribute('aria-expanded', String(!isHidden));
+      });
+      actions.appendChild(btnInfo);
+    }
+
     const hasCustomAdv = Boolean(item.channel) || (item.delayMs || 0) > 0;
     const btnAdv = document.createElement('button');
     btnAdv.type = 'button';
@@ -7791,6 +7896,8 @@
 
     const body = document.createElement('div');
     body.className = 'cc-hw-body';
+
+    let compRow = null;
 
     if (hwDef.kind === 'rotary') {
       const sw = document.createElement('div');
@@ -7860,8 +7967,85 @@
       const valLbl = document.createElement('span');
       valLbl.className = 'ns4-mainvol-val';
 
+      let syncCompControls = null;
+      if (hwDef.kind === 'compressor') {
+        compRow = document.createElement('div');
+        compRow.className = 'cc-comp-row';
+
+        const stateGroup = document.createElement('div');
+        stateGroup.className = 'cc-comp-group';
+        const stateTag = document.createElement('span');
+        stateTag.className = 'cc-comp-tag';
+        stateTag.textContent = 'NRPN';
+
+        const stateSwitch = document.createElement('div');
+        stateSwitch.className = 'ns4-scene-switch';
+        stateSwitch.setAttribute('role', 'group');
+        stateSwitch.setAttribute('aria-label', 'Compressor Enable (NRPN 2:96)');
+
+        const makeStateBtn = (label, cls, targetState) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = `ns4-scene-btn cc-comp-state-btn ${cls}`;
+          if (cls) {
+            const d = document.createElement('span');
+            d.className = 'scene-dot';
+            b.appendChild(d);
+          }
+          const t = document.createElement('span');
+          t.textContent = label;
+          b.appendChild(t);
+          b.addEventListener('click', () => {
+            item.enabled = true;
+            item.compEnable = targetState;
+            syncFaderVisual();
+            triggerHaptic('tap');
+          });
+          return b;
+        };
+
+        const btnStSkip = makeStateBtn('—', '', null);
+        const btnStOn = makeStateBtn('Вкл', 'st-on', true);
+        const btnStOff = makeStateBtn('Выкл', 'st-off', false);
+        stateSwitch.append(btnStSkip, btnStOn, btnStOff);
+        stateGroup.append(stateTag, stateSwitch);
+
+        const btnFast = document.createElement('button');
+        btnFast.type = 'button';
+        btnFast.className = 'ns4-on-btn cc-comp-fast-btn';
+        btnFast.title = 'Compressor Fast Mode (NRPN 2:97)';
+        const fastDot = document.createElement('span');
+        fastDot.className = 'on-dot';
+        const fastTxt = document.createElement('span');
+        fastTxt.textContent = 'Fast';
+        btnFast.append(fastDot, fastTxt);
+        btnFast.addEventListener('click', () => {
+          item.enabled = true;
+          item.compFast = item.compFast === true ? false : true;
+          syncFaderVisual();
+          triggerHaptic('tap');
+        });
+
+        syncCompControls = () => {
+          const st = typeof item.compEnable === 'boolean' ? item.compEnable : null;
+          btnStSkip.classList.toggle('active', st === null);
+          btnStOn.classList.toggle('active', st === true);
+          btnStOff.classList.toggle('active', st === false);
+          btnStSkip.setAttribute('aria-pressed', String(st === null));
+          btnStOn.setAttribute('aria-pressed', String(st === true));
+          btnStOff.setAttribute('aria-pressed', String(st === false));
+
+          const isFast = item.compFast === true;
+          btnFast.classList.toggle('is-fast', isFast);
+          btnFast.setAttribute('aria-pressed', String(isFast));
+        };
+
+        compRow.append(stateGroup, btnFast);
+      }
+
       const syncFaderVisual = () => {
         updateHorizontalFaderVisual(card, onBtn, track, fill, cap, valLbl, item, item.value);
+        if (syncCompControls) syncCompControls();
       };
 
       onBtn.addEventListener('click', () => {
@@ -7876,7 +8060,10 @@
     }
 
     const adv = buildCcAdvRow(item, origIdx, list, btnAdv);
-    card.append(top, body, adv);
+    if (nrpnInfoBox) card.append(top, nrpnInfoBox, body);
+    else card.append(top, body);
+    if (compRow) card.appendChild(compRow);
+    card.appendChild(adv);
     return card;
   }
 
@@ -10096,8 +10283,12 @@
       if (existing) {
         existing.enabled = true;
         existing.value = val;
+        if (ccNum === COMPRESSOR_AMOUNT_CC && typeof existing.compEnable !== 'boolean') {
+          existing.compEnable = true;
+          existing.compFast = false;
+        }
       } else {
-        draftSong.ccList.push({
+        const nextItem = {
           id: uid('cc'),
           enabled: true,
           channel: null,
@@ -10105,7 +10296,12 @@
           value: val,
           delayMs: 0,
           label: btn.dataset.quickLabel || ''
-        });
+        };
+        if (ccNum === COMPRESSOR_AMOUNT_CC) {
+          nextItem.compEnable = true;
+          nextItem.compFast = false;
+        }
+        draftSong.ccList.push(nextItem);
       }
       triggerHaptic('tap');
       renderCcEditorList();
