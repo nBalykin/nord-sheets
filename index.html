@@ -1625,8 +1625,8 @@
   .ns4-mainvol-bar {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 7px 10px;
+    gap: 8px;
+    padding: 5px 10px;
     border-radius: var(--radius-sm);
     background: var(--bg-elev);
     border: 1px solid var(--border-strong);
@@ -1652,7 +1652,7 @@
     position: relative;
     flex: 1;
     min-width: 90px;
-    height: 28px;
+    height: 24px;
     display: flex;
     align-items: center;
     cursor: default;
@@ -1669,8 +1669,8 @@
   .ns4-hfader-slot {
     position: relative;
     width: 100%;
-    height: 6px;
-    border-radius: 3px;
+    height: 4px;
+    border-radius: 2px;
     background: #08090b;
     box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px rgba(255, 255, 255, 0.08);
     overflow: hidden;
@@ -1689,8 +1689,8 @@
     position: absolute;
     top: 50%;
     left: 94%;
-    width: 15px;
-    height: 22px;
+    width: 13px;
+    height: 18px;
     transform: translate(-50%, -50%);
     border-radius: 3px;
     background: linear-gradient(90deg, #c2c6ce 0%, #9297a1 52%, #6e737d 100%);
@@ -1723,6 +1723,110 @@
   }
   .ns4-mainvol-bar.active .ns4-mainvol-val {
     color: #e4e7ec;
+  }
+
+  .cc-hw-card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .cc-hw-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .cc-hw-top .ns4-on-btn {
+    width: auto;
+    max-width: none;
+    padding: 0 8px;
+    flex-shrink: 0;
+  }
+  .cc-hw-card.active .ns4-on-btn {
+    background: #30343d;
+    border-color: rgba(255, 255, 255, 0.28);
+    color: #fff;
+  }
+  .cc-hw-card.active .ns4-on-btn .on-dot {
+    background: #a3e635;
+    box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+  .cc-hw-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    margin-right: auto;
+  }
+  .cc-hw-cc {
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    color: var(--text-dim);
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+  .cc-hw-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .cc-hw-body {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .cc-hw-card.active .ns4-hfader-track {
+    cursor: ew-resize;
+    touch-action: none;
+  }
+  .cc-hw-card:not(.active) .ns4-hfader-cap {
+    opacity: 0.46;
+  }
+  .cc-hw-card.active .ns4-mainvol-val {
+    color: #e4e7ec;
+  }
+  .cc-hw-card.hw-pedal.active .ns4-hfader-fill {
+    background: linear-gradient(90deg, rgba(163, 230, 53, 0.55), #a3e635);
+    box-shadow: 0 0 8px rgba(163, 230, 53, 0.6);
+  }
+  .cc-hw-card.hw-mod.active .ns4-hfader-fill {
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.5), #38bdf8);
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.55);
+  }
+  .cc-hw-card.hw-drive.active .ns4-hfader-fill {
+    background: linear-gradient(90deg, rgba(251, 191, 36, 0.55), #f97316);
+    box-shadow: 0 0 8px rgba(249, 115, 22, 0.6);
+  }
+  .cc-rotary-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .cc-rotary-btn.active.rot-slow .scene-dot {
+    background: #a3e635;
+    box-shadow: 0 0 7px rgba(163, 230, 53, 0.9);
+  }
+  .cc-rotary-btn.active.rot-fast .scene-dot {
+    background: var(--nord-red-bright);
+    box-shadow: 0 0 7px rgba(239, 59, 71, 0.95);
+  }
+  .cc-hw-card:not(.active) .cc-rotary-btn.active {
+    background: #23262c;
+    color: var(--text-muted);
+  }
+  .cc-hw-card:not(.active) .cc-rotary-btn.active .scene-dot {
+    background: #373b43;
+    box-shadow: none;
   }
 
   .cc-subhead {
@@ -3243,6 +3347,31 @@
 </header>
 
 <main class="container">
+  <section id="logPanel" class="log-panel hidden" aria-label="MIDI Activity Log">
+    <div class="log-header">
+      <h2>MIDI Activity / Log <span id="logPortNote" style="font-weight:500;font-size:0.8rem;color:var(--text-muted)"></span></h2>
+      <div style="display:flex;gap:6px;">
+        <button id="btnClearLog" type="button" class="btn-sm">Очистить</button>
+        <button id="btnCloseLog" type="button" class="btn-sm">Скрыть</button>
+      </div>
+    </div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Время</th>
+            <th>Режим</th>
+            <th>Ch</th>
+            <th>Команда / CC#</th>
+            <th>Val</th>
+            <th>HEX</th>
+          </tr>
+        </thead>
+        <tbody id="logTableBody"></tbody>
+      </table>
+    </div>
+  </section>
+
   <section class="setlist-bar" aria-label="Управление сет-листами">
     <div class="setlist-main">
       <div class="setlist-select-wrap">
@@ -3284,31 +3413,6 @@
   <section id="chartsStagePanel" class="charts-stage hidden" aria-label="Пюпитр — ноты и цифровки"></section>
 
   <section id="songGrid" class="song-grid" aria-label="Список песен"></section>
-
-  <section id="logPanel" class="log-panel hidden" aria-label="MIDI Activity Log">
-    <div class="log-header">
-      <h2>MIDI Activity / Log <span id="logPortNote" style="font-weight:500;font-size:0.8rem;color:var(--text-muted)"></span></h2>
-      <div style="display:flex;gap:6px;">
-        <button id="btnClearLog" type="button" class="btn-sm">Очистить</button>
-        <button id="btnCloseLog" type="button" class="btn-sm">Скрыть</button>
-      </div>
-    </div>
-    <div class="log-table-wrap">
-      <table class="log-table">
-        <thead>
-          <tr>
-            <th>Время</th>
-            <th>Режим</th>
-            <th>Ch</th>
-            <th>Команда / CC#</th>
-            <th>Val</th>
-            <th>HEX</th>
-          </tr>
-        </thead>
-        <tbody id="logTableBody"></tbody>
-      </table>
-    </div>
-  </section>
 </main>
 
 <footer class="transport" aria-label="Навигация по сет-листу">
@@ -3470,17 +3574,6 @@
           </div>
         </div>
 
-        <div id="ns4FaderPanel" class="ns4-mixer" aria-label="Громкость слоёв Nord Stage 4"></div>
-
-        <div id="ns4SceneBar" class="ns4-scene-bar" aria-label="Layer Scene (CC 8)">
-          <span class="ns4-scene-label">Layer Scene</span>
-          <div class="ns4-scene-switch" role="group" aria-label="Выбор Layer Scene">
-            <button id="btnSceneOff" type="button" class="ns4-scene-btn">Выкл</button>
-            <button id="btnScene1" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene I</button>
-            <button id="btnScene2" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene II</button>
-          </div>
-        </div>
-
         <div id="ns4MainVolBar" class="ns4-mainvol-bar" aria-label="Main Volume (CC 7)">
           <span class="ns4-scene-label">Main Vol</span>
           <button id="btnMainVolOn" type="button" class="ns4-on-btn" title="Вкл/выкл Main Volume (CC 7)">
@@ -3496,10 +3589,25 @@
           <span id="mainVolVal" class="ns4-mainvol-val">—</span>
         </div>
 
+        <div id="ns4FaderPanel" class="ns4-mixer" aria-label="Громкость слоёв Nord Stage 4"></div>
+
+        <div id="ns4SceneBar" class="ns4-scene-bar" aria-label="Layer Scene (CC 8)">
+          <span class="ns4-scene-label">Layer Scene</span>
+          <div class="ns4-scene-switch" role="group" aria-label="Выбор Layer Scene">
+            <button id="btnSceneOff" type="button" class="ns4-scene-btn">Выкл</button>
+            <button id="btnScene1" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene I</button>
+            <button id="btnScene2" type="button" class="ns4-scene-btn scene-live"><span class="scene-dot" aria-hidden="true"></span>Scene II</button>
+          </div>
+        </div>
+
         <div id="ccPresetsWrap" class="cc-presets-wrap hidden">
           <div class="quick-helpers">
             <span class="quick-helpers-label">Быстрые CC:</span>
             <button type="button" class="btn-sm" data-quick-cc="11" data-quick-val="127" data-quick-label="Control Pedal">Pedal</button>
+            <button type="button" class="btn-sm" data-quick-cc="108" data-quick-val="0" data-quick-label="Rotary Speed">Rotary Slow</button>
+            <button type="button" class="btn-sm" data-quick-cc="108" data-quick-val="127" data-quick-label="Rotary Speed">Rotary Fast</button>
+            <button type="button" class="btn-sm" data-quick-cc="1" data-quick-val="127" data-quick-label="Mod Wheel">Mod Wheel</button>
+            <button type="button" class="btn-sm" data-quick-cc="110" data-quick-val="80" data-quick-label="Rotary Drive">Rotary Drive</button>
           </div>
         </div>
 
@@ -3851,6 +3959,8 @@
     { cc: 8,   name: 'Layer Scene' },
     { cc: 11,  name: 'Control Pedal' },
     { cc: 1,   name: 'Mod Wheel' },
+    { cc: 108, name: 'Rotary Speed' },
+    { cc: 110, name: 'Rotary Drive' },
     { cc: 10,  name: 'Pan' },
     { cc: 12,  name: 'Octave Shift' },
     { cc: 13,  name: 'Organ A Level' },
@@ -3866,6 +3976,13 @@
     { cc: 67,  name: 'Soft Pedal' },
     { cc: 118, name: 'Section Edit' }
   ];
+
+  const HW_PRESET_CC_MAP = {
+    108: { kind: 'rotary', title: 'Rotary', theme: 'hw-rotary' },
+    110: { kind: 'hfader', title: 'Rotary Drive', theme: 'hw-drive' },
+    1:   { kind: 'hfader', title: 'Mod Wheel', theme: 'hw-mod' },
+    11:  { kind: 'hfader', title: 'Pedal', theme: 'hw-pedal' }
+  };
 
   const CC_NAME_MAP = Object.fromEntries(CC_PRESETS.map(p => [p.cc, p.name]));
 
@@ -7472,19 +7589,295 @@
     renderCcEditorList();
   }
 
-  function renderNs4MainVolBar() {
-    const item = draftSong ? findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC) : null;
+  function bindHorizontalFaderTrack(trackEl, getItem, onUpdate) {
+    let activePointerId = null;
+
+    const applyPointerX = clientX => {
+      const item = getItem();
+      if (!item || !item.enabled) return;
+      const rect = trackEl.getBoundingClientRect();
+      const pad = 8;
+      const usable = Math.max(1, rect.width - pad * 2);
+      const rel = (clientX - (rect.left + pad)) / usable;
+      const clamped = Math.max(0, Math.min(1, rel));
+      const nextVal = Math.round(clamped * 127);
+      const prevVal = item.value;
+      item.value = nextVal;
+      onUpdate(item);
+      triggerHaptic('fader', nextVal, prevVal);
+    };
+
+    trackEl.addEventListener('pointerdown', e => {
+      const item = getItem();
+      if (!item || !item.enabled) return;
+      e.preventDefault();
+      activePointerId = e.pointerId;
+      try { trackEl.setPointerCapture(e.pointerId); } catch {}
+      applyPointerX(e.clientX);
+    });
+    trackEl.addEventListener('pointermove', e => {
+      if (activePointerId !== e.pointerId) return;
+      applyPointerX(e.clientX);
+    });
+    const endDrag = e => {
+      if (activePointerId !== e.pointerId) return;
+      activePointerId = null;
+      try { trackEl.releasePointerCapture(e.pointerId); } catch {}
+    };
+    trackEl.addEventListener('pointerup', endDrag);
+    trackEl.addEventListener('pointercancel', endDrag);
+
+    trackEl.addEventListener('keydown', e => {
+      const item = getItem();
+      if (!item || !item.enabled) return;
+      const step = e.shiftKey ? 8 : 1;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const prev = item.value;
+        item.value = clampMidi(item.value + step, 0, 127);
+        onUpdate(item);
+        triggerHaptic('fader', item.value, prev);
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        const prev = item.value;
+        item.value = clampMidi(item.value - step, 0, 127);
+        onUpdate(item);
+        triggerHaptic('fader', item.value, prev);
+      }
+    });
+  }
+
+  function updateHorizontalFaderVisual(barEl, onBtn, trackEl, fillEl, capEl, valEl, item, defaultVal = 127) {
     const enabled = Boolean(item && item.enabled);
-    const value = clampMidi(item ? item.value : 127, 0, 127);
-    el.ns4MainVolBar.classList.toggle('active', enabled);
-    el.btnMainVolOn.setAttribute('aria-pressed', String(enabled));
-    el.mainVolVal.textContent = enabled ? String(value) : '—';
+    const value = clampMidi(item ? item.value : defaultVal, 0, 127);
+    barEl.classList.toggle('active', enabled);
+    onBtn.setAttribute('aria-pressed', String(enabled));
+    valEl.textContent = enabled ? String(value) : '—';
     const pct = (value / 127) * 100;
     const capLeft = (value / 127) * 88 + 6;
-    el.mainVolFill.style.width = `${pct.toFixed(1)}%`;
-    el.mainVolCap.style.left = `${capLeft.toFixed(2)}%`;
-    el.mainVolTrack.setAttribute('aria-valuenow', String(value));
-    el.mainVolTrack.setAttribute('aria-valuetext', enabled ? String(value) : 'Выключен');
+    fillEl.style.width = `${pct.toFixed(1)}%`;
+    capEl.style.left = `${capLeft.toFixed(2)}%`;
+    trackEl.setAttribute('aria-valuenow', String(value));
+    trackEl.setAttribute('aria-valuetext', enabled ? String(value) : 'Выключен');
+  }
+
+  function renderNs4MainVolBar() {
+    const item = draftSong ? findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC) : null;
+    updateHorizontalFaderVisual(
+      el.ns4MainVolBar, el.btnMainVolOn, el.mainVolTrack, el.mainVolFill, el.mainVolCap, el.mainVolVal, item, 127
+    );
+  }
+
+  function buildCcAdvRow(item, origIdx, list, btnAdv) {
+    const adv = document.createElement('div');
+    adv.className = 'cc-row-adv hidden';
+
+    const chSel = document.createElement('select');
+    chSel.style.width = '118px';
+    populateChannelSelect(chSel, true);
+    chSel.value = item.channel ? String(item.channel) : '';
+    chSel.addEventListener('change', () => {
+      item.channel = chSel.value ? parseInt(chSel.value, 10) : null;
+      btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
+    });
+
+    const delayWrap = document.createElement('div');
+    delayWrap.style.display = 'inline-flex';
+    delayWrap.style.alignItems = 'center';
+    delayWrap.style.gap = '4px';
+    const delayLbl = document.createElement('span');
+    delayLbl.style.fontSize = '0.78rem';
+    delayLbl.style.color = 'var(--text-muted)';
+    delayLbl.textContent = 'Задержка (ms):';
+    const delayInp = document.createElement('input');
+    delayInp.type = 'number';
+    delayInp.min = '0';
+    delayInp.max = '10000';
+    delayInp.step = '10';
+    delayInp.value = String(item.delayMs || 0);
+    delayInp.style.width = '76px';
+    delayInp.addEventListener('input', () => {
+      item.delayMs = clampMidi(delayInp.value, 0, 10000);
+      btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
+    });
+    delayWrap.append(delayLbl, delayInp);
+
+    adv.append(chSel, delayWrap);
+
+    if (list.length > 1) {
+      const btnUp = document.createElement('button');
+      btnUp.type = 'button';
+      btnUp.className = 'btn-sm btn-icon';
+      btnUp.textContent = '↑';
+      btnUp.disabled = origIdx === 0;
+      btnUp.addEventListener('click', () => {
+        const [x] = list.splice(origIdx, 1);
+        list.splice(origIdx - 1, 0, x);
+        renderCcEditorList();
+      });
+
+      const btnDown = document.createElement('button');
+      btnDown.type = 'button';
+      btnDown.className = 'btn-sm btn-icon';
+      btnDown.textContent = '↓';
+      btnDown.disabled = origIdx === list.length - 1;
+      btnDown.addEventListener('click', () => {
+        const [x] = list.splice(origIdx, 1);
+        list.splice(origIdx + 1, 0, x);
+        renderCcEditorList();
+      });
+
+      adv.append(btnUp, btnDown);
+    }
+
+    btnAdv.addEventListener('click', () => {
+      const isHidden = adv.classList.toggle('hidden');
+      btnAdv.setAttribute('aria-expanded', String(!isHidden));
+    });
+
+    return adv;
+  }
+
+  function renderHardwareCcCard(item, origIdx, list, hwDef) {
+    const card = document.createElement('div');
+    card.className = `cc-hw-card ${hwDef.theme}` + (item.enabled ? ' active' : '');
+
+    const top = document.createElement('div');
+    top.className = 'cc-hw-top';
+
+    const onBtn = document.createElement('button');
+    onBtn.type = 'button';
+    onBtn.className = 'ns4-on-btn';
+    onBtn.title = `Вкл/выкл ${hwDef.title} (CC ${item.cc})`;
+    onBtn.setAttribute('aria-pressed', String(Boolean(item.enabled)));
+    const onDot = document.createElement('span');
+    onDot.className = 'on-dot';
+    const onTxt = document.createElement('span');
+    onTxt.textContent = 'ON';
+    onBtn.append(onDot, onTxt);
+
+    const titleWrap = document.createElement('div');
+    titleWrap.className = 'cc-hw-title-wrap';
+    const titleLbl = document.createElement('span');
+    titleLbl.className = 'ns4-scene-label';
+    titleLbl.textContent = hwDef.title;
+    const ccTag = document.createElement('span');
+    ccTag.className = 'cc-hw-cc';
+    ccTag.textContent = `CC ${item.cc}`;
+    titleWrap.append(titleLbl, ccTag);
+
+    const actions = document.createElement('div');
+    actions.className = 'cc-hw-actions';
+
+    const hasCustomAdv = Boolean(item.channel) || (item.delayMs || 0) > 0;
+    const btnAdv = document.createElement('button');
+    btnAdv.type = 'button';
+    btnAdv.className = 'btn-sm btn-icon cc-row-adv-btn' + (hasCustomAdv ? ' active' : '');
+    btnAdv.textContent = '⋯';
+    btnAdv.title = 'Канал, задержка и порядок';
+    btnAdv.setAttribute('aria-expanded', 'false');
+
+    const btnDel = document.createElement('button');
+    btnDel.type = 'button';
+    btnDel.className = 'btn-sm btn-danger btn-icon';
+    btnDel.textContent = '✕';
+    btnDel.addEventListener('click', () => {
+      list.splice(origIdx, 1);
+      renderCcEditorList();
+    });
+
+    actions.append(btnAdv, btnDel);
+    top.append(onBtn, titleWrap, actions);
+
+    const body = document.createElement('div');
+    body.className = 'cc-hw-body';
+
+    if (hwDef.kind === 'rotary') {
+      const sw = document.createElement('div');
+      sw.className = 'ns4-scene-switch cc-rotary-switch';
+      sw.setAttribute('role', 'group');
+      sw.setAttribute('aria-label', 'Rotary Speed (CC 108)');
+
+      const makeRotBtn = (label, cls, targetVal) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `ns4-scene-btn cc-rotary-btn ${cls}`;
+        const d = document.createElement('span');
+        d.className = 'scene-dot';
+        const t = document.createElement('span');
+        t.textContent = label;
+        b.append(d, t);
+        b.addEventListener('click', () => {
+          item.enabled = true;
+          item.value = targetVal;
+          syncRotaryVisual();
+          triggerHaptic('tap');
+        });
+        return b;
+      };
+
+      const btnSlow = makeRotBtn('Slow', 'rot-slow', 0);
+      const btnFast = makeRotBtn('Fast', 'rot-fast', 127);
+
+      const syncRotaryVisual = () => {
+        const isFast = clampMidi(item.value, 0, 127) >= 64;
+        card.classList.toggle('active', Boolean(item.enabled));
+        onBtn.setAttribute('aria-pressed', String(Boolean(item.enabled)));
+        btnSlow.classList.toggle('active', !isFast);
+        btnFast.classList.toggle('active', isFast);
+        btnSlow.setAttribute('aria-pressed', String(Boolean(item.enabled) && !isFast));
+        btnFast.setAttribute('aria-pressed', String(Boolean(item.enabled) && isFast));
+      };
+
+      onBtn.addEventListener('click', () => {
+        item.enabled = !item.enabled;
+        syncRotaryVisual();
+        triggerHaptic('tap');
+      });
+
+      syncRotaryVisual();
+      sw.append(btnSlow, btnFast);
+      body.appendChild(sw);
+    } else {
+      const track = document.createElement('div');
+      track.className = 'ns4-hfader-track';
+      track.setAttribute('role', 'slider');
+      track.setAttribute('tabindex', '0');
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', '127');
+      track.setAttribute('aria-label', `${hwDef.title} (CC ${item.cc})`);
+
+      const slot = document.createElement('div');
+      slot.className = 'ns4-hfader-slot';
+      const fill = document.createElement('div');
+      fill.className = 'ns4-hfader-fill';
+      slot.appendChild(fill);
+
+      const cap = document.createElement('div');
+      cap.className = 'ns4-hfader-cap';
+      track.append(slot, cap);
+
+      const valLbl = document.createElement('span');
+      valLbl.className = 'ns4-mainvol-val';
+
+      const syncFaderVisual = () => {
+        updateHorizontalFaderVisual(card, onBtn, track, fill, cap, valLbl, item, item.value);
+      };
+
+      onBtn.addEventListener('click', () => {
+        item.enabled = !item.enabled;
+        syncFaderVisual();
+        triggerHaptic('tap');
+      });
+
+      bindHorizontalFaderTrack(track, () => item, syncFaderVisual);
+      syncFaderVisual();
+      body.append(track, valLbl);
+    }
+
+    const adv = buildCcAdvRow(item, origIdx, list, btnAdv);
+    card.append(top, body, adv);
+    return card;
   }
 
   function renderCcEditorList() {
@@ -7503,6 +7896,12 @@
     if (extraEntries.length === 0) return;
 
     extraEntries.forEach(({ item, origIdx }) => {
+      const hwDef = HW_PRESET_CC_MAP[item.cc];
+      if (hwDef) {
+        el.ccListContainer.appendChild(renderHardwareCcCard(item, origIdx, list, hwDef));
+        return;
+      }
+
       const row = document.createElement('div');
       row.className = 'cc-row' + (item.enabled ? '' : ' disabled');
 
@@ -7546,7 +7945,14 @@
           item.cc = clampMidi(presetSel.value);
           item.label = CC_NAME_MAP[item.cc] || '';
           ccInput.value = String(item.cc);
-          if (LAYER_FADER_CC_SET.has(item.cc) || item.cc === LAYER_SCENE_CC || item.cc === MAIN_VOLUME_CC) renderCcEditorList();
+          if (
+            LAYER_FADER_CC_SET.has(item.cc)
+            || item.cc === LAYER_SCENE_CC
+            || item.cc === MAIN_VOLUME_CC
+            || Boolean(HW_PRESET_CC_MAP[item.cc])
+          ) {
+            renderCcEditorList();
+          }
         }
       });
 
@@ -7618,73 +8024,7 @@
       });
 
       bottom.append(valInput, slider, ...quickVals);
-
-      // Hidden advanced row: channel, delay ms, reorder
-      const adv = document.createElement('div');
-      adv.className = 'cc-row-adv hidden';
-
-      const chSel = document.createElement('select');
-      chSel.style.width = '118px';
-      populateChannelSelect(chSel, true);
-      chSel.value = item.channel ? String(item.channel) : '';
-      chSel.addEventListener('change', () => {
-        item.channel = chSel.value ? parseInt(chSel.value, 10) : null;
-        btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
-      });
-
-      const delayWrap = document.createElement('div');
-      delayWrap.style.display = 'inline-flex';
-      delayWrap.style.alignItems = 'center';
-      delayWrap.style.gap = '4px';
-      const delayLbl = document.createElement('span');
-      delayLbl.style.fontSize = '0.78rem';
-      delayLbl.style.color = 'var(--text-muted)';
-      delayLbl.textContent = 'Задержка (ms):';
-      const delayInp = document.createElement('input');
-      delayInp.type = 'number';
-      delayInp.min = '0';
-      delayInp.max = '10000';
-      delayInp.step = '10';
-      delayInp.value = String(item.delayMs || 0);
-      delayInp.style.width = '76px';
-      delayInp.addEventListener('input', () => {
-        item.delayMs = clampMidi(delayInp.value, 0, 10000);
-        btnAdv.classList.toggle('active', Boolean(item.channel) || (item.delayMs || 0) > 0);
-      });
-      delayWrap.append(delayLbl, delayInp);
-
-      adv.append(chSel, delayWrap);
-
-      if (list.length > 1) {
-        const btnUp = document.createElement('button');
-        btnUp.type = 'button';
-        btnUp.className = 'btn-sm btn-icon';
-        btnUp.textContent = '↑';
-        btnUp.disabled = origIdx === 0;
-        btnUp.addEventListener('click', () => {
-          const [x] = list.splice(origIdx, 1);
-          list.splice(origIdx - 1, 0, x);
-          renderCcEditorList();
-        });
-
-        const btnDown = document.createElement('button');
-        btnDown.type = 'button';
-        btnDown.className = 'btn-sm btn-icon';
-        btnDown.textContent = '↓';
-        btnDown.disabled = origIdx === list.length - 1;
-        btnDown.addEventListener('click', () => {
-          const [x] = list.splice(origIdx, 1);
-          list.splice(origIdx + 1, 0, x);
-          renderCcEditorList();
-        });
-
-        adv.append(btnUp, btnDown);
-      }
-
-      btnAdv.addEventListener('click', () => {
-        const isHidden = adv.classList.toggle('hidden');
-        btnAdv.setAttribute('aria-expanded', String(!isHidden));
-      });
+      const adv = buildCcAdvRow(item, origIdx, list, btnAdv);
 
       row.append(top, bottom, adv);
       el.ccListContainer.appendChild(row);
@@ -8320,7 +8660,10 @@
   el.btnToggleLog.addEventListener('click', () => {
     const willShow = el.logPanel.classList.contains('hidden');
     el.logPanel.classList.toggle('hidden');
-    if (willShow) toggleMidiDrawer(false);
+    if (willShow) {
+      toggleMidiDrawer(false);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   });
   el.btnCloseLog.addEventListener('click', () => {
     el.logPanel.classList.add('hidden');
@@ -9719,64 +10062,11 @@
     renderNs4MainVolBar();
   });
 
-  (() => {
-    let activeMainVolPointer = null;
-    const isMainVolEnabled = () => Boolean(draftSong && findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC)?.enabled);
-
-    const applyMainVolPointer = clientX => {
-      const item = draftSong ? findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC) : null;
-      if (!item || !item.enabled) return;
-      const rect = el.mainVolTrack.getBoundingClientRect();
-      const pad = 8;
-      const usable = Math.max(1, rect.width - pad * 2);
-      const rel = (clientX - (rect.left + pad)) / usable;
-      const clamped = Math.max(0, Math.min(1, rel));
-      const nextVal = Math.round(clamped * 127);
-      const prevVal = item.value;
-      item.value = nextVal;
-      renderNs4MainVolBar();
-      triggerHaptic('fader', nextVal, prevVal);
-    };
-
-    el.mainVolTrack.addEventListener('pointerdown', e => {
-      if (!isMainVolEnabled()) return;
-      e.preventDefault();
-      activeMainVolPointer = e.pointerId;
-      try { el.mainVolTrack.setPointerCapture(e.pointerId); } catch {}
-      applyMainVolPointer(e.clientX);
-    });
-    el.mainVolTrack.addEventListener('pointermove', e => {
-      if (activeMainVolPointer !== e.pointerId) return;
-      applyMainVolPointer(e.clientX);
-    });
-    const endMainVolDrag = e => {
-      if (activeMainVolPointer !== e.pointerId) return;
-      activeMainVolPointer = null;
-      try { el.mainVolTrack.releasePointerCapture(e.pointerId); } catch {}
-    };
-    el.mainVolTrack.addEventListener('pointerup', endMainVolDrag);
-    el.mainVolTrack.addEventListener('pointercancel', endMainVolDrag);
-
-    el.mainVolTrack.addEventListener('keydown', e => {
-      if (!isMainVolEnabled()) return;
-      const item = findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC);
-      if (!item || !item.enabled) return;
-      const step = e.shiftKey ? 8 : 1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        const prev = item.value;
-        item.value = clampMidi(item.value + step, 0, 127);
-        renderNs4MainVolBar();
-        triggerHaptic('fader', item.value, prev);
-      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        e.preventDefault();
-        const prev = item.value;
-        item.value = clampMidi(item.value - step, 0, 127);
-        renderNs4MainVolBar();
-        triggerHaptic('fader', item.value, prev);
-      }
-    });
-  })();
+  bindHorizontalFaderTrack(
+    el.mainVolTrack,
+    () => (draftSong ? findPrimaryLayerItem(draftSong.ccList, MAIN_VOLUME_CC) : null),
+    renderNs4MainVolBar
+  );
 
   el.btnToggleCcPresets.addEventListener('click', () => {
     const isHidden = el.ccPresetsWrap.classList.toggle('hidden');
@@ -9789,10 +10079,10 @@
       id: uid('cc'),
       enabled: true,
       channel: null,
-      cc: 7,
-      value: 127,
+      cc: 64,
+      value: 0,
       delayMs: 0,
-      label: 'Main Volume'
+      label: 'Sustain Pedal'
     });
     renderCcEditorList();
   });
@@ -9800,15 +10090,24 @@
   document.querySelectorAll('[data-quick-cc]').forEach(btn => {
     btn.addEventListener('click', () => {
       if (!draftSong) return;
-      draftSong.ccList.push({
-        id: uid('cc'),
-        enabled: true,
-        channel: null,
-        cc: parseInt(btn.dataset.quickCc, 10),
-        value: parseInt(btn.dataset.quickVal, 10),
-        delayMs: 0,
-        label: btn.dataset.quickLabel || ''
-      });
+      const ccNum = parseInt(btn.dataset.quickCc, 10);
+      const val = parseInt(btn.dataset.quickVal, 10);
+      const existing = draftSong.ccList.find(c => c.cc === ccNum && !c.channel && !(c.delayMs > 0));
+      if (existing) {
+        existing.enabled = true;
+        existing.value = val;
+      } else {
+        draftSong.ccList.push({
+          id: uid('cc'),
+          enabled: true,
+          channel: null,
+          cc: ccNum,
+          value: val,
+          delayMs: 0,
+          label: btn.dataset.quickLabel || ''
+        });
+      }
+      triggerHaptic('tap');
       renderCcEditorList();
     });
   });
