@@ -80,7 +80,6 @@ fun HeaderBar(
     ) {
         Column {
             BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-                val showStage4Badge = !chartsModeEnabled && maxWidth >= 340.dp
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -110,22 +109,6 @@ fun HeaderBar(
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis
                         )
-                        if (showStage4Badge) {
-                            Surface(
-                                color = NordColors.NordRedTonal,
-                                shape = RoundedCornerShape(6.dp)
-                            ) {
-                                Text(
-                                    text = "STAGE 4",
-                                    color = NordColors.NordRedOnTonal,
-                                    fontSize = 10.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                )
-                            }
-                        }
                     }
 
                     if (chartsModeEnabled) {

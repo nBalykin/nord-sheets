@@ -133,7 +133,6 @@ fun OrganizerDialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
                     .imePadding()
             ) {
                 Surface(color = NordColors.BgElev) {
@@ -681,6 +680,7 @@ fun OrganizerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
+                            .navigationBarsPadding()
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically
