@@ -1756,6 +1756,10 @@
     right: 14px;
     bottom: 96px;
     z-index: 80;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 28px);
     background: var(--surface-highest);
     border: 1px solid var(--border-strong);
     color: #fff;
@@ -1769,6 +1773,28 @@
     transition: opacity 0.18s, transform 0.18s;
   }
   .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.show.has-action { pointer-events: auto; }
+  .toast-msg { min-width: 0; }
+  .toast-action-btn {
+    flex-shrink: 0;
+    min-height: 30px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font-size: 0.78rem;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .toast-action-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  .toast-action-btn:active {
+    transform: scale(0.97);
+  }
 
   .song-grid.edit-mode .song-card {
     cursor: grab;
@@ -5019,12 +5045,56 @@
     scheduleSyncPush();
   }
 
+  const SIM_TOAST_MUTE_KEY = 'nord_stage4_sim_toast_mute_until_v1';
+  const SIM_TOAST_MUTE_MS = 10 * 60 * 1000;
+  let simToastMuteUntil = (() => {
+    try {
+      const v = Number(localStorage.getItem(SIM_TOAST_MUTE_KEY) || 0);
+      return Number.isFinite(v) ? v : 0;
+    } catch {
+      return 0;
+    }
+  })();
+
+  function muteSimToastFor10Min() {
+    simToastMuteUntil = Date.now() + SIM_TOAST_MUTE_MS;
+    try {
+      localStorage.setItem(SIM_TOAST_MUTE_KEY, String(simToastMuteUntil));
+    } catch {}
+    hideToast();
+    triggerHaptic('tap');
+  }
+
   let toastTimer = null;
-  function showToast(msg) {
-    el.toast.textContent = msg;
+  function hideToast() {
+    clearTimeout(toastTimer);
+    el.toast.classList.remove('show', 'has-action');
+  }
+  function showToast(msg, opts = {}) {
+    el.toast.innerHTML = '';
+    const msgSpan = document.createElement('span');
+    msgSpan.className = 'toast-msg';
+    msgSpan.textContent = msg;
+    el.toast.appendChild(msgSpan);
+
+    const hasAction = Boolean(opts && opts.actionLabel && typeof opts.onAction === 'function');
+    if (hasAction) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-action-btn';
+      btn.textContent = opts.actionLabel;
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        opts.onAction();
+      });
+      el.toast.appendChild(btn);
+    }
+
+    el.toast.classList.toggle('has-action', hasAction);
     el.toast.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.toast.classList.remove('show'), 2600);
+    const duration = Number(opts?.duration) > 0 ? Number(opts.duration) : (hasAction ? 4200 : 2600);
+    toastTimer = setTimeout(() => hideToast(), duration);
   }
 
   function getActiveSetlist() {
@@ -5130,8 +5200,12 @@
   function triggerSongMidi(song, { isTest = false } = {}) {
     clearPendingTimers();
     const port = getSelectedOutputPort();
-    if (!port && !isTest) {
-      showToast('Порт MIDI не выбран — команды записаны в MIDI Лог (SIM)');
+    if (!port && !isTest && Date.now() >= simToastMuteUntil) {
+      showToast('Порт MIDI не выбран — команды записаны в MIDI Лог (SIM)', {
+        actionLabel: 'Скрыть 10 мин',
+        onAction: muteSimToastFor10Min,
+        duration: 4200
+      });
     }
 
     const globalCh = state.settings.globalChannel;
@@ -6472,8 +6546,10 @@
 
         const btnEdit = document.createElement('button');
         btnEdit.type = 'button';
-        btnEdit.className = 'btn-sm';
-        btnEdit.textContent = 'Изм.';
+        btnEdit.className = 'btn-sm btn-icon';
+        btnEdit.title = 'Редактировать песню';
+        btnEdit.setAttribute('aria-label', 'Редактировать песню');
+        btnEdit.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>';
         btnEdit.addEventListener('click', e => { e.stopPropagation(); openSongModal(song.id); });
 
         controls.appendChild(btnEdit);
