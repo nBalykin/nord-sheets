@@ -167,7 +167,7 @@ fun BottomTransportBar(
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, NordColors.BorderStrong),
                     modifier = Modifier
-                        .width(84.dp)
+                        .width(76.dp)
                         .height(78.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -175,7 +175,7 @@ fun BottomTransportBar(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowLeft,
                             contentDescription = "Предыдущая песня",
                             tint = NordColors.TextPrimary,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(38.dp)
                         )
                     }
                 }
@@ -188,12 +188,12 @@ fun BottomTransportBar(
                     border = BorderStroke(1.dp, NordColors.Border),
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 78.dp)
+                        .height(78.dp)
                 ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 10.dp, vertical = 10.dp),
+                            .padding(horizontal = 8.dp, vertical = 6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center
                     ) {
@@ -205,7 +205,7 @@ fun BottomTransportBar(
                             Text(
                                 text = activeSong?.title ?: "Выберите песню",
                                 color = NordColors.TextPrimary,
-                                fontSize = 18.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -258,7 +258,7 @@ fun BottomTransportBar(
                     shape = RoundedCornerShape(14.dp),
                     border = BorderStroke(1.dp, NordColors.BorderStrong),
                     modifier = Modifier
-                        .width(84.dp)
+                        .width(76.dp)
                         .height(78.dp)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
@@ -266,7 +266,7 @@ fun BottomTransportBar(
                             imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
                             contentDescription = "Следующая песня",
                             tint = NordColors.TextPrimary,
-                            modifier = Modifier.size(40.dp)
+                            modifier = Modifier.size(38.dp)
                         )
                     }
                 }

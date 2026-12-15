@@ -9,7 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,7 +24,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -181,23 +180,19 @@ private fun NordSheetsRootScreen(
     Scaffold(
         containerColor = NordColors.Bg,
         snackbarHost = {
+            val hostBottomPad = if (ui.chartsFocusActive && activeSetlist.chartsMode) 152.dp else 118.dp
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = 128.dp, start = 12.dp, end = 12.dp)
+                modifier = Modifier.padding(bottom = hostBottomPad, start = 12.dp, end = 12.dp)
             ) { data ->
-                Surface(
-                    color = NordColors.SurfaceHighest,
+                Snackbar(
+                    snackbarData = data,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, NordColors.BorderStrong),
-                    shadowElevation = 6.dp
-                ) {
-                    Snackbar(
-                        snackbarData = data,
-                        containerColor = NordColors.SurfaceHighest,
-                        contentColor = NordColors.TextPrimary,
-                        actionColor = NordColors.NordRedOnTonal
-                    )
-                }
+                    containerColor = NordColors.SurfaceHighest,
+                    contentColor = NordColors.TextPrimary,
+                    actionColor = NordColors.NordRedOnTonal,
+                    modifier = Modifier.border(1.dp, NordColors.BorderStrong, RoundedCornerShape(12.dp))
+                )
             }
         }
     ) { innerPadding ->
