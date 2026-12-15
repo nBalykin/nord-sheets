@@ -69,6 +69,8 @@ import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.midi.NordMidiConstants
 import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.AppSettings
+import com.nordsheets.stage4.model.CcItem
+import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.HapticKind
 import com.nordsheets.stage4.ui.theme.NordColors
@@ -95,6 +97,7 @@ fun SongEditorDialog(
     var bankMenuOpen by remember { mutableStateOf(false) }
     var midiInfoOpen by remember { mutableStateOf(false) }
     var progAdvancedOpen by remember { mutableStateOf(false) }
+    var ccPresetsOpen by remember { mutableStateOf(false) }
 
     val filePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -498,9 +501,65 @@ fun SongEditorDialog(
                     }
 
                     // Card 3: Громкость слоёв и CC
-                    IslandCard(title = "Громкость слоёв и CC") {
+                    IslandCard(
+                        title = "Громкость слоёв и CC",
+                        horizontalPadding = 10.dp,
+                        trailing = {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Surface(
+                                    onClick = { ccPresetsOpen = !ccPresetsOpen },
+                                    color = if (ccPresetsOpen) NordColors.SurfaceHighest else NordColors.CardHover,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, NordColors.BorderStrong)
+                                ) {
+                                    Text(
+                                        text = if (ccPresetsOpen) "Пресеты ▴" else "Пресеты ▾",
+                                        color = NordColors.TextPrimary,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                                    )
+                                }
+                                Surface(
+                                    onClick = {
+                                        onUpdateDraft { cur ->
+                                            cur.copy(
+                                                ccList = cur.ccList + CcItem(
+                                                    id = DemoData.uid("cc"),
+                                                    enabled = true,
+                                                    cc = 10,
+                                                    value = 64,
+                                                    label = "Pan"
+                                                )
+                                            )
+                                        }
+                                    },
+                                    color = NordColors.NordRedTonal,
+                                    shape = RoundedCornerShape(8.dp),
+                                    border = BorderStroke(1.dp, NordColors.NordRedBright.copy(alpha = 0.45f))
+                                ) {
+                                    Text(
+                                        text = "+ CC",
+                                        color = NordColors.NordRedOnTonal,
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                                    )
+                                }
+                            }
+                        }
+                    ) {
                         Ns4MixerSection(
                             ccList = song.ccList,
+                            presetsOpen = ccPresetsOpen,
+                            onPresetsOpenChange = { ccPresetsOpen = it },
                             onCcListChange = { nextList ->
                                 onUpdateDraft { it.copy(ccList = nextList) }
                             },
@@ -662,6 +721,7 @@ fun SongEditorDialog(
 @Composable
 private fun IslandCard(
     title: String,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 14.dp,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
@@ -672,19 +732,22 @@ private fun IslandCard(
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
+            modifier = Modifier.padding(horizontal = horizontalPadding, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text(
                     text = title,
                     color = NordColors.TextPrimary,
                     fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 trailing?.invoke()
             }
