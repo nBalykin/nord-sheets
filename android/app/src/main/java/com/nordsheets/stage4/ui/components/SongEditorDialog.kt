@@ -10,14 +10,15 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -58,8 +59,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.AppSettings
 import com.nordsheets.stage4.model.CcItem
@@ -67,7 +66,6 @@ import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.HapticKind
 import com.nordsheets.stage4.ui.theme.NordColors
-import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.launch
 
 private val PATCH_CALC_ROWS = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, -1))
@@ -105,10 +103,7 @@ fun SongEditorDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onCancel,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    FullScreenPanel(onBack = onCancel) {
         Surface(
             color = NordColors.Bg,
             modifier = Modifier.fillMaxSize()
@@ -116,8 +111,7 @@ fun SongEditorDialog(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .imePadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 // Header
                 Surface(color = NordColors.BgElev) {
@@ -802,7 +796,6 @@ fun SongEditorDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = screenBottomPadding())
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)

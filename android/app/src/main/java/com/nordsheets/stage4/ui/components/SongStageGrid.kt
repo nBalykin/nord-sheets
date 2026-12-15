@@ -75,7 +75,6 @@ import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.UiMode
 import com.nordsheets.stage4.ui.theme.NordColors
-import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlin.math.abs
 
 private class DragDropListState(
@@ -376,7 +375,7 @@ fun SongStageGrid(
             start = 12.dp,
             end = 12.dp,
             top = 4.dp,
-            bottom = 160.dp + screenBottomPadding()
+            bottom = 12.dp
         ),
         verticalArrangement = Arrangement.spacedBy(if (uiMode == UiMode.EDIT) 7.dp else 9.dp)
     ) {

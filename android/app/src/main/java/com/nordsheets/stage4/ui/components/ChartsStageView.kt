@@ -18,14 +18,15 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -68,8 +69,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.charts.ChordTransposer
 import com.nordsheets.stage4.charts.IRealBar
 import com.nordsheets.stage4.charts.IRealParser
@@ -79,7 +78,6 @@ import com.nordsheets.stage4.model.AttachmentMeta
 import com.nordsheets.stage4.model.IRealChart
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
-import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -110,7 +108,7 @@ fun ChartsStageView(
     onFontChange: (Int) -> Unit,
     onEditSong: (String) -> Unit,
     modifier: Modifier = Modifier,
-    bottomContentPadding: Dp = 186.dp
+    bottomContentPadding: Dp = 24.dp
 ) {
     if (song == null) {
         Box(
@@ -790,17 +788,12 @@ fun QuickChartDialog(
     val scrollState = rememberScrollState()
     val patchText = NordMidiMapper.formatNordPatch(song.program)
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    FullScreenPanel(onBack = onDismiss) {
         Surface(color = NordColors.Bg, modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .padding(bottom = screenBottomPadding())
-                    .imePadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 Surface(color = NordColors.BgElev) {
                     Row(

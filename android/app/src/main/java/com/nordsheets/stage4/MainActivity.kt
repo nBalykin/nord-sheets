@@ -11,9 +11,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
@@ -27,7 +30,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,7 +50,6 @@ import com.nordsheets.stage4.ui.components.SongEditorDialog
 import com.nordsheets.stage4.ui.components.SongStageGrid
 import com.nordsheets.stage4.ui.theme.NordColors
 import com.nordsheets.stage4.ui.theme.NordSheetsTheme
-import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
@@ -176,34 +177,47 @@ private fun NordSheetsRootScreen(
     val activeSetlist = ui.activeSetlist
     val activeSong = ui.activeSong
 
-    Scaffold(
-        containerColor = NordColors.Bg,
-        snackbarHost = {
-            val hostBottomPad = if (ui.chartsFocusActive && activeSetlist.chartsMode) 152.dp else 118.dp
-            SnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier.padding(
-                    bottom = hostBottomPad + screenBottomPadding(),
-                    start = 12.dp,
-                    end = 12.dp
+    // Одно окно Activity (enableEdgeToEdge) — единственный источник системных инсетов.
+    // Scaffold раздаёт их декларативно: bottomBar сам держит navigationBars, контент получает
+    // innerPadding (статус-бар/cutout сверху, фактическая высота докбара снизу).
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = NordColors.Bg,
+            contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.displayCutout),
+            bottomBar = {
+                BottomTransportBar(
+                    setlist = activeSetlist,
+                    activeSong = activeSong,
+                    chartsFocusActive = ui.chartsFocusActive && activeSetlist.chartsMode,
+                    onPrev = viewModel::prevSong,
+                    onNext = viewModel::nextSong,
+                    onCenterClick = {
+                        activeSong?.let { viewModel.selectAndTriggerSong(it.id, bypassGuard = true) }
+                    },
+                    onOpenQuickChart = viewModel::openQuickChart
                 )
-            ) { data ->
-                Snackbar(
-                    snackbarData = data,
-                    shape = RoundedCornerShape(12.dp),
-                    containerColor = NordColors.SurfaceHighest,
-                    contentColor = NordColors.TextPrimary,
-                    actionColor = NordColors.NordRedOnTonal
-                )
+            },
+            snackbarHost = {
+                SnackbarHost(
+                    hostState = snackbarHostState,
+                    modifier = Modifier.padding(horizontal = 12.dp)
+                ) { data ->
+                    Snackbar(
+                        snackbarData = data,
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = NordColors.SurfaceHighest,
+                        contentColor = NordColors.TextPrimary,
+                        actionColor = NordColors.NordRedOnTonal
+                    )
+                }
             }
-        }
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(top = innerPadding.calculateTopPadding())
-        ) {
-            Column(modifier = Modifier.fillMaxSize()) {
+        ) { innerPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
                 HeaderBar(
                     chartsModeEnabled = activeSetlist.chartsMode,
                     chartsFocusActive = ui.chartsFocusActive,
@@ -290,100 +304,90 @@ private fun NordSheetsRootScreen(
                     )
                 }
             }
+        }
 
-            BottomTransportBar(
-                setlist = activeSetlist,
-                activeSong = activeSong,
-                chartsFocusActive = ui.chartsFocusActive && activeSetlist.chartsMode,
-                onPrev = viewModel::prevSong,
-                onNext = viewModel::nextSong,
-                onCenterClick = {
-                    activeSong?.let { viewModel.selectAndTriggerSong(it.id, bypassGuard = true) }
-                },
-                onOpenQuickChart = viewModel::openQuickChart,
-                modifier = Modifier.align(Alignment.BottomCenter)
+        // Полноэкранные панели — соседи Scaffold в том же окне, поэтому инсеты у них
+        // те же, что и у главного экрана (см. FullScreenPanel).
+
+        // Quick Chart Modal (in List mode)
+        ui.quickChartSongId?.let { qId ->
+            activeSetlist.songs.firstOrNull { it.id == qId }?.let { qSong ->
+                QuickChartDialog(
+                    song = qSong,
+                    chartFontSp = ui.chartFontSp,
+                    getAttachmentFile = viewModel::getAttachmentFile,
+                    onTranspose = { delta -> viewModel.transposeSong(qSong.id, delta) },
+                    onFontChange = viewModel::changeChartFont,
+                    onEditSong = { songId -> viewModel.openSongEditor(songId) },
+                    onDismiss = viewModel::closeQuickChart
+                )
+            }
+        }
+
+        // Modals
+        ui.editingSong?.let { draft ->
+            SongEditorDialog(
+                song = draft,
+                isNew = ui.isCreatingSong,
+                settings = ui.appState.settings,
+                onUpdateDraft = viewModel::updateEditingSong,
+                onRememberLastBank = viewModel::rememberLastBank,
+                onImportAttachment = { uri -> viewModel.importAttachmentForDraft(uri) },
+                onRemoveAttachment = viewModel::removeAttachmentFromDraft,
+                onOpenChartImport = { viewModel.openChartImport() },
+                onTestMidi = viewModel::testDraftMidi,
+                onCancel = viewModel::cancelEditingSong,
+                onSave = viewModel::saveEditingSong,
+                onHaptic = viewModel.haptic::trigger
             )
         }
-    }
 
-    // Quick Chart Modal (in List mode)
-    ui.quickChartSongId?.let { qId ->
-        activeSetlist.songs.firstOrNull { it.id == qId }?.let { qSong ->
-            QuickChartDialog(
-                song = qSong,
-                chartFontSp = ui.chartFontSp,
-                getAttachmentFile = viewModel::getAttachmentFile,
-                onTranspose = { delta -> viewModel.transposeSong(qSong.id, delta) },
-                onFontChange = viewModel::changeChartFont,
-                onEditSong = { songId -> viewModel.openSongEditor(songId) },
-                onDismiss = viewModel::closeQuickChart
+        if (ui.chartImportOpen) {
+            ChartImportDialog(
+                initialQueryTitle = ui.editingSong?.title.orEmpty(),
+                prefill = ui.pendingChartImport,
+                onFetchUrl = viewModel::fetchChordsFromUrl,
+                onApplyIReal = viewModel::applyIRealImportToDraft,
+                onApplyText = viewModel::applyTextImportToDraft,
+                onDismiss = viewModel::closeChartImport
             )
         }
-    }
 
-    // Modals
-    ui.editingSong?.let { draft ->
-        SongEditorDialog(
-            song = draft,
-            isNew = ui.isCreatingSong,
-            settings = ui.appState.settings,
-            onUpdateDraft = viewModel::updateEditingSong,
-            onRememberLastBank = viewModel::rememberLastBank,
-            onImportAttachment = { uri -> viewModel.importAttachmentForDraft(uri) },
-            onRemoveAttachment = viewModel::removeAttachmentFromDraft,
-            onOpenChartImport = { viewModel.openChartImport() },
-            onTestMidi = viewModel::testDraftMidi,
-            onCancel = viewModel::cancelEditingSong,
-            onSave = viewModel::saveEditingSong,
-            onHaptic = viewModel.haptic::trigger
-        )
-    }
+        if (ui.organizerOpen) {
+            OrganizerDialog(
+                setlists = ui.appState.setlists,
+                activeSetlistId = activeSetlist.id,
+                initialTab = ui.organizerInitialTab,
+                onTransferSong = viewModel::transferSongBetweenSetlists,
+                onCreateSetlist = viewModel::createSetlistFromOrganizer,
+                onCommitBuilder = viewModel::commitGigBuilder,
+                onDismiss = viewModel::closeOrganizer
+            )
+        }
 
-    if (ui.chartImportOpen) {
-        ChartImportDialog(
-            initialQueryTitle = ui.editingSong?.title.orEmpty(),
-            prefill = ui.pendingChartImport,
-            onFetchUrl = viewModel::fetchChordsFromUrl,
-            onApplyIReal = viewModel::applyIRealImportToDraft,
-            onApplyText = viewModel::applyTextImportToDraft,
-            onDismiss = viewModel::closeChartImport
-        )
-    }
-
-    if (ui.organizerOpen) {
-        OrganizerDialog(
-            setlists = ui.appState.setlists,
-            activeSetlistId = activeSetlist.id,
-            initialTab = ui.organizerInitialTab,
-            onTransferSong = viewModel::transferSongBetweenSetlists,
-            onCreateSetlist = viewModel::createSetlistFromOrganizer,
-            onCommitBuilder = viewModel::commitGigBuilder,
-            onDismiss = viewModel::closeOrganizer
-        )
-    }
-
-    if (ui.settingsOpen) {
-        val shareUrl = remember(ui.syncConfig) { viewModel.buildShareSyncUrl() }
-        val syncToken = remember(ui.syncConfig) { viewModel.encodeCurrentSyncToken() }
-        SettingsAndSyncDialog(
-            settings = ui.appState.settings,
-            syncConfig = ui.syncConfig,
-            syncUiState = ui.syncUiState,
-            syncLastError = ui.syncLastError,
-            hasSyncBackup = ui.hasSyncBackup,
-            shareUrl = shareUrl,
-            syncToken = syncToken,
-            onCreateSyncPair = viewModel::createSyncPair,
-            onJoinSyncPair = viewModel::joinSyncPair,
-            onSyncNow = { viewModel.syncNow(interactive = true) },
-            onUnpairSync = viewModel::unpairSync,
-            onRestoreSyncBackup = viewModel::restoreSyncBackup,
-            onSaveSettings = viewModel::saveSettings,
-            onExportJsonText = viewModel::exportJsonText,
-            onImportJsonUri = viewModel::importJsonFromUri,
-            onResetDemo = viewModel::resetToDemo,
-            onShowToast = { msg -> viewModel.showToast(msg) },
-            onDismiss = viewModel::closeSettings
-        )
+        if (ui.settingsOpen) {
+            val shareUrl = remember(ui.syncConfig) { viewModel.buildShareSyncUrl() }
+            val syncToken = remember(ui.syncConfig) { viewModel.encodeCurrentSyncToken() }
+            SettingsAndSyncDialog(
+                settings = ui.appState.settings,
+                syncConfig = ui.syncConfig,
+                syncUiState = ui.syncUiState,
+                syncLastError = ui.syncLastError,
+                hasSyncBackup = ui.hasSyncBackup,
+                shareUrl = shareUrl,
+                syncToken = syncToken,
+                onCreateSyncPair = viewModel::createSyncPair,
+                onJoinSyncPair = viewModel::joinSyncPair,
+                onSyncNow = { viewModel.syncNow(interactive = true) },
+                onUnpairSync = viewModel::unpairSync,
+                onRestoreSyncBackup = viewModel::restoreSyncBackup,
+                onSaveSettings = viewModel::saveSettings,
+                onExportJsonText = viewModel::exportJsonText,
+                onImportJsonUri = viewModel::importJsonFromUri,
+                onResetDemo = viewModel::resetToDemo,
+                onShowToast = { msg -> viewModel.showToast(msg) },
+                onDismiss = viewModel::closeSettings
+            )
+        }
     }
 }

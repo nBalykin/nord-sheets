@@ -13,14 +13,15 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -59,8 +60,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.charts.ChartImportParser
 import com.nordsheets.stage4.charts.DirectChordFetcher
 import com.nordsheets.stage4.charts.IRealParser
@@ -68,7 +67,6 @@ import com.nordsheets.stage4.charts.ParsedIRealSong
 import com.nordsheets.stage4.charts.ParsedImportedChart
 import com.nordsheets.stage4.ui.PendingChartImportData
 import com.nordsheets.stage4.ui.theme.NordColors
-import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
@@ -200,16 +198,12 @@ fun ChartImportDialog(
         }
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)
-    ) {
+    FullScreenPanel(onBack = onDismiss) {
         Surface(color = NordColors.Bg, modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .statusBarsPadding()
-                    .imePadding()
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
             ) {
                 Surface(color = NordColors.BgElev) {
                     Row(
@@ -457,7 +451,6 @@ fun ChartImportDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = screenBottomPadding())
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.End
                     ) {
