@@ -1127,7 +1127,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         if (_ui.value.editingSong == null) {
             openSongEditor(null)
         }
-        openChartImport(PendingChartImportData(textInput = text, targetTab = 1))
+        val sharedUrl = DirectChordFetcher.extractFirstUrl(text)
+        openChartImport(PendingChartImportData(textInput = sharedUrl ?: text, targetTab = 1))
     }
 
     override fun onCleared() {

@@ -1,5 +1,7 @@
 package com.nordsheets.stage4.ui.components
 
+import android.content.ClipboardManager
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -27,6 +29,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
@@ -60,6 +63,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.nordsheets.stage4.charts.ChartImportParser
+import com.nordsheets.stage4.charts.DirectChordFetcher
 import com.nordsheets.stage4.charts.IRealParser
 import com.nordsheets.stage4.charts.ParsedIRealSong
 import com.nordsheets.stage4.charts.ParsedImportedChart
@@ -98,18 +102,79 @@ fun ChartImportDialog(
 
     // Tab 1: Text / Direct URL Fetch
     val initialText = prefill?.textInput.orEmpty()
-    val looksLikeUrl = initialText.startsWith("http://", ignoreCase = true) ||
-        initialText.startsWith("https://", ignoreCase = true)
+    val initialUrl = DirectChordFetcher.extractFirstUrl(initialText)
+    val looksLikeUrl = !initialUrl.isNullOrBlank()
 
-    var urlInput by remember { mutableStateOf(if (looksLikeUrl) initialText else "") }
+    var urlInput by remember { mutableStateOf(initialUrl.orEmpty()) }
     var textInput by remember { mutableStateOf(if (looksLikeUrl) "" else initialText) }
     var fetchingUrl by remember { mutableStateOf(false) }
     var fetchError by remember { mutableStateOf<String?>(null) }
+    var fetchedOk by remember { mutableStateOf(false) }
     var fetchedMetaTitle by remember { mutableStateOf("") }
     var fetchedMetaArtist by remember { mutableStateOf("") }
     var fetchedMetaKey by remember { mutableStateOf("") }
     var textAppend by remember { mutableStateOf(false) }
     var textFillMeta by remember { mutableStateOf(true) }
+
+    val clipboard = remember(context) {
+        context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    }
+
+    suspend fun fetchUrlNow(raw: String) {
+        if (fetchingUrl) return
+        val target = DirectChordFetcher.extractFirstUrl(raw) ?: raw.trim()
+        if (target.isBlank()) {
+            fetchError = "Введите ссылку на страницу с аккордами"
+            return
+        }
+        urlInput = target
+        fetchingUrl = true
+        fetchError = null
+        fetchedOk = false
+        try {
+            onFetchUrl(target).onSuccess { parsed ->
+                if (parsed.text.isBlank()) {
+                    fetchError = "На странице не найдены аккорды. Откройте страницу песни и скопируйте ссылку на неё."
+                } else {
+                    textInput = parsed.text
+                    fetchedMetaTitle = parsed.meta.title
+                    fetchedMetaArtist = parsed.meta.artist
+                    fetchedMetaKey = parsed.meta.key
+                    fetchedOk = true
+                }
+            }.onFailure { err ->
+                fetchError = err.message ?: "Не удалось загрузить страницу"
+            }
+        } catch (err: Exception) {
+            fetchError = err.message ?: "Не удалось загрузить страницу"
+        } finally {
+            fetchingUrl = false
+        }
+    }
+
+    fun pasteFromClipboard() {
+        val clipText = runCatching {
+            clipboard?.primaryClip
+                ?.takeIf { it.itemCount > 0 }
+                ?.getItemAt(0)
+                ?.coerceToText(context)
+                ?.toString()
+        }.getOrNull().orEmpty()
+        val url = DirectChordFetcher.extractFirstUrl(clipText)
+        if (url.isNullOrBlank()) {
+            fetchError = "В буфере обмена нет ссылки. Скопируйте ссылку на аккорды и попробуйте снова."
+            return
+        }
+        urlInput = url
+        scope.launch { fetchUrlNow(url) }
+    }
+
+    LaunchedEffect(Unit) {
+        // Ссылка из «Поделиться» загружается сразу, без лишнего нажатия «Загрузить».
+        if (looksLikeUrl && textInput.isBlank() && urlInput.isNotBlank()) {
+            fetchUrlNow(urlInput)
+        }
+    }
 
     val irealFilePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -274,7 +339,7 @@ fun ChartImportDialog(
                             Text("Заполнить пустые поля песни", color = NordColors.TextPrimary, fontSize = 13.sp)
                         }
                     } else {
-                        // Direct CORS-free URL Downloader
+                        // Прямая загрузка аккордов по ссылке (UG / Freetar / AmDm) без CORS.
                         Surface(
                             color = NordColors.Card,
                             shape = RoundedCornerShape(12.dp),
@@ -283,7 +348,7 @@ fun ChartImportDialog(
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    "Загрузка по ссылке",
+                                    "Аккорды по ссылке",
                                     color = NordColors.Blue,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
@@ -291,41 +356,49 @@ fun ChartImportDialog(
                                 NordTextField(
                                     value = urlInput,
                                     onValueChange = { urlInput = it },
-                                    label = "Ссылка (Freetar, UG, AmDm)",
+                                    label = "Ссылка UG / Freetar / AmDm",
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
-                                Button(
-                                    onClick = {
-                                        scope.launch {
-                                            fetchingUrl = true
-                                            fetchError = null
-                                            val res = onFetchUrl(urlInput)
-                                            res.onSuccess { parsed ->
-                                                textInput = parsed.text
-                                                fetchedMetaTitle = parsed.meta.title
-                                                fetchedMetaArtist = parsed.meta.artist
-                                                fetchedMetaKey = parsed.meta.key
-                                            }.onFailure { err ->
-                                                fetchError = err.message ?: "Не удалось загрузить страницу"
-                                            }
-                                            fetchingUrl = false
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedButton(
+                                        onClick = { pasteFromClipboard() },
+                                        enabled = !fetchingUrl,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Вставить", fontSize = 12.sp)
+                                    }
+                                    Button(
+                                        onClick = { scope.launch { fetchUrlNow(urlInput) } },
+                                        enabled = urlInput.isNotBlank() && !fetchingUrl,
+                                        colors = ButtonDefaults.buttonColors(containerColor = NordColors.Blue),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        if (fetchingUrl) {
+                                            CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.Black, strokeWidth = 2.dp)
+                                            Spacer(Modifier.width(8.dp))
+                                            Text("Загрузка...", color = Color.Black)
+                                        } else {
+                                            Text("Загрузить", color = Color.Black, fontWeight = FontWeight.Bold)
                                         }
-                                    },
-                                    enabled = urlInput.isNotBlank() && !fetchingUrl,
-                                    colors = ButtonDefaults.buttonColors(containerColor = NordColors.Blue),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    if (fetchingUrl) {
-                                        CircularProgressIndicator(modifier = Modifier.size(16.dp), color = Color.Black, strokeWidth = 2.dp)
-                                        Spacer(Modifier.width(8.dp))
-                                        Text("Загрузка...", color = Color.Black)
-                                    } else {
-                                        Text("Загрузить с сайта", color = Color.Black, fontWeight = FontWeight.Bold)
                                     }
                                 }
+                                Text(
+                                    "Ссылку на песню Ultimate Guitar можно вставить как есть: аккорды придут через зеркало Freetar или напрямую с UG. Ссылки страниц поиска UG и Freetar тоже поддерживаются.",
+                                    color = NordColors.TextMuted,
+                                    fontSize = 11.sp
+                                )
                                 if (fetchError != null) {
                                     Text("Ошибка: $fetchError", color = NordColors.RedDanger, fontSize = 12.sp)
+                                }
+                                if (fetchedOk) {
+                                    Text(
+                                        "Аккорды загружены — проверьте текст ниже и нажмите «Применить».",
+                                        color = NordColors.GreenLed,
+                                        fontSize = 12.sp
+                                    )
                                 }
 
                                 // Quick Search Links
