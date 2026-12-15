@@ -67,6 +67,8 @@ data class MainUiState(
     val editingSong: Song? = null,
     val isCreatingSong: Boolean = false,
     val organizerOpen: Boolean = false,
+    val organizerInitialTab: Int = 0,
+    val quickChartSongId: String? = null,
     val settingsOpen: Boolean = false,
     val chartImportOpen: Boolean = false,
     val pendingChartImport: PendingChartImportData? = null,
@@ -238,12 +240,21 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         _ui.update { it.copy(setlistMenuOpen = !it.setlistMenuOpen) }
     }
 
-    fun openOrganizer() {
-        _ui.update { it.copy(organizerOpen = true, setlistMenuOpen = false) }
+    fun openOrganizer(initialTab: Int = 0) {
+        _ui.update { it.copy(organizerOpen = true, organizerInitialTab = initialTab, setlistMenuOpen = false) }
     }
 
     fun closeOrganizer() {
         _ui.update { it.copy(organizerOpen = false) }
+    }
+
+    fun openQuickChart(songId: String) {
+        _ui.update { it.copy(quickChartSongId = songId) }
+        haptic.trigger(HapticKind.TAP)
+    }
+
+    fun closeQuickChart() {
+        _ui.update { it.copy(quickChartSongId = null) }
     }
 
     fun openSettings() {
@@ -504,8 +515,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun transposeActiveSong(delta: Int) {
-        val sl = _ui.value.activeSetlist
         val song = _ui.value.activeSong ?: return
+        transposeSong(song.id, delta)
+    }
+
+    fun transposeSong(songId: String, delta: Int) {
+        val sl = _ui.value.activeSetlist
+        val song = sl.songs.firstOrNull { it.id == songId } ?: return
         val nextTranspose = if (delta == 0) 0 else ChordTransposer.clampTranspose(song.chartTranspose + delta)
         val nextIReal = song.ireal?.copy(transpose = nextTranspose)
         val updatedSong = song.copy(chartTranspose = nextTranspose, ireal = nextIReal)

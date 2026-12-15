@@ -69,12 +69,13 @@ import com.nordsheets.stage4.ui.theme.NordColors
 fun OrganizerDialog(
     setlists: List<Setlist>,
     activeSetlistId: String,
+    initialTab: Int = 0,
     onTransferSong: (sourceId: String, targetId: String, songId: String, move: Boolean) -> Unit,
     onCreateSetlist: (String) -> String?,
     onCommitBuilder: (pickedSongs: List<Song>, targetSetlistId: String?, newSetlistName: String, replaceExisting: Boolean) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 1)) }
 
     // Tab 0 state
     var sourceId by remember { mutableStateOf(activeSetlistId) }
@@ -134,12 +135,12 @@ fun OrganizerDialog(
                     Tab(
                         selected = selectedTab == 0,
                         onClick = { selectedTab = 0 },
-                        text = { Text("Перенос между сет-листами", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        text = { Text("Перенос", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     )
                     Tab(
                         selected = selectedTab == 1,
                         onClick = { selectedTab = 1 },
-                        text = { Text("Собрать выступление", maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        text = { Text("Сборка сет-листа", maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     )
                 }
 

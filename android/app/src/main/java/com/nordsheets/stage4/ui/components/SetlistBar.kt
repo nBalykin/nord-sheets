@@ -23,6 +23,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -67,6 +68,7 @@ fun SetlistBar(
     onDuplicateSetlist: () -> Unit,
     onDeleteSetlist: () -> Unit,
     onOpenOrganizer: () -> Unit,
+    onOpenGigBuilder: () -> Unit,
     onToggleChartsMode: (Boolean) -> Unit,
     onSetLocked: (Boolean) -> Unit
 ) {
@@ -82,12 +84,12 @@ fun SetlistBar(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
+        // Row 1: Setlist Selector (full width, like HTML) + Setlist Menu (...)
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Setlist Selector
             Box(modifier = Modifier.weight(1f)) {
                 Surface(
                     onClick = { setlistDropdownOpen = true },
@@ -107,13 +109,13 @@ fun SetlistBar(
                             modifier = Modifier.weight(1f)
                         ) {
                             if (activeSetlist.locked) {
-                                Icon(Icons.Rounded.Lock, contentDescription = null, tint = NordColors.Amber, modifier = Modifier.size(15.dp))
+                                Icon(Icons.Rounded.Lock, contentDescription = null, tint = NordColors.Amber, modifier = Modifier.size(16.dp))
                             }
                             Text(
-                                text = activeSetlist.name,
+                                text = "${activeSetlist.name} (${activeSetlist.songs.size})",
                                 color = NordColors.TextPrimary,
                                 fontWeight = FontWeight.SemiBold,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -150,13 +152,20 @@ fun SetlistBar(
                 onClick = onToggleMenu,
                 color = if (menuExpanded) NordColors.SurfaceHighest else NordColors.Card,
                 shape = RoundedCornerShape(10.dp),
-                border = BorderStroke(1.dp, NordColors.Border)
+                border = BorderStroke(1.dp, NordColors.BorderStrong)
             ) {
-                Box(modifier = Modifier.padding(9.dp)) {
+                Box(modifier = Modifier.padding(10.dp)) {
                     Icon(Icons.Rounded.MoreVert, contentDescription = "Меню сет-листа", tint = NordColors.TextPrimary, modifier = Modifier.size(20.dp))
                 }
             }
+        }
 
+        // Row 2: Stage/Edit Switch + Quick Setlist Builder + Add Song
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             // Stage / Edit Segmented Switch
             Surface(
                 color = NordColors.Card,
@@ -173,9 +182,9 @@ fun SetlistBar(
                         Text(
                             text = "Сцена",
                             color = if (stageActive) Color.White else NordColors.TextMuted,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
                     Surface(
@@ -186,11 +195,42 @@ fun SetlistBar(
                         Text(
                             text = "Правка",
                             color = if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted,
-                            fontSize = 12.sp,
+                            fontSize = 13.sp,
                             fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                         )
                     }
+                }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Quick Setlist Builder / Organizer Button
+            Surface(
+                onClick = onOpenGigBuilder,
+                color = NordColors.BlueBg,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, NordColors.Blue.copy(alpha = 0.45f))
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.SwapHoriz,
+                        contentDescription = "Сборка сет-листа",
+                        tint = NordColors.Blue,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Сборка",
+                        color = NordColors.Blue,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
 
@@ -201,10 +241,19 @@ fun SetlistBar(
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Добавить песню", tint = Color.White, modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = "Добавить песню", tint = Color.White, modifier = Modifier.size(18.dp))
+                    Text(
+                        text = "Песня",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        softWrap = false
+                    )
                 }
             }
         }

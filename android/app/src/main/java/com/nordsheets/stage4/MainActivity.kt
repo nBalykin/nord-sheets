@@ -9,6 +9,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,11 +17,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,6 +44,7 @@ import com.nordsheets.stage4.ui.components.HeaderBar
 import com.nordsheets.stage4.ui.components.MidiDrawerPanel
 import com.nordsheets.stage4.ui.components.MidiLogPanel
 import com.nordsheets.stage4.ui.components.OrganizerDialog
+import com.nordsheets.stage4.ui.components.QuickChartDialog
 import com.nordsheets.stage4.ui.components.SetlistBar
 import com.nordsheets.stage4.ui.components.SettingsAndSyncDialog
 import com.nordsheets.stage4.ui.components.SongEditorDialog
@@ -99,7 +104,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val ui = viewModel.ui.value
-        val modalOpen = ui.editingSong != null || ui.organizerOpen || ui.settingsOpen || ui.chartImportOpen
+        val modalOpen = ui.editingSong != null || ui.organizerOpen || ui.settingsOpen || ui.chartImportOpen || ui.quickChartSongId != null
         val textFocused = currentFocus is EditText
 
         if (!modalOpen && !textFocused && event.action == KeyEvent.ACTION_DOWN) {
@@ -178,8 +183,22 @@ private fun NordSheetsRootScreen(
         snackbarHost = {
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = 86.dp)
-            )
+                modifier = Modifier.padding(bottom = 128.dp, start = 12.dp, end = 12.dp)
+            ) { data ->
+                Surface(
+                    color = NordColors.SurfaceHighest,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, NordColors.BorderStrong),
+                    shadowElevation = 6.dp
+                ) {
+                    Snackbar(
+                        snackbarData = data,
+                        containerColor = NordColors.SurfaceHighest,
+                        contentColor = NordColors.TextPrimary,
+                        actionColor = NordColors.NordRedOnTonal
+                    )
+                }
+            }
         }
     ) { innerPadding ->
         Box(
@@ -248,7 +267,8 @@ private fun NordSheetsRootScreen(
                         onRenameSetlist = viewModel::renameActiveSetlist,
                         onDuplicateSetlist = viewModel::duplicateActiveSetlist,
                         onDeleteSetlist = viewModel::deleteActiveSetlist,
-                        onOpenOrganizer = viewModel::openOrganizer,
+                        onOpenOrganizer = { viewModel.openOrganizer(0) },
+                        onOpenGigBuilder = { viewModel.openOrganizer(1) },
                         onToggleChartsMode = viewModel::toggleActiveSetlistChartsMode,
                         onSetLocked = viewModel::setActiveSetlistLocked
                     )
@@ -262,6 +282,7 @@ private fun NordSheetsRootScreen(
                             if (ui.uiMode == UiMode.EDIT) viewModel.openSongEditor(songId)
                             else viewModel.onSongBadgeTapped(songId)
                         },
+                        onOpenQuickChart = viewModel::openQuickChart,
                         onEditSong = { songId -> viewModel.openSongEditor(songId) },
                         onDuplicateSong = viewModel::duplicateSong,
                         onDeleteSong = viewModel::deleteSong,
@@ -275,12 +296,29 @@ private fun NordSheetsRootScreen(
             BottomTransportBar(
                 setlist = activeSetlist,
                 activeSong = activeSong,
+                chartsFocusActive = ui.chartsFocusActive && activeSetlist.chartsMode,
                 onPrev = viewModel::prevSong,
                 onNext = viewModel::nextSong,
                 onCenterClick = {
                     activeSong?.let { viewModel.selectAndTriggerSong(it.id, bypassGuard = true) }
                 },
+                onOpenQuickChart = viewModel::openQuickChart,
                 modifier = Modifier.align(Alignment.BottomCenter)
+            )
+        }
+    }
+
+    // Quick Chart Modal (in List mode)
+    ui.quickChartSongId?.let { qId ->
+        activeSetlist.songs.firstOrNull { it.id == qId }?.let { qSong ->
+            QuickChartDialog(
+                song = qSong,
+                chartFontSp = ui.chartFontSp,
+                getAttachmentFile = viewModel::getAttachmentFile,
+                onTranspose = { delta -> viewModel.transposeSong(qSong.id, delta) },
+                onFontChange = viewModel::changeChartFont,
+                onEditSong = { songId -> viewModel.openSongEditor(songId) },
+                onDismiss = viewModel::closeQuickChart
             )
         }
     }
@@ -318,6 +356,7 @@ private fun NordSheetsRootScreen(
         OrganizerDialog(
             setlists = ui.appState.setlists,
             activeSetlistId = activeSetlist.id,
+            initialTab = ui.organizerInitialTab,
             onTransferSong = viewModel::transferSongBetweenSetlists,
             onCreateSetlist = viewModel::createSetlistFromOrganizer,
             onCommitBuilder = viewModel::commitGigBuilder,

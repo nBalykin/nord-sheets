@@ -22,6 +22,7 @@ import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.AlertDialog
@@ -59,6 +60,7 @@ fun SongStageGrid(
     uiMode: UiMode,
     onSongClick: (String) -> Unit,
     onBadgeTap: (String) -> Unit,
+    onOpenQuickChart: (String) -> Unit,
     onEditSong: (String) -> Unit,
     onDuplicateSong: (String) -> Unit,
     onDeleteSong: (String) -> Unit,
@@ -76,7 +78,7 @@ fun SongStageGrid(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Сет-лист пуст. Нажмите «+» чтобы добавить песню.",
+                text = "Сет-лист пуст. Нажмите «+ Песня» чтобы добавить песню.",
                 color = NordColors.TextMuted,
                 fontSize = 14.sp
             )
@@ -86,7 +88,7 @@ fun SongStageGrid(
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 120.dp),
+        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         itemsIndexed(setlist.songs, key = { _, song -> song.id }) { index, song ->
@@ -94,6 +96,9 @@ fun SongStageGrid(
             val isDragging = draggingIndex == index
             val patchText = NordMidiMapper.formatNordPatch(song.program)
             val enabledCcCount = song.ccList.count { it.enabled }
+            val hasChart = song.chartText.isNotBlank() ||
+                (song.ireal != null && song.ireal.raw.isNotBlank()) ||
+                song.attachments.isNotEmpty()
 
             val dragModifier = if (uiMode == UiMode.EDIT) {
                 Modifier
@@ -218,6 +223,27 @@ fun SongStageGrid(
                                     maxLines = 2,
                                     overflow = TextOverflow.Ellipsis
                                 )
+                            }
+                        }
+
+                        if (hasChart && uiMode == UiMode.STAGE) {
+                            Surface(
+                                onClick = { onOpenQuickChart(song.id) },
+                                color = if (isActive) NordColors.NordRedTonal else NordColors.BgElev,
+                                shape = RoundedCornerShape(8.dp),
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isActive) NordColors.NordRedBright.copy(alpha = 0.45f) else NordColors.Border
+                                )
+                            ) {
+                                Box(modifier = Modifier.padding(7.dp)) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Description,
+                                        contentDescription = "Открыть ноты",
+                                        tint = if (isActive) NordColors.NordRedOnTonal else NordColors.TextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
 
