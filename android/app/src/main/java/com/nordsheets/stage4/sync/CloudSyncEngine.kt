@@ -9,13 +9,12 @@ import com.nordsheets.stage4.model.SyncConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
-import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
-import okio.BufferedSink
 import java.io.IOException
 import java.net.SocketTimeoutException
 import java.net.URLEncoder
@@ -58,27 +57,11 @@ object CloudSyncEngine {
 
     private val random = SecureRandom()
 
-    internal fun createPlainTextBody(text: String): RequestBody {
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        return object : RequestBody() {
-            override fun contentType(): MediaType = TEXT_PLAIN_EXACT_MEDIA
-            override fun contentLength(): Long = bytes.size.toLong()
-            override fun writeTo(sink: BufferedSink) {
-                sink.write(bytes)
-            }
-        }
-    }
+    internal fun createPlainTextBody(text: String): RequestBody =
+        text.toByteArray(Charsets.UTF_8).toRequestBody(TEXT_PLAIN_EXACT_MEDIA)
 
-    private fun createJsonBody(text: String): RequestBody {
-        val bytes = text.toByteArray(Charsets.UTF_8)
-        return object : RequestBody() {
-            override fun contentType(): MediaType = JSON_MEDIA
-            override fun contentLength(): Long = bytes.size.toLong()
-            override fun writeTo(sink: BufferedSink) {
-                sink.write(bytes)
-            }
-        }
-    }
+    private fun createJsonBody(text: String): RequestBody =
+        text.toByteArray(Charsets.UTF_8).toRequestBody(JSON_MEDIA)
 
     private suspend fun executeWithRetry(request: Request, retries: Int = 1): Response {
         var lastErr: Exception? = null
@@ -258,6 +241,7 @@ object CloudSyncEngine {
                             if (resp.code == 413) error("Слишком большой размер ($bodyKb КБ, HTTP 413)")
                             if (!resp.isSuccessful) error("HTTP ${resp.code}")
                             resp.body?.string()
+                            Unit
                         }
                     }
 
