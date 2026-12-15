@@ -281,6 +281,7 @@ private fun NordSheetsRootScreen(
                         onDeleteSong = viewModel::deleteSong,
                         onReorderSong = viewModel::reorderSong,
                         onStartDragHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.DRAG) },
+                        onDragSwapHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.TAP) },
                         modifier = Modifier.weight(1f)
                     )
                 }

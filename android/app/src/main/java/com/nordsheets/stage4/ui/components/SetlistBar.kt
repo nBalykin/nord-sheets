@@ -5,8 +5,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,15 +20,11 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -43,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -51,7 +46,6 @@ import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.ui.UiMode
 import com.nordsheets.stage4.ui.theme.NordColors
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SetlistBar(
     setlists: List<Setlist>,
@@ -126,7 +120,9 @@ fun SetlistBar(
                 DropdownMenu(
                     expanded = setlistDropdownOpen,
                     onDismissRequest = { setlistDropdownOpen = false },
-                    containerColor = NordColors.CardHover
+                    containerColor = NordColors.CardHover,
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, NordColors.BorderStrong)
                 ) {
                     setlists.forEach { sl ->
                         DropdownMenuItem(
@@ -273,39 +269,36 @@ fun SetlistBar(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        OutlinedButton(onClick = { showCreateDialog = true }) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Новый", fontSize = 12.sp)
-                        }
-                        OutlinedButton(onClick = { showRenameDialog = true }) {
-                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Переименовать", fontSize = 12.sp)
-                        }
-                        OutlinedButton(onClick = onDuplicateSetlist) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Дублировать", fontSize = 12.sp)
-                        }
-                        OutlinedButton(onClick = onOpenOrganizer) {
-                            Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Организатор", fontSize = 12.sp)
-                        }
-                        OutlinedButton(
+                        SetlistMenuActionButton(
+                            icon = Icons.Rounded.Add,
+                            label = "Новый",
+                            onClick = { showCreateDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SetlistMenuActionButton(
+                            icon = Icons.Rounded.Edit,
+                            label = "Имя",
+                            onClick = { showRenameDialog = true },
+                            modifier = Modifier.weight(1f)
+                        )
+                        SetlistMenuActionButton(
+                            icon = Icons.Rounded.ContentCopy,
+                            label = "Копия",
+                            onClick = onDuplicateSetlist,
+                            modifier = Modifier.weight(1f)
+                        )
+                        SetlistMenuActionButton(
+                            icon = Icons.Rounded.Delete,
+                            label = "Удалить",
                             onClick = { showDeleteConfirm = true },
                             enabled = !activeSetlist.locked && setlists.size > 1,
-                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.RedDanger)
-                        ) {
-                            Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Удалить", fontSize = 12.sp)
-                        }
+                            contentColor = NordColors.RedDanger,
+                            modifier = Modifier.weight(1f)
+                        )
                     }
 
                     Row(
@@ -434,5 +427,46 @@ fun SetlistBar(
                 TextButton(onClick = { showUnlockConfirm = false }) { Text("Отмена") }
             }
         )
+    }
+}
+
+@Composable
+private fun SetlistMenuActionButton(
+    icon: ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    contentColor: Color = NordColors.TextPrimary
+) {
+    val effectiveColor = if (enabled) contentColor else NordColors.TextMuted.copy(alpha = 0.45f)
+    Surface(
+        onClick = onClick,
+        enabled = enabled,
+        color = NordColors.CardHover,
+        shape = RoundedCornerShape(10.dp),
+        border = BorderStroke(
+            1.dp,
+            if (enabled) NordColors.BorderStrong else NordColors.Border.copy(alpha = 0.4f)
+        ),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = effectiveColor, modifier = Modifier.size(15.dp))
+            Spacer(Modifier.width(3.dp))
+            Text(
+                text = label,
+                color = effectiveColor,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }

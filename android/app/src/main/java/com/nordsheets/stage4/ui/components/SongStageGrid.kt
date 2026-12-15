@@ -1,7 +1,9 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,8 +16,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListItemInfo
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
@@ -23,24 +29,34 @@ import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.DragIndicator
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -52,6 +68,141 @@ import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.UiMode
 import com.nordsheets.stage4.ui.theme.NordColors
+import kotlin.math.abs
+
+private class DragDropListState(
+    val lazyListState: LazyListState,
+    private val onMoveState: State<(Int, Int) -> Unit>,
+    private val onSwapHapticState: State<() -> Unit>,
+    private val edgeZonePx: Float,
+    private val bottomGuardPx: Float
+) {
+    var draggingItemKey by mutableStateOf<Any?>(null)
+        private set
+    private var draggingItemIndex by mutableStateOf<Int?>(null)
+    private var draggingItemInitialOffset by mutableStateOf(0)
+    private var draggedDistance by mutableFloatStateOf(0f)
+    var overscrollSpeedPxPerSec by mutableFloatStateOf(0f)
+        private set
+
+    fun findItemAtY(pointerY: Float): LazyListItemInfo? {
+        val layoutInfo = lazyListState.layoutInfo
+        val contentY = pointerY + layoutInfo.viewportStartOffset
+        return layoutInfo.visibleItemsInfo.firstOrNull { item ->
+            contentY >= item.offset && contentY <= item.offset + item.size
+        }
+    }
+
+    fun onDragStart(item: LazyListItemInfo) {
+        draggingItemKey = item.key
+        draggingItemIndex = item.index
+        draggingItemInitialOffset = item.offset
+        draggedDistance = 0f
+        overscrollSpeedPxPerSec = 0f
+    }
+
+    fun onDrag(deltaY: Float) {
+        if (draggingItemKey == null) return
+        draggedDistance += deltaY
+        checkForSwap()
+        updateOverscroll()
+    }
+
+    fun onDragEnd() {
+        draggingItemKey = null
+        draggingItemIndex = null
+        draggingItemInitialOffset = 0
+        draggedDistance = 0f
+        overscrollSpeedPxPerSec = 0f
+    }
+
+    fun itemDisplacement(key: Any): Float {
+        if (key != draggingItemKey) return 0f
+        val currentItem = currentDraggingItemInfo() ?: return 0f
+        val targetOffset = draggingItemInitialOffset + draggedDistance
+        return targetOffset - currentItem.offset
+    }
+
+    fun checkForSwap() {
+        val key = draggingItemKey ?: return
+        val currentItem = currentDraggingItemInfo() ?: return
+        val fromIndex = draggingItemIndex ?: currentItem.index
+        val currentCenter = draggingItemInitialOffset + draggedDistance + currentItem.size / 2f
+
+        val targetItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
+            item.key != key && (
+                (item.index > fromIndex && currentCenter > item.offset + item.size / 2f) ||
+                    (item.index < fromIndex && currentCenter < item.offset + item.size / 2f)
+                )
+        } ?: return
+
+        val toIndex = targetItem.index
+        val firstVisibleIndex = lazyListState.firstVisibleItemIndex
+        val firstVisibleOffset = lazyListState.firstVisibleItemScrollOffset
+
+        draggingItemIndex = toIndex
+        onMoveState.value.invoke(fromIndex, toIndex)
+        onSwapHapticState.value.invoke()
+
+        if (fromIndex == firstVisibleIndex || toIndex == firstVisibleIndex) {
+            lazyListState.requestScrollToItem(firstVisibleIndex, firstVisibleOffset)
+        }
+    }
+
+    private fun updateOverscroll() {
+        val currentItem = currentDraggingItemInfo()
+        if (currentItem == null) {
+            overscrollSpeedPxPerSec = 0f
+            return
+        }
+        val layoutInfo = lazyListState.layoutInfo
+        val currentTop = draggingItemInitialOffset + draggedDistance
+        val currentBottom = currentTop + currentItem.size
+        val topEdge = layoutInfo.viewportStartOffset + edgeZonePx
+        val bottomTriggerLimit = (layoutInfo.viewportEndOffset - bottomGuardPx)
+            .coerceAtLeast(layoutInfo.viewportStartOffset + edgeZonePx * 2f)
+        val bottomEdge = bottomTriggerLimit - edgeZonePx
+        val maxSpeed = 900f
+
+        overscrollSpeedPxPerSec = when {
+            currentTop < topEdge && lazyListState.canScrollBackward -> {
+                val ratio = ((topEdge - currentTop) / edgeZonePx).coerceIn(0f, 1f)
+                -maxSpeed * ratio
+            }
+            currentBottom > bottomEdge && lazyListState.canScrollForward -> {
+                val ratio = ((currentBottom - bottomEdge) / edgeZonePx).coerceIn(0f, 1f)
+                maxSpeed * ratio
+            }
+            else -> 0f
+        }
+    }
+
+    private fun currentDraggingItemInfo(): LazyListItemInfo? {
+        val key = draggingItemKey ?: return null
+        return lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == key }
+    }
+}
+
+@Composable
+private fun rememberDragDropListState(
+    lazyListState: LazyListState,
+    onMove: (Int, Int) -> Unit,
+    onSwapHaptic: () -> Unit,
+    edgeZonePx: Float,
+    bottomGuardPx: Float
+): DragDropListState {
+    val onMoveState = rememberUpdatedState(onMove)
+    val onSwapHapticState = rememberUpdatedState(onSwapHaptic)
+    return remember(lazyListState, edgeZonePx, bottomGuardPx) {
+        DragDropListState(
+            lazyListState = lazyListState,
+            onMoveState = onMoveState,
+            onSwapHapticState = onSwapHapticState,
+            edgeZonePx = edgeZonePx,
+            bottomGuardPx = bottomGuardPx
+        )
+    }
+}
 
 @Composable
 fun SongStageGrid(
@@ -66,11 +217,10 @@ fun SongStageGrid(
     onDeleteSong: (String) -> Unit,
     onReorderSong: (Int, Int) -> Unit,
     onStartDragHaptic: () -> Unit,
+    onDragSwapHaptic: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var pendingDeleteSong by remember { mutableStateOf<Song?>(null) }
-    var draggingIndex by remember { mutableStateOf<Int?>(null) }
-    var dragOffsetY by remember { mutableFloatStateOf(0f) }
 
     if (setlist.songs.isEmpty()) {
         Box(
@@ -86,8 +236,134 @@ fun SongStageGrid(
         return
     }
 
+    val lazyListState = rememberLazyListState()
+    val density = LocalDensity.current
+    val edgeZonePx = with(density) { 64.dp.toPx() }
+    val bottomGuardPx = with(density) { 108.dp.toPx() }
+    val handleHitWidthPx = with(density) { 58.dp.toPx() }
+    val menuExcludeWidthPx = with(density) { 56.dp.toPx() }
+    val dragShadowPx = with(density) { 12.dp.toPx() }
+
+    val dragState = rememberDragDropListState(
+        lazyListState = lazyListState,
+        onMove = onReorderSong,
+        onSwapHaptic = onDragSwapHaptic,
+        edgeZonePx = edgeZonePx,
+        bottomGuardPx = bottomGuardPx
+    )
+
+    val onStartDragHapticState = rememberUpdatedState(onStartDragHaptic)
+
+    LaunchedEffect(uiMode) {
+        if (uiMode != UiMode.EDIT && dragState.draggingItemKey != null) {
+            dragState.onDragEnd()
+        }
+    }
+
+    LaunchedEffect(dragState.draggingItemKey) {
+        if (dragState.draggingItemKey == null) return@LaunchedEffect
+        var lastFrameNanos = 0L
+        while (dragState.draggingItemKey != null) {
+            withFrameNanos { frameNanos ->
+                val speed = dragState.overscrollSpeedPxPerSec
+                if (lastFrameNanos != 0L && speed != 0f) {
+                    val dtSeconds = ((frameNanos - lastFrameNanos) / 1_000_000_000f).coerceIn(0f, 0.05f)
+                    val delta = speed * dtSeconds
+                    if (delta != 0f) {
+                        val consumed = lazyListState.dispatchRawDelta(delta)
+                        if (consumed != 0f) {
+                            dragState.checkForSwap()
+                        }
+                    }
+                }
+                lastFrameNanos = frameNanos
+            }
+        }
+    }
+
+    val listDragModifier = if (uiMode == UiMode.EDIT) {
+        Modifier.pointerInput(uiMode) {
+            awaitEachGesture {
+                val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val hitItem = dragState.findItemAtY(down.position.y) ?: return@awaitEachGesture
+                val inHandle = down.position.x <= handleHitWidthPx
+                val inMenuArea = down.position.x >= size.width - menuExcludeWidthPx
+                if (inMenuArea) return@awaitEachGesture
+
+                val activePointerId = down.id
+                val touchSlop = viewConfiguration.touchSlop
+
+                try {
+                    if (inHandle) {
+                        val handleSlop = touchSlop * 0.35f
+                        var totalDx = 0f
+                        var totalDy = 0f
+                        var started = false
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            val change = event.changes.firstOrNull { it.id == activePointerId } ?: break
+                            if (!change.pressed) break
+                            totalDx += change.position.x - change.previousPosition.x
+                            totalDy += change.position.y - change.previousPosition.y
+                            if (abs(totalDy) >= handleSlop && abs(totalDy) >= abs(totalDx)) {
+                                event.changes.forEach { it.consume() }
+                                dragState.onDragStart(hitItem)
+                                onStartDragHapticState.value.invoke()
+                                dragState.onDrag(totalDy)
+                                started = true
+                                break
+                            }
+                            if (abs(totalDx) > touchSlop && abs(totalDx) > abs(totalDy)) {
+                                return@awaitEachGesture
+                            }
+                        }
+                        if (!started) return@awaitEachGesture
+                    } else {
+                        var totalDx = 0f
+                        var totalDy = 0f
+                        val abortedEarly = withTimeoutOrNull(viewConfiguration.longPressTimeoutMillis) {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val change = event.changes.firstOrNull { it.id == activePointerId } ?: return@withTimeoutOrNull true
+                                if (!change.pressed) return@withTimeoutOrNull true
+                                totalDx += change.position.x - change.previousPosition.x
+                                totalDy += change.position.y - change.previousPosition.y
+                                if (abs(totalDx) > touchSlop || abs(totalDy) > touchSlop) {
+                                    return@withTimeoutOrNull true
+                                }
+                            }
+                            @Suppress("UNREACHABLE_CODE")
+                            true
+                        }
+                        if (abortedEarly == true) return@awaitEachGesture
+                        dragState.onDragStart(hitItem)
+                        onStartDragHapticState.value.invoke()
+                    }
+
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == activePointerId }
+                        event.changes.forEach { it.consume() }
+                        if (change == null || !change.pressed) break
+                        val dy = change.position.y - change.previousPosition.y
+                        if (dy != 0f) {
+                            dragState.onDrag(dy)
+                        }
+                    }
+                } finally {
+                    dragState.onDragEnd()
+                }
+            }
+        }
+    } else {
+        Modifier
+    }
+
     LazyColumn(
-        modifier = modifier.fillMaxSize(),
+        state = lazyListState,
+        modifier = modifier
+            .fillMaxSize()
+            .then(listDragModifier),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -97,7 +373,7 @@ fun SongStageGrid(
             contentType = { _, _ -> uiMode }
         ) { index, song ->
             val isActive = song.id == activeSongId
-            val isDragging = draggingIndex == index
+            val isDragging = uiMode == UiMode.EDIT && dragState.draggingItemKey == song.id
             val patchText = remember(song.program) { NordMidiMapper.formatNordPatch(song.program) }
             val metaLine = remember(song.key, song.bpm, song.ccList) {
                 val enabledCcCount = song.ccList.count { it.enabled }
@@ -113,60 +389,33 @@ fun SongStageGrid(
                     song.attachments.isNotEmpty()
             }
 
-            val dragModifier = if (uiMode == UiMode.EDIT) {
+            val cardShape = RoundedCornerShape(14.dp)
+            val itemOrderModifier = if (isDragging) {
                 Modifier
-                    .zIndex(if (isDragging) 10f else 0f)
+                    .zIndex(10f)
                     .graphicsLayer {
-                        if (isDragging) {
-                            translationY = dragOffsetY
-                            scaleX = 1.02f
-                            scaleY = 1.02f
-                        }
-                    }
-                    .pointerInput(song.id, setlist.songs.size) {
-                        detectDragGesturesAfterLongPress(
-                            onDragStart = {
-                                draggingIndex = index
-                                dragOffsetY = 0f
-                                onStartDragHaptic()
-                            },
-                            onDragEnd = {
-                                draggingIndex = null
-                                dragOffsetY = 0f
-                            },
-                            onDragCancel = {
-                                draggingIndex = null
-                                dragOffsetY = 0f
-                            },
-                            onDrag = { change, dragAmount ->
-                                change.consume()
-                                dragOffsetY += dragAmount.y
-                                val cur = draggingIndex ?: return@detectDragGesturesAfterLongPress
-                                val stepPx = 150f
-                                if (dragOffsetY > stepPx && cur < setlist.songs.lastIndex) {
-                                    onReorderSong(cur, cur + 1)
-                                    draggingIndex = cur + 1
-                                    dragOffsetY -= stepPx
-                                } else if (dragOffsetY < -stepPx && cur > 0) {
-                                    onReorderSong(cur, cur - 1)
-                                    draggingIndex = cur - 1
-                                    dragOffsetY += stepPx
-                                }
-                            }
-                        )
+                        translationY = dragState.itemDisplacement(song.id)
+                        scaleX = 1.02f
+                        scaleY = 1.02f
+                        shadowElevation = dragShadowPx
+                        shape = cardShape
                     }
             } else {
-                Modifier
+                Modifier.animateItem()
             }
 
             Surface(
-                color = if (isActive) NordColors.CardHover else NordColors.Card,
-                shape = RoundedCornerShape(14.dp),
+                color = if (isDragging || isActive) NordColors.CardHover else NordColors.Card,
+                shape = cardShape,
                 border = BorderStroke(
-                    width = if (isActive) 1.5.dp else 1.dp,
-                    color = if (isActive) NordColors.NordRed else NordColors.Border
+                    width = if (isDragging || isActive) 1.5.dp else 1.dp,
+                    color = when {
+                        isDragging -> NordColors.NordRedBright
+                        isActive -> NordColors.NordRed
+                        else -> NordColors.Border
+                    }
                 ),
-                modifier = dragModifier
+                modifier = itemOrderModifier
                     .fillMaxWidth()
                     .pointerInput(song.id, uiMode) {
                         detectTapGestures(
@@ -177,21 +426,224 @@ fun SongStageGrid(
                         )
                     }
             ) {
-                Column(modifier = Modifier.padding(14.dp)) {
+                if (uiMode == UiMode.EDIT) {
+                    var menuOpen by remember(song.id) { mutableStateOf(false) }
+
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 4.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (uiMode == UiMode.EDIT) {
+                        Box(
+                            modifier = Modifier.width(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
                             Icon(
-                                imageVector = Icons.Rounded.DragHandle,
+                                imageVector = Icons.Rounded.DragIndicator,
                                 contentDescription = "Перетащить",
-                                tint = NordColors.TextDim,
+                                tint = if (isDragging) NordColors.NordRedBright else NordColors.TextDim,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
+                        Box(
+                            modifier = Modifier
+                                .width(1.dp)
+                                .height(28.dp)
+                                .background(
+                                    if (isDragging) NordColors.NordRed.copy(alpha = 0.45f)
+                                    else NordColors.Border
+                                )
+                        )
+                        Spacer(Modifier.width(10.dp))
 
+                        Column(modifier = Modifier.weight(1f)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = "#${index + 1}",
+                                    color = if (isActive) NordColors.NordRedOnTonal else NordColors.TextDim,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = song.title,
+                                    color = NordColors.TextPrimary,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            if (metaLine.isNotEmpty()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = metaLine,
+                                    color = NordColors.TextMuted,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+
+                            if (song.note.isNotBlank()) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = song.note,
+                                    color = NordColors.TextDim,
+                                    fontSize = 12.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.width(8.dp))
+
+                        Surface(
+                            color = NordColors.Oled,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (isActive) NordColors.NordRedBright else NordColors.BorderStrong
+                            ),
+                            modifier = Modifier.pointerInput(song.id) {
+                                detectTapGestures(onTap = { onBadgeTap(song.id) })
+                            }
+                        ) {
+                            Text(
+                                text = patchText,
+                                color = if (song.program.enabled) NordColors.NordRedBright else NordColors.TextMuted,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.ExtraBold,
+                                fontSize = 14.sp,
+                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                            )
+                        }
+
+                        Spacer(Modifier.width(4.dp))
+
+                        Box {
+                            IconButton(
+                                onClick = { menuOpen = true },
+                                modifier = Modifier.size(36.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.MoreVert,
+                                    contentDescription = "Действия с песней",
+                                    tint = NordColors.TextMuted,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+
+                            DropdownMenu(
+                                expanded = menuOpen,
+                                onDismissRequest = { menuOpen = false },
+                                containerColor = NordColors.CardHover
+                            ) {
+                                DropdownMenuItem(
+                                    text = { Text("Редактировать", color = NordColors.TextPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.Edit,
+                                            contentDescription = null,
+                                            tint = NordColors.TextPrimary
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        onEditSong(song.id)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Дублировать", color = NordColors.TextPrimary) },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.ContentCopy,
+                                            contentDescription = null,
+                                            tint = NordColors.TextMuted
+                                        )
+                                    },
+                                    onClick = {
+                                        menuOpen = false
+                                        onDuplicateSong(song.id)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            "Вверх",
+                                            color = if (index > 0) NordColors.TextPrimary else NordColors.TextDim
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.ArrowUpward,
+                                            contentDescription = null,
+                                            tint = if (index > 0) NordColors.TextMuted else NordColors.TextDim
+                                        )
+                                    },
+                                    enabled = index > 0,
+                                    onClick = {
+                                        menuOpen = false
+                                        onReorderSong(index, index - 1)
+                                    }
+                                )
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            "Вниз",
+                                            color = if (index < setlist.songs.lastIndex) NordColors.TextPrimary else NordColors.TextDim
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.ArrowDownward,
+                                            contentDescription = null,
+                                            tint = if (index < setlist.songs.lastIndex) NordColors.TextMuted else NordColors.TextDim
+                                        )
+                                    },
+                                    enabled = index < setlist.songs.lastIndex,
+                                    onClick = {
+                                        menuOpen = false
+                                        onReorderSong(index, index + 1)
+                                    }
+                                )
+                                HorizontalDivider(color = NordColors.Border)
+                                DropdownMenuItem(
+                                    text = {
+                                        Text(
+                                            text = if (setlist.locked) "Удалить (заблокировано)" else "Удалить",
+                                            color = if (setlist.locked) NordColors.TextDim else NordColors.RedDanger
+                                        )
+                                    },
+                                    leadingIcon = {
+                                        Icon(
+                                            Icons.Rounded.Delete,
+                                            contentDescription = null,
+                                            tint = if (setlist.locked) NordColors.TextDim else NordColors.RedDanger
+                                        )
+                                    },
+                                    enabled = !setlist.locked,
+                                    onClick = {
+                                        menuOpen = false
+                                        pendingDeleteSong = song
+                                    }
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -234,7 +686,7 @@ fun SongStageGrid(
                             }
                         }
 
-                        if (hasChart && uiMode == UiMode.STAGE) {
+                        if (hasChart) {
                             Surface(
                                 onClick = { onOpenQuickChart(song.id) },
                                 color = if (isActive) NordColors.NordRedTonal else NordColors.BgElev,
@@ -275,53 +727,6 @@ fun SongStageGrid(
                                 fontSize = 16.sp,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
                             )
-                        }
-                    }
-
-                    if (uiMode == UiMode.EDIT) {
-                        Spacer(Modifier.height(8.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(
-                                onClick = { onReorderSong(index, index - 1) },
-                                enabled = index > 0,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(Icons.Rounded.ArrowUpward, contentDescription = "Вверх", tint = NordColors.TextMuted)
-                            }
-                            IconButton(
-                                onClick = { onReorderSong(index, index + 1) },
-                                enabled = index < setlist.songs.lastIndex,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(Icons.Rounded.ArrowDownward, contentDescription = "Вниз", tint = NordColors.TextMuted)
-                            }
-                            IconButton(
-                                onClick = { onEditSong(song.id) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(Icons.Rounded.Edit, contentDescription = "Редактировать", tint = NordColors.TextPrimary)
-                            }
-                            IconButton(
-                                onClick = { onDuplicateSong(song.id) },
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(Icons.Rounded.ContentCopy, contentDescription = "Дублировать", tint = NordColors.TextMuted)
-                            }
-                            IconButton(
-                                onClick = { pendingDeleteSong = song },
-                                enabled = !setlist.locked,
-                                modifier = Modifier.size(36.dp)
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Delete,
-                                    contentDescription = "Удалить",
-                                    tint = if (setlist.locked) NordColors.TextDim else NordColors.RedDanger
-                                )
-                            }
                         }
                     }
                 }
