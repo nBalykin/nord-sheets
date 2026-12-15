@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -69,6 +68,7 @@ import com.nordsheets.stage4.charts.ParsedIRealSong
 import com.nordsheets.stage4.charts.ParsedImportedChart
 import com.nordsheets.stage4.ui.PendingChartImportData
 import com.nordsheets.stage4.ui.theme.NordColors
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
@@ -457,7 +457,7 @@ fun ChartImportDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .padding(bottom = screenBottomPadding())
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.End
                     ) {

@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -69,6 +68,7 @@ import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 
 private val TRANSFER_MODE_OPTIONS = listOf("Переместить", "Копировать")
 private val BUILDER_DEST_OPTIONS = listOf("Новый", "В существующий")
@@ -680,7 +680,7 @@ fun OrganizerDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .padding(bottom = screenBottomPadding())
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         horizontalArrangement = Arrangement.End,
                         verticalAlignment = Alignment.CenterVertically

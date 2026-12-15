@@ -60,10 +60,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -72,6 +75,7 @@ import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.UiMode
 import com.nordsheets.stage4.ui.theme.NordColors
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlin.math.abs
 
 private class DragDropListState(
@@ -368,7 +372,12 @@ fun SongStageGrid(
         modifier = modifier
             .fillMaxSize()
             .then(listDragModifier),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 160.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = 4.dp,
+            bottom = 160.dp + screenBottomPadding()
+        ),
         verticalArrangement = Arrangement.spacedBy(if (uiMode == UiMode.EDIT) 7.dp else 9.dp)
     ) {
         itemsIndexed(
@@ -380,11 +389,19 @@ fun SongStageGrid(
             val isDragging = uiMode == UiMode.EDIT && dragState.draggingItemKey == song.id
             val patchText = remember(song.program) { NordMidiMapper.formatNordPatch(song.program) }
             val enabledCcCount = remember(song.ccList) { song.ccList.count { it.enabled } }
-            val keyBpmLine = remember(song.key, song.bpm) {
-                buildList {
-                    if (song.key.isNotBlank()) add(song.key)
-                    if (song.bpm.isNotBlank()) add("${song.bpm} BPM")
-                }.joinToString(" · ")
+            val bpmText = remember(song.bpm) {
+                if (song.bpm.isNotBlank()) "${song.bpm} BPM" else ""
+            }
+            // Тональность — в скобках сразу после названия: «Широкая река (Dm)».
+            val titleText = remember(song.title, song.key) {
+                buildAnnotatedString {
+                    append(song.title)
+                    if (song.key.isNotBlank()) {
+                        withStyle(SpanStyle(color = NordColors.TextMuted, fontSize = 13.sp)) {
+                            append(" (${song.key})")
+                        }
+                    }
+                }
             }
             val hasChart = remember(song.chartText, song.ireal, song.attachments) {
                 song.chartText.isNotBlank() ||
@@ -487,7 +504,7 @@ fun SongStageGrid(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = song.title,
+                                text = titleText,
                                 color = NordColors.TextPrimary,
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.Bold,
@@ -678,20 +695,67 @@ fun SongStageGrid(
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold
                                 )
-                                Text(
-                                    text = song.title,
-                                    color = NordColors.TextPrimary,
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = titleText,
+                                        color = NordColors.TextPrimary,
+                                        fontSize = 16.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    // Сценическая заметка идёт сразу под названием и по его левому краю.
+                                    if (song.note.isNotBlank()) {
+                                        Text(
+                                            text = song.note,
+                                            color = NordColors.TextDim,
+                                            fontSize = 11.sp,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
 
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
+                                if (bpmText.isNotEmpty()) {
+                                    Text(
+                                        text = bpmText,
+                                        color = NordColors.TextDim,
+                                        fontFamily = FontFamily.Monospace,
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        softWrap = false
+                                    )
+                                }
+
+                                // Счётчик CC — левее вложений.
+                                if (enabledCcCount > 0) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(5.dp)
+                                                .background(NordColors.GreenLed, CircleShape)
+                                        )
+                                        Text(
+                                            text = "$enabledCcCount CC",
+                                            color = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
+                                    }
+                                }
+
+                                // Вложения — сразу слева от номера патча.
                                 if (hasChart) {
                                     Surface(
                                         onClick = { onOpenQuickChart(song.id) },
@@ -709,45 +773,6 @@ fun SongStageGrid(
                                                 tint = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
                                                 modifier = Modifier.size(16.dp)
                                             )
-                                        }
-                                    }
-                                }
-
-                                if (keyBpmLine.isNotEmpty() || enabledCcCount > 0) {
-                                    Column(
-                                        horizontalAlignment = Alignment.End,
-                                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        if (keyBpmLine.isNotEmpty()) {
-                                            Text(
-                                                text = keyBpmLine,
-                                                color = NordColors.TextDim,
-                                                fontFamily = FontFamily.Monospace,
-                                                fontSize = 11.sp,
-                                                maxLines = 1,
-                                                softWrap = false
-                                            )
-                                        }
-                                        if (enabledCcCount > 0) {
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                            ) {
-                                                Box(
-                                                    modifier = Modifier
-                                                        .size(5.dp)
-                                                        .background(NordColors.GreenLed, CircleShape)
-                                                )
-                                                Text(
-                                                    text = "$enabledCcCount CC",
-                                                    color = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
-                                                    fontFamily = FontFamily.Monospace,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    maxLines = 1,
-                                                    softWrap = false
-                                                )
-                                            }
                                         }
                                     }
                                 }
@@ -774,18 +799,6 @@ fun SongStageGrid(
                                     )
                                 }
                             }
-                        }
-
-                        if (song.note.isNotBlank()) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = song.note,
-                                color = NordColors.TextDim,
-                                fontSize = 12.sp,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.padding(start = 26.dp)
-                            )
                         }
                     }
                 }

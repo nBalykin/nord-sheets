@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -80,6 +79,7 @@ import com.nordsheets.stage4.model.AttachmentMeta
 import com.nordsheets.stage4.model.IRealChart
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -799,7 +799,7 @@ fun QuickChartDialog(
                 modifier = Modifier
                     .fillMaxSize()
                     .statusBarsPadding()
-                    .navigationBarsPadding()
+                    .padding(bottom = screenBottomPadding())
                     .imePadding()
             ) {
                 Surface(color = NordColors.BgElev) {

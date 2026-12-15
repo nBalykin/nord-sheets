@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -68,6 +67,7 @@ import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.HapticKind
 import com.nordsheets.stage4.ui.theme.NordColors
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.launch
 
 private val PATCH_CALC_ROWS = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, -1))
@@ -802,7 +802,7 @@ fun SongEditorDialog(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .navigationBarsPadding()
+                            .padding(bottom = screenBottomPadding())
                             .padding(horizontal = 12.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)

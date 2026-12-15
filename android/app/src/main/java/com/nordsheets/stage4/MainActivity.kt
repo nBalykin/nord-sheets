@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Scaffold
@@ -49,6 +48,7 @@ import com.nordsheets.stage4.ui.components.SongEditorDialog
 import com.nordsheets.stage4.ui.components.SongStageGrid
 import com.nordsheets.stage4.ui.theme.NordColors
 import com.nordsheets.stage4.ui.theme.NordSheetsTheme
+import com.nordsheets.stage4.ui.theme.screenBottomPadding
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
 
@@ -182,7 +182,11 @@ private fun NordSheetsRootScreen(
             val hostBottomPad = if (ui.chartsFocusActive && activeSetlist.chartsMode) 152.dp else 118.dp
             SnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = hostBottomPad, start = 12.dp, end = 12.dp)
+                modifier = Modifier.padding(
+                    bottom = hostBottomPad + screenBottomPadding(),
+                    start = 12.dp,
+                    end = 12.dp
+                )
             ) { data ->
                 Snackbar(
                     snackbarData = data,
