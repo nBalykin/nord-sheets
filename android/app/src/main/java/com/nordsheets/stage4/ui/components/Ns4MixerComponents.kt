@@ -2,8 +2,8 @@ package com.nordsheets.stage4.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -14,10 +14,8 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,12 +29,11 @@ import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -44,47 +41,52 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.nordsheets.stage4.midi.HwPresetKind
 import com.nordsheets.stage4.midi.LayerFaderDef
 import com.nordsheets.stage4.midi.NordMidiConstants
-import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.CcItem
 import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.ui.HapticKind
 import com.nordsheets.stage4.ui.theme.NordColors
+import kotlin.math.floor
 import kotlin.math.roundToInt
 
-// Authentic Nord Stage 4 hardware monochrome + LED colors (matching index.html .ns4-mixer)
+// Authentic Nord Stage 4 hardware monochrome + LED colors
 private val NordLimeLed = Color(0xFFA3E635)
 private val NordOrangeLed = Color(0xFFF97316)
 private val NordLedOff = Color(0xFF23262C)
 private val NordDotOff = Color(0xFF373B43)
 private val NordSlotDark = Color(0xFF08090B)
+private val NordSlotBorder = Color(0x17FFFFFF)
+private val NordOledBorder = Color(0x14FFFFFF)
 private val NordSectionHeaderBg = Color(0xFF2B2E34)
 private val NordOnBgOff = Color(0xFF22252B)
 private val NordOnBgActive = Color(0xFF30343D)
 private val NordCapBorder = Color(0xFFD9DCE2)
+private val NordCapBorderDim = Color(0x62D9DCE2)
 private val NordCapGroove = Color(0xFF2F333B)
-private val NordCapVerticalBrush = Brush.verticalGradient(
-    colors = listOf(Color(0xFFC2C6CE), Color(0xFF9297A1), Color(0xFF6E737D))
-)
-private val NordCapHorizontalBrush = Brush.horizontalGradient(
-    colors = listOf(Color(0xFFC2C6CE), Color(0xFF9297A1), Color(0xFF6E737D))
-)
+private val NordCapGrooveDim = Color(0x732F333B)
+private val NordCapColorsOn = listOf(Color(0xFFC2C6CE), Color(0xFF9297A1), Color(0xFF6E737D))
+private val NordCapColorsOff = listOf(Color(0x73C2C6CE), Color(0x739297A1), Color(0x736E737D))
+private val ORGAN_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.section == "ORGAN" }
+private val PIANO_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.section == "PIANO" }
+private val SYNTH_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.section == "SYNTH" }
 
 private data class QuickCcPreset(
     val cc: Int,
@@ -111,7 +113,8 @@ fun Ns4MixerSection(
     onCcListChange: (List<CcItem>) -> Unit,
     onHaptic: (HapticKind, Int, Int?) -> Unit
 ) {
-    fun findCc(ccNum: Int): CcItem? = ccList.firstOrNull { it.cc == ccNum }
+    val ccByNum = remember(ccList) { ccList.associateBy { it.cc } }
+    fun findCc(ccNum: Int): CcItem? = ccByNum[ccNum]
 
     fun upsertCc(ccNum: Int, defaultLabel: String, transform: (CcItem?) -> CcItem) {
         val idx = ccList.indexOfFirst { it.cc == ccNum }
@@ -200,17 +203,13 @@ fun Ns4MixerSection(
 
         // 2. Nord Stage 4 7-Fader Mixer (ORGAN A/B | PIANO A/B | SYNTH A/B/C)
         // Separate physical vertical fader + separate 11-segment LED meter per layer!
-        val organDefs = remember { NordMidiConstants.LAYER_FADERS.filter { it.section == "ORGAN" } }
-        val pianoDefs = remember { NordMidiConstants.LAYER_FADERS.filter { it.section == "PIANO" } }
-        val synthDefs = remember { NordMidiConstants.LAYER_FADERS.filter { it.section == "SYNTH" } }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             NordMixerSectionBox(
                 title = "ORGAN",
-                defs = organDefs,
+                defs = ORGAN_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
                     onHaptic(HapticKind.TAP, 0, null)
@@ -233,7 +232,7 @@ fun Ns4MixerSection(
             )
             NordMixerSectionBox(
                 title = "PIANO",
-                defs = pianoDefs,
+                defs = PIANO_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
                     onHaptic(HapticKind.TAP, 0, null)
@@ -256,7 +255,7 @@ fun Ns4MixerSection(
             )
             NordMixerSectionBox(
                 title = "SYNTH",
-                defs = synthDefs,
+                defs = SYNTH_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
                     onHaptic(HapticKind.TAP, 0, null)
@@ -353,7 +352,11 @@ fun Ns4MixerSection(
         }
 
         // 4. Collapsible Quick CC Presets (toggled from section header "Пресеты ▾")
-        AnimatedVisibility(visible = presetsOpen) {
+        AnimatedVisibility(
+            visible = presetsOpen,
+            enter = NordAnimSpecs.PanelEnter,
+            exit = NordAnimSpecs.PanelExit
+        ) {
             Surface(
                 color = NordColors.BgElev,
                 shape = RoundedCornerShape(10.dp),
@@ -366,7 +369,7 @@ fun Ns4MixerSection(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Быстрые CC Nord Stage 4:",
+                        text = "Быстрые CC",
                         color = NordColors.TextMuted,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.SemiBold
@@ -426,39 +429,43 @@ fun Ns4MixerSection(
         }
 
         // 5. Hardware Preset Widgets & Generic Extra CCs
-        val extraCCs = ccList.filter { item ->
-            item.cc != NordMidiConstants.MAIN_VOLUME_CC &&
-                item.cc != NordMidiConstants.LAYER_SCENE_CC &&
-                item.cc !in NordMidiConstants.LAYER_FADER_CC_SET
+        val extraCCs = remember(ccList) {
+            ccList.filter { item ->
+                item.cc != NordMidiConstants.MAIN_VOLUME_CC &&
+                    item.cc != NordMidiConstants.LAYER_SCENE_CC &&
+                    item.cc !in NordMidiConstants.LAYER_FADER_CC_SET
+            }
         }
 
         if (extraCCs.isNotEmpty()) {
             HorizontalDivider(color = NordColors.Border)
             Text(
-                text = "Другие CC-команды",
+                text = "Дополнительные CC",
                 color = NordColors.TextMuted,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold
             )
 
             extraCCs.forEach { item ->
-                val hwDef = NordMidiConstants.HW_PRESET_CC_MAP[item.cc]
-                if (hwDef != null) {
-                    HardwarePresetCcCard(
-                        item = item,
-                        title = hwDef.title,
-                        kind = hwDef.kind,
-                        onUpdate = { next -> updateById(item.id) { next } },
-                        onDelete = { removeById(item.id) },
-                        onHaptic = onHaptic
-                    )
-                } else {
-                    GenericCcRowCard(
-                        item = item,
-                        onUpdate = { next -> updateById(item.id) { next } },
-                        onDelete = { removeById(item.id) },
-                        onHaptic = onHaptic
-                    )
+                key(item.id) {
+                    val hwDef = NordMidiConstants.HW_PRESET_CC_MAP[item.cc]
+                    if (hwDef != null) {
+                        HardwarePresetCcCard(
+                            item = item,
+                            title = hwDef.title,
+                            kind = hwDef.kind,
+                            onUpdate = { next -> updateById(item.id) { next } },
+                            onDelete = { removeById(item.id) },
+                            onHaptic = onHaptic
+                        )
+                    } else {
+                        GenericCcRowCard(
+                            item = item,
+                            onUpdate = { next -> updateById(item.id) { next } },
+                            onDelete = { removeById(item.id) },
+                            onHaptic = onHaptic
+                        )
+                    }
                 }
             }
         }
@@ -534,30 +541,36 @@ private fun NordLayerFaderColumn(
     onValueChange: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val segments = NordMidiMapper.computeLedSegments(value, enabled)
+    val currentValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val density = LocalDensity.current
-
-    var trackHeightPx by remember { mutableIntStateOf(1) }
-    val capHeightDp = 14.dp
-    val capHeightPx = with(density) { capHeightDp.toPx() }
-    val ratio = (value.coerceIn(0, 127)) / 127f
+    val clampedVal = value.coerceIn(0, 127)
+    val ratio = clampedVal / 127f
 
     val dragModifier = if (enabled) {
         Modifier
             .pointerInput(enabled) {
-                detectVerticalDragGestures { change, _ ->
-                    change.consume()
-                    val usable = (trackHeightPx - capHeightPx).coerceAtLeast(1f)
-                    val pos = (change.position.y - capHeightPx / 2f).coerceIn(0f, usable)
-                    val r = (1f - (pos / usable)).coerceIn(0f, 1f)
-                    latestOnValueChange((r * 127f).roundToInt())
-                }
+                val capH = 14.dp.toPx()
+                var lastEmitted = currentValue
+                detectVerticalDragGestures(
+                    onDragStart = { lastEmitted = currentValue },
+                    onVerticalDrag = { change, _ ->
+                        change.consume()
+                        val usable = (size.height - capH).coerceAtLeast(1f)
+                        val pos = (change.position.y - capH / 2f).coerceIn(0f, usable)
+                        val r = (1f - (pos / usable)).coerceIn(0f, 1f)
+                        val next = (r * 127f).roundToInt()
+                        if (next != lastEmitted) {
+                            lastEmitted = next
+                            latestOnValueChange(next)
+                        }
+                    }
+                )
             }
             .pointerInput(enabled) {
+                val capH = 14.dp.toPx()
                 detectTapGestures { offset ->
-                    val usable = (trackHeightPx - capHeightPx).coerceAtLeast(1f)
-                    val pos = (offset.y - capHeightPx / 2f).coerceIn(0f, usable)
+                    val usable = (size.height - capH).coerceAtLeast(1f)
+                    val pos = (offset.y - capH / 2f).coerceIn(0f, usable)
                     val r = (1f - (pos / usable)).coerceIn(0f, 1f)
                     latestOnValueChange((r * 127f).roundToInt())
                 }
@@ -583,87 +596,134 @@ private fun NordLayerFaderColumn(
             softWrap = false
         )
 
-        // Body: LEFT = physical vertical fader track + cap, RIGHT = separate 11-LED column
-        Row(
+        // Single-Canvas physical fader + separate 11-segment LED meter (zero per-frame allocations)
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(120.dp)
-                .onSizeChanged { trackHeightPx = it.height }
-                .then(dragModifier),
-            horizontalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterHorizontally),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Left: Physical fader slot + metallic cap
-            Box(
-                modifier = Modifier
-                    .width(20.dp)
-                    .fillMaxHeight(),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                // Recessed slot
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .width(4.dp)
-                        .height(106.dp)
-                        .clip(RoundedCornerShape(2.dp))
-                        .background(NordSlotDark)
-                        .border(0.5.dp, Color.White.copy(alpha = 0.09f), RoundedCornerShape(2.dp))
-                )
+                .then(dragModifier)
+                .drawWithCache {
+                    val faderColWidthPx = 20.dp.toPx()
+                    val groupGapPx = 2.dp.toPx()
+                    val ledBoxWidthPx = 11.dp.toPx()
+                    val totalGroupWidth = faderColWidthPx + groupGapPx + ledBoxWidthPx
+                    val groupLeft = ((size.width - totalGroupWidth) / 2f).coerceAtLeast(0f)
 
-                // Metallic rectangular fader cap with horizontal center groove
-                val travelPx = (trackHeightPx - capHeightPx).coerceAtLeast(0f)
-                val offsetY = ((1f - ratio) * travelPx).roundToInt()
-                Box(
-                    modifier = Modifier
-                        .offset { IntOffset(0, offsetY) }
-                        .width(18.dp)
-                        .height(capHeightDp)
-                        .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-                        .clip(RoundedCornerShape(2.5.dp))
-                        .background(NordCapVerticalBrush)
-                        .border(0.8.dp, NordCapBorder, RoundedCornerShape(2.5.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 2.dp)
-                            .height(1.dp)
-                            .background(NordCapGroove)
-                    )
-                }
-            }
+                    val slotWidth = 4.dp.toPx()
+                    val slotHeight = 106.dp.toPx()
+                    val slotLeft = groupLeft + (faderColWidthPx - slotWidth) / 2f
+                    val slotTop = (size.height - slotHeight) / 2f
+                    val slotSize = Size(slotWidth, slotHeight)
+                    val slotCorner = CornerRadius(2.dp.toPx())
+                    val borderStroke05 = Stroke(0.5.dp.toPx())
 
-            // Right: Separate 11-segment LED meter bar
-            Box(
-                modifier = Modifier
-                    .height(110.dp)
-                    .clip(RoundedCornerShape(3.dp))
-                    .background(NordColors.Oled)
-                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(3.dp))
-                    .padding(horizontal = 2.dp, vertical = 2.5.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxHeight(),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                ) {
-                    for (idx in (NordMidiConstants.LED_SEGMENTS - 1) downTo 0) {
-                        val seg = segments[idx]
-                        Box(
-                            modifier = Modifier
-                                .width(7.dp)
-                                .weight(1f)
-                                .clip(RoundedCornerShape(1.dp))
-                                .background(
-                                    if (seg.lit) NordLimeLed.copy(alpha = seg.opacity)
-                                    else NordLedOff
-                                )
+                    val capWidth = 18.dp.toPx()
+                    val capHeight = 14.dp.toPx()
+                    val capLeft = groupLeft + (faderColWidthPx - capWidth) / 2f
+                    val capSize = Size(capWidth, capHeight)
+                    val capCorner = CornerRadius(2.5.dp.toPx())
+                    val capStroke = Stroke(0.8.dp.toPx())
+                    val grooveInset = 2.dp.toPx()
+                    val grooveStroke = 1.dp.toPx()
+                    val travelPx = (size.height - capHeight).coerceAtLeast(0f)
+                    val capBrushOn = Brush.verticalGradient(NordCapColorsOn, startY = 0f, endY = capHeight)
+                    val capBrushOff = Brush.verticalGradient(NordCapColorsOff, startY = 0f, endY = capHeight)
+
+                    val ledBoxLeft = groupLeft + faderColWidthPx + groupGapPx
+                    val ledBoxHeight = 110.dp.toPx()
+                    val ledBoxTop = (size.height - ledBoxHeight) / 2f
+                    val ledBoxSize = Size(ledBoxWidthPx, ledBoxHeight)
+                    val ledBoxCorner = CornerRadius(3.dp.toPx())
+
+                    val segPadH = 2.dp.toPx()
+                    val segPadV = 2.5.dp.toPx()
+                    val segGap = 2.dp.toPx()
+                    val segWidth = (ledBoxWidthPx - segPadH * 2f).coerceAtLeast(1f)
+                    val segLeft = ledBoxLeft + segPadH
+                    val segCount = NordMidiConstants.LED_SEGMENTS
+                    val segHeight = ((ledBoxHeight - segPadV * 2f - segGap * (segCount - 1)) / segCount).coerceAtLeast(1f)
+                    val segSize = Size(segWidth, segHeight)
+                    val segCorner = CornerRadius(1.dp.toPx())
+
+                    onDrawBehind {
+                        // 1. Recessed physical fader slot
+                        drawRoundRect(
+                            color = NordSlotDark,
+                            topLeft = Offset(slotLeft, slotTop),
+                            size = slotSize,
+                            cornerRadius = slotCorner
                         )
+                        drawRoundRect(
+                            color = NordSlotBorder,
+                            topLeft = Offset(slotLeft, slotTop),
+                            size = slotSize,
+                            cornerRadius = slotCorner,
+                            style = borderStroke05
+                        )
+
+                        // 2. Metallic fader cap (drawn translated, cached vertical gradient)
+                        val capTop = (1f - ratio) * travelPx
+                        withTransform({ translate(left = capLeft, top = capTop) }) {
+                            drawRoundRect(
+                                brush = if (enabled) capBrushOn else capBrushOff,
+                                topLeft = Offset.Zero,
+                                size = capSize,
+                                cornerRadius = capCorner
+                            )
+                            drawRoundRect(
+                                color = if (enabled) NordCapBorder else NordCapBorderDim,
+                                topLeft = Offset.Zero,
+                                size = capSize,
+                                cornerRadius = capCorner,
+                                style = capStroke
+                            )
+                            drawLine(
+                                color = if (enabled) NordCapGroove else NordCapGrooveDim,
+                                start = Offset(grooveInset, capHeight / 2f),
+                                end = Offset(capWidth - grooveInset, capHeight / 2f),
+                                strokeWidth = grooveStroke
+                            )
+                        }
+
+                        // 3. Recessed OLED LED meter housing + 11 segments
+                        drawRoundRect(
+                            color = NordColors.Oled,
+                            topLeft = Offset(ledBoxLeft, ledBoxTop),
+                            size = ledBoxSize,
+                            cornerRadius = ledBoxCorner
+                        )
+                        drawRoundRect(
+                            color = NordOledBorder,
+                            topLeft = Offset(ledBoxLeft, ledBoxTop),
+                            size = ledBoxSize,
+                            cornerRadius = ledBoxCorner,
+                            style = borderStroke05
+                        )
+
+                        val exact = if (!enabled || clampedVal <= 0) 0f else (clampedVal / 127f) * segCount
+                        val full = floor(exact).toInt()
+                        val frac = exact - full
+                        val startY = ledBoxTop + segPadV
+                        for (rowIdx in 0 until segCount) {
+                            val segNum = segCount - rowIdx // 11 at top .. 1 at bottom
+                            val segColor = when {
+                                segNum <= full -> NordLimeLed
+                                segNum == full + 1 && frac > 0f -> {
+                                    val op = ((0.45f + 0.55f * frac) * 100f).roundToInt() / 100f
+                                    NordLimeLed.copy(alpha = op)
+                                }
+                                else -> NordLedOff
+                            }
+                            drawRoundRect(
+                                color = segColor,
+                                topLeft = Offset(segLeft, startY + rowIdx * (segHeight + segGap)),
+                                size = segSize,
+                                cornerRadius = segCorner
+                            )
+                        }
                     }
                 }
-            }
-        }
+        )
 
         // Layer letter (A / B / C)
         Text(
@@ -794,28 +854,35 @@ private fun HorizontalNordFader(
     accentColor: Color,
     onValueChange: (Int) -> Unit
 ) {
+    val currentValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    var widthPx by remember { mutableIntStateOf(1) }
     val ratio = (value.coerceIn(0, 127)) / 127f
-    val capWidthDp = 14.dp
-    val capHeightDp = 20.dp
-    val capWidthPx = with(LocalDensity.current) { capWidthDp.toPx() }
 
     val gestureMod = if (enabled) {
         Modifier
             .pointerInput(enabled) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    val usable = (widthPx - capWidthPx).coerceAtLeast(1f)
-                    val pos = (change.position.x - capWidthPx / 2f).coerceIn(0f, usable)
-                    val r = (pos / usable).coerceIn(0f, 1f)
-                    latestOnValueChange((r * 127f).roundToInt())
-                }
+                val capW = 14.dp.toPx()
+                var lastEmitted = currentValue
+                detectHorizontalDragGestures(
+                    onDragStart = { lastEmitted = currentValue },
+                    onHorizontalDrag = { change, _ ->
+                        change.consume()
+                        val usable = (size.width - capW).coerceAtLeast(1f)
+                        val pos = (change.position.x - capW / 2f).coerceIn(0f, usable)
+                        val r = (pos / usable).coerceIn(0f, 1f)
+                        val next = (r * 127f).roundToInt()
+                        if (next != lastEmitted) {
+                            lastEmitted = next
+                            latestOnValueChange(next)
+                        }
+                    }
+                )
             }
             .pointerInput(enabled) {
+                val capW = 14.dp.toPx()
                 detectTapGestures { offset ->
-                    val usable = (widthPx - capWidthPx).coerceAtLeast(1f)
-                    val pos = (offset.x - capWidthPx / 2f).coerceIn(0f, usable)
+                    val usable = (size.width - capW).coerceAtLeast(1f)
+                    val pos = (offset.x - capW / 2f).coerceIn(0f, usable)
                     val r = (pos / usable).coerceIn(0f, 1f)
                     latestOnValueChange((r * 127f).roundToInt())
                 }
@@ -824,53 +891,81 @@ private fun HorizontalNordFader(
         Modifier
     }
 
-    Box(
+    Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(26.dp)
-            .onSizeChanged { widthPx = it.width }
-            .then(gestureMod),
-        contentAlignment = Alignment.CenterStart
-    ) {
-        // Recessed horizontal slot
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(5.dp)
-                .clip(RoundedCornerShape(2.5.dp))
-                .background(NordSlotDark)
-                .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(2.5.dp))
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth(if (enabled) ratio else 0f)
-                    .fillMaxHeight()
-                    .background(accentColor.copy(alpha = 0.85f))
-            )
-        }
+            .then(gestureMod)
+            .drawWithCache {
+                val slotHeight = 5.dp.toPx()
+                val slotTop = (size.height - slotHeight) / 2f
+                val slotSize = Size(size.width, slotHeight)
+                val slotCorner = CornerRadius(2.5.dp.toPx())
+                val slotBorderStroke = Stroke(0.5.dp.toPx())
 
-        // Metallic vertical rectangular fader cap with center vertical groove
-        val travel = (widthPx - capWidthPx).coerceAtLeast(0f)
-        Box(
-            modifier = Modifier
-                .offset { IntOffset((travel * ratio).roundToInt(), 0) }
-                .width(capWidthDp)
-                .height(capHeightDp)
-                .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
-                .clip(RoundedCornerShape(2.5.dp))
-                .background(NordCapHorizontalBrush)
-                .border(0.8.dp, NordCapBorder, RoundedCornerShape(2.5.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = 2.dp)
-                    .width(1.dp)
-                    .background(NordCapGroove)
-            )
-        }
-    }
+                val capWidth = 14.dp.toPx()
+                val capHeight = 20.dp.toPx()
+                val capTop = (size.height - capHeight) / 2f
+                val capSize = Size(capWidth, capHeight)
+                val capCorner = CornerRadius(2.5.dp.toPx())
+                val capStroke = Stroke(0.8.dp.toPx())
+                val grooveInset = 2.dp.toPx()
+                val grooveStroke = 1.dp.toPx()
+                val travel = (size.width - capWidth).coerceAtLeast(0f)
+                val fillColor = accentColor.copy(alpha = 0.85f)
+                val capBrushOn = Brush.horizontalGradient(NordCapColorsOn, startX = 0f, endX = capWidth)
+                val capBrushOff = Brush.horizontalGradient(NordCapColorsOff, startX = 0f, endX = capWidth)
+
+                onDrawBehind {
+                    // Recessed slot
+                    drawRoundRect(
+                        color = NordSlotDark,
+                        topLeft = Offset(0f, slotTop),
+                        size = slotSize,
+                        cornerRadius = slotCorner
+                    )
+                    if (enabled && ratio > 0f) {
+                        drawRoundRect(
+                            color = fillColor,
+                            topLeft = Offset(0f, slotTop),
+                            size = Size(size.width * ratio, slotHeight),
+                            cornerRadius = slotCorner
+                        )
+                    }
+                    drawRoundRect(
+                        color = NordOledBorder,
+                        topLeft = Offset(0f, slotTop),
+                        size = slotSize,
+                        cornerRadius = slotCorner,
+                        style = slotBorderStroke
+                    )
+
+                    // Metallic vertical cap
+                    val capLeft = travel * ratio
+                    withTransform({ translate(left = capLeft, top = capTop) }) {
+                        drawRoundRect(
+                            brush = if (enabled) capBrushOn else capBrushOff,
+                            topLeft = Offset.Zero,
+                            size = capSize,
+                            cornerRadius = capCorner
+                        )
+                        drawRoundRect(
+                            color = if (enabled) NordCapBorder else NordCapBorderDim,
+                            topLeft = Offset.Zero,
+                            size = capSize,
+                            cornerRadius = capCorner,
+                            style = capStroke
+                        )
+                        drawLine(
+                            color = if (enabled) NordCapGroove else NordCapGrooveDim,
+                            start = Offset(capWidth / 2f, grooveInset),
+                            end = Offset(capWidth / 2f, capHeight - grooveInset),
+                            strokeWidth = grooveStroke
+                        )
+                    }
+                }
+            }
+    ) {}
 }
 
 @Composable
@@ -959,10 +1054,14 @@ private fun HardwarePresetCcCard(
                 }
             }
 
-            AnimatedVisibility(visible = nrpnInfoOpen && kind == HwPresetKind.COMPRESSOR) {
+            AnimatedVisibility(
+                visible = nrpnInfoOpen && kind == HwPresetKind.COMPRESSOR,
+                enter = NordAnimSpecs.PanelEnter,
+                exit = NordAnimSpecs.PanelExit
+            ) {
                 Surface(color = NordColors.Oled, shape = RoundedCornerShape(8.dp)) {
                     Text(
-                        text = "NRPN (Nord Stage 4): для Вкл/Выкл (2:96) и Fast (2:97) откройте на синтезаторе Shift + MIDI → CC/NRPN → CC+NRPN. Ползунок Amount (CC 117) работает и без NRPN.",
+                        text = "NRPN: для Вкл/Выкл (2:96) и Fast (2:97) выберите на синтезаторе Shift + MIDI → CC+NRPN. Amount (CC 117) работает без NRPN.",
                         color = NordColors.TextMuted,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(8.dp)
@@ -1113,7 +1212,11 @@ private fun HardwarePresetCcCard(
                 }
             }
 
-            AnimatedVisibility(visible = advOpen) {
+            AnimatedVisibility(
+                visible = advOpen,
+                enter = NordAnimSpecs.PanelEnter,
+                exit = NordAnimSpecs.PanelExit
+            ) {
                 CcAdvancedFields(item = item, onUpdate = onUpdate)
             }
         }
@@ -1145,10 +1248,10 @@ private fun GenericCcRowCard(
                     onHaptic(HapticKind.TAP, 0, null)
                     onUpdate(item.copy(enabled = !item.enabled))
                 }
-                OutlinedTextField(
+                NordTextField(
                     value = item.label,
                     onValueChange = { onUpdate(item.copy(label = it)) },
-                    label = { Text("Метка CC", maxLines = 1) },
+                    label = "Название",
                     singleLine = true,
                     modifier = Modifier.weight(1f)
                 )
@@ -1176,16 +1279,16 @@ private fun GenericCcRowCard(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                OutlinedTextField(
+                NordTextField(
                     value = item.cc.toString(),
                     onValueChange = { txt ->
                         val v = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 127) ?: 0
                         onUpdate(item.copy(cc = v))
                     },
-                    label = { Text("CC #") },
+                    label = "CC #",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(78.dp)
+                    modifier = Modifier.width(82.dp)
                 )
                 Box(modifier = Modifier.weight(1f)) {
                     HorizontalNordFader(
@@ -1198,20 +1301,24 @@ private fun GenericCcRowCard(
                         }
                     )
                 }
-                OutlinedTextField(
+                NordTextField(
                     value = item.value.toString(),
                     onValueChange = { txt ->
                         val v = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 127) ?: 0
                         onUpdate(item.copy(value = v))
                     },
-                    label = { Text("Val") },
+                    label = "Val",
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    modifier = Modifier.width(78.dp)
+                    modifier = Modifier.width(82.dp)
                 )
             }
 
-            AnimatedVisibility(visible = advOpen) {
+            AnimatedVisibility(
+                visible = advOpen,
+                enter = NordAnimSpecs.PanelEnter,
+                exit = NordAnimSpecs.PanelExit
+            ) {
                 CcAdvancedFields(item = item, onUpdate = onUpdate)
             }
         }
@@ -1226,24 +1333,25 @@ private fun CcAdvancedFields(
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         HorizontalDivider(color = NordColors.Border)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedTextField(
+            NordTextField(
                 value = item.channel?.toString() ?: "",
                 onValueChange = { txt ->
                     val ch = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(1, 16)
                     onUpdate(item.copy(channel = ch))
                 },
-                label = { Text("Канал (пусто = глоб.)", maxLines = 1) },
+                label = "Канал",
+                placeholder = "глоб.",
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f)
             )
-            OutlinedTextField(
+            NordTextField(
                 value = item.delayMs.toString(),
                 onValueChange = { txt ->
                     val d = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 10000) ?: 0
                     onUpdate(item.copy(delayMs = d))
                 },
-                label = { Text("Задержка (мс)", maxLines = 1) },
+                label = "Задержка, мс",
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.weight(1f)

@@ -78,7 +78,7 @@ fun SongStageGrid(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Сет-лист пуст. Нажмите «+ Песня» чтобы добавить песню.",
+                text = "Сет-лист пуст. Нажмите «+ Песня».",
                 color = NordColors.TextMuted,
                 fontSize = 14.sp
             )
@@ -91,14 +91,27 @@ fun SongStageGrid(
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 160.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        itemsIndexed(setlist.songs, key = { _, song -> song.id }) { index, song ->
+        itemsIndexed(
+            setlist.songs,
+            key = { _, song -> song.id },
+            contentType = { _, _ -> uiMode }
+        ) { index, song ->
             val isActive = song.id == activeSongId
             val isDragging = draggingIndex == index
-            val patchText = NordMidiMapper.formatNordPatch(song.program)
-            val enabledCcCount = song.ccList.count { it.enabled }
-            val hasChart = song.chartText.isNotBlank() ||
-                (song.ireal != null && song.ireal.raw.isNotBlank()) ||
-                song.attachments.isNotEmpty()
+            val patchText = remember(song.program) { NordMidiMapper.formatNordPatch(song.program) }
+            val metaLine = remember(song.key, song.bpm, song.ccList) {
+                val enabledCcCount = song.ccList.count { it.enabled }
+                buildList {
+                    if (song.key.isNotBlank()) add(song.key)
+                    if (song.bpm.isNotBlank()) add("${song.bpm} BPM")
+                    if (enabledCcCount > 0) add("$enabledCcCount CC")
+                }.joinToString(" · ")
+            }
+            val hasChart = remember(song.chartText, song.ireal, song.attachments) {
+                song.chartText.isNotBlank() ||
+                    (song.ireal != null && song.ireal.raw.isNotBlank()) ||
+                    song.attachments.isNotEmpty()
+            }
 
             val dragModifier = if (uiMode == UiMode.EDIT) {
                 Modifier
@@ -200,15 +213,10 @@ fun SongStageGrid(
                                 )
                             }
 
-                            val metaParts = buildList {
-                                if (song.key.isNotBlank()) add(song.key)
-                                if (song.bpm.isNotBlank()) add("${song.bpm} BPM")
-                                if (enabledCcCount > 0) add("$enabledCcCount CC")
-                            }
-                            if (metaParts.isNotEmpty()) {
+                            if (metaLine.isNotEmpty()) {
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    text = metaParts.joinToString(" · "),
+                                    text = metaLine,
                                     color = NordColors.TextMuted,
                                     fontSize = 12.sp
                                 )

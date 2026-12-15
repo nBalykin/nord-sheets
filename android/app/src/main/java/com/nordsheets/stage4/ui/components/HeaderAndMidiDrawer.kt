@@ -243,7 +243,11 @@ fun MidiDrawerPanel(
     onToggleLog: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
-    AnimatedVisibility(visible = visible) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = NordAnimSpecs.PanelEnter,
+        exit = NordAnimSpecs.PanelExit
+    ) {
         Surface(
             color = NordColors.Card,
             modifier = Modifier.fillMaxWidth()
@@ -295,7 +299,7 @@ fun MidiDrawerPanel(
                             ) {
                                 Icon(Icons.Rounded.Usb, contentDescription = null, tint = NordColors.TextMuted, modifier = Modifier.size(18.dp))
                                 Text(
-                                    text = if (midiState.isPortOpen) midiState.selectedPortName else "— Выберите USB MIDI выход —",
+                                    text = if (midiState.isPortOpen) midiState.selectedPortName else "Выберите USB MIDI порт",
                                     color = if (midiState.isPortOpen) NordColors.TextPrimary else NordColors.TextMuted,
                                     fontSize = 13.sp,
                                     maxLines = 1,
@@ -381,7 +385,11 @@ fun MidiLogPanel(
     onClear: () -> Unit,
     onClose: () -> Unit
 ) {
-    AnimatedVisibility(visible = visible) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = NordAnimSpecs.PanelEnter,
+        exit = NordAnimSpecs.PanelExit
+    ) {
         Surface(
             color = NordColors.Oled,
             border = BorderStroke(1.dp, NordColors.BorderStrong),
@@ -427,7 +435,7 @@ fun MidiLogPanel(
                             .fillMaxWidth()
                             .heightIn(max = 220.dp)
                     ) {
-                        items(midiState.logEntries) { entry ->
+                        items(midiState.logEntries, key = { it.id }, contentType = { "midi_log" }) { entry ->
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()

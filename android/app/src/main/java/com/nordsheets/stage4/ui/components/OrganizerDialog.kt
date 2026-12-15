@@ -37,7 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -64,6 +63,18 @@ import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.Setlist
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
+
+private data class PoolSongItem(
+    val key: String,
+    val setlistName: String,
+    val song: Song,
+    val patchText: String
+)
+
+private data class QueuedSongItem(
+    val uid: Long,
+    val song: Song
+)
 
 @Composable
 fun OrganizerDialog(
@@ -92,7 +103,8 @@ fun OrganizerDialog(
     // Tab 1 state (Gig Builder)
     var searchQuery by remember { mutableStateOf("") }
     var filterSetlistId by remember { mutableStateOf("all") }
-    val pickedQueue = remember { mutableStateListOf<Song>() }
+    var nextQueueUid by remember { mutableStateOf(1L) }
+    val pickedQueue = remember { mutableStateListOf<QueuedSongItem>() }
     var builderTargetId by remember { mutableStateOf<String?>(null) } // null = new setlist
     var builderNewName by remember { mutableStateOf("Выступление") }
     var builderReplace by remember { mutableStateOf(false) }
@@ -120,7 +132,7 @@ fun OrganizerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Организатор сет-листов", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Сет-листы", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
                         }
@@ -218,16 +230,34 @@ fun OrganizerDialog(
                 } else {
                     val allPoolSongs = remember(setlists, filterSetlistId, searchQuery) {
                         val list = if (filterSetlistId == "all") {
-                            setlists.flatMap { sl -> sl.songs.map { s -> sl.name to s } }
+                            setlists.flatMap { sl ->
+                                sl.songs.map { s ->
+                                    PoolSongItem(
+                                        key = "${sl.id}:${s.id}",
+                                        setlistName = sl.name,
+                                        song = s,
+                                        patchText = NordMidiMapper.formatNordPatch(s.program)
+                                    )
+                                }
+                            }
                         } else {
                             setlists.firstOrNull { it.id == filterSetlistId }
-                                ?.let { sl -> sl.songs.map { s -> sl.name to s } }
+                                ?.let { sl ->
+                                    sl.songs.map { s ->
+                                        PoolSongItem(
+                                            key = "${sl.id}:${s.id}",
+                                            setlistName = sl.name,
+                                            song = s,
+                                            patchText = NordMidiMapper.formatNordPatch(s.program)
+                                        )
+                                    }
+                                }
                                 ?: emptyList()
                         }
                         if (searchQuery.isBlank()) list
-                        else list.filter { (_, s) ->
-                            s.title.contains(searchQuery, ignoreCase = true) ||
-                                NordMidiMapper.formatNordPatch(s.program).contains(searchQuery, ignoreCase = true)
+                        else list.filter { item ->
+                            item.song.title.contains(searchQuery, ignoreCase = true) ||
+                                item.patchText.contains(searchQuery, ignoreCase = true)
                         }
                     }
 
@@ -238,10 +268,10 @@ fun OrganizerDialog(
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        OutlinedTextField(
+                        NordTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
-                            label = { Text("Поиск песни или патча") },
+                            label = "Поиск песни или патча",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -297,9 +327,9 @@ fun OrganizerDialog(
                                     .padding(8.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(allPoolSongs) { (slName, song) ->
+                                items(allPoolSongs, key = { it.key }, contentType = { "pool_song" }) { item ->
                                     Surface(
-                                        onClick = { pickedQueue.add(song) },
+                                        onClick = { pickedQueue.add(QueuedSongItem(uid = nextQueueUid++, song = item.song)) },
                                         color = NordColors.BgElev,
                                         shape = RoundedCornerShape(8.dp),
                                         border = BorderStroke(1.dp, NordColors.Border),
@@ -311,11 +341,11 @@ fun OrganizerDialog(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                                         ) {
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(song.title, color = NordColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                                Text(slName, color = NordColors.TextDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(item.song.title, color = NordColors.TextPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Text(item.setlistName, color = NordColors.TextDim, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                             Text(
-                                                NordMidiMapper.formatNordPatch(song.program),
+                                                item.patchText,
                                                 color = NordColors.NordRedBright,
                                                 fontFamily = FontFamily.Monospace,
                                                 fontSize = 12.sp,
@@ -365,10 +395,10 @@ fun OrganizerDialog(
                         }
 
                         if (builderTargetId == null) {
-                            OutlinedTextField(
+                            NordTextField(
                                 value = builderNewName,
                                 onValueChange = { builderNewName = it },
-                                label = { Text("Название нового сет-листа") },
+                                label = "Название нового сет-листа",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -419,7 +449,12 @@ fun OrganizerDialog(
                                         .padding(8.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    itemsIndexed(pickedQueue) { idx, song ->
+                                    itemsIndexed(
+                                        pickedQueue,
+                                        key = { _, q -> q.uid },
+                                        contentType = { _, _ -> "queued_song" }
+                                    ) { idx, qItem ->
+                                        val song = qItem.song
                                         Surface(
                                             color = NordColors.BgElev,
                                             shape = RoundedCornerShape(8.dp),
@@ -495,7 +530,7 @@ fun OrganizerDialog(
                             Button(
                                 onClick = {
                                     onCommitBuilder(
-                                        pickedQueue.toList(),
+                                        pickedQueue.map { it.song },
                                         builderTargetId,
                                         builderNewName,
                                         effectiveReplace
@@ -518,12 +553,12 @@ fun OrganizerDialog(
         AlertDialog(
             onDismissRequest = { showNewTargetDialog = false },
             containerColor = NordColors.Card,
-            title = { Text("Новый целевой сет-лист", color = NordColors.TextPrimary) },
+            title = { Text("Новый сет-лист", color = NordColors.TextPrimary) },
             text = {
-                OutlinedTextField(
+                NordTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text("Название") },
+                    label = "Название",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -640,7 +675,7 @@ private fun TransferSongList(
                     .padding(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                items(songs, key = { it.id }) { song ->
+                items(songs, key = { it.id }, contentType = { "transfer_song" }) { song ->
                     Surface(
                         onClick = { onAction(song) },
                         color = NordColors.BgElev,

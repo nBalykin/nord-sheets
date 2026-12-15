@@ -40,6 +40,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -50,14 +52,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,6 +83,20 @@ import com.nordsheets.stage4.ui.theme.NordColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+
+private data class DecodedBitmapHolder(
+    val bitmap: Bitmap,
+    val imageBitmap: ImageBitmap
+)
+
+@Immutable
+private sealed class FormattedBarToken {
+    @Immutable data class Chord(val text: String, val small: Boolean) : FormattedBarToken()
+    data object Repeat1 : FormattedBarToken()
+    data object Repeat2 : FormattedBarToken()
+    data object Slash : FormattedBarToken()
+    data object NoChord : FormattedBarToken()
+}
 
 @Composable
 fun ChartsStageView(
@@ -425,6 +447,26 @@ private fun IRealBarCell(bar: IRealBar, transpose: Int, modifier: Modifier = Mod
             }
 
             // Chords line
+            val formattedTokens = remember(bar.items, transpose) {
+                bar.items.mapNotNull { tok ->
+                    when (tok) {
+                        is IRealToken.Chord -> {
+                            val transposed = ChordTransposer.transposeChord(tok.text, transpose)
+                            val display = IRealParser.formatIRealChordDisplay(transposed)
+                            FormattedBarToken.Chord(
+                                text = if (tok.paren) "($display)" else display,
+                                small = tok.small
+                            )
+                        }
+                        is IRealToken.Repeat1 -> FormattedBarToken.Repeat1
+                        is IRealToken.Repeat2 -> FormattedBarToken.Repeat2
+                        is IRealToken.Slash -> FormattedBarToken.Slash
+                        is IRealToken.NoChord -> FormattedBarToken.NoChord
+                        else -> null
+                    }
+                }
+            }
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -438,26 +480,23 @@ private fun IRealBarCell(bar: IRealBar, transpose: Int, modifier: Modifier = Mod
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (bar.items.isEmpty()) {
+                    if (formattedTokens.isEmpty()) {
                         Text(" ", fontSize = 16.sp)
                     } else {
-                        bar.items.forEach { tok ->
+                        formattedTokens.forEach { tok ->
                             when (tok) {
-                                is IRealToken.Chord -> {
-                                    val transposed = ChordTransposer.transposeChord(tok.text, transpose)
-                                    val display = IRealParser.formatIRealChordDisplay(transposed)
+                                is FormattedBarToken.Chord -> {
                                     Text(
-                                        text = if (tok.paren) "($display)" else display,
+                                        text = tok.text,
                                         color = NordColors.TextPrimary,
                                         fontSize = if (tok.small) 13.sp else 16.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
-                                is IRealToken.Repeat1 -> Text("%", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                is IRealToken.Repeat2 -> Text("𝄎", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                is IRealToken.Slash -> Text("/", color = NordColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                                is IRealToken.NoChord -> Text("N.C.", color = NordColors.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                                else -> {}
+                                FormattedBarToken.Repeat1 -> Text("%", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                FormattedBarToken.Repeat2 -> Text("𝄎", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                FormattedBarToken.Slash -> Text("/", color = NordColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                FormattedBarToken.NoChord -> Text("N.C.", color = NordColors.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -484,10 +523,36 @@ private fun IRealBarCell(bar: IRealBar, transpose: Int, modifier: Modifier = Mod
 
 @Composable
 private fun TextChartCard(rawText: String, transpose: Int, fontSizeSp: Int) {
-    val transposed = remember(rawText, transpose) {
-        ChordTransposer.transposeChartText(rawText, transpose)
+    val styledText = remember(rawText, transpose) {
+        val transposed = ChordTransposer.transposeChartText(rawText, transpose)
+        val lines = transposed.split("\n")
+        buildAnnotatedString {
+            lines.forEachIndexed { idx, line ->
+                val trimmed = line.trim()
+                val isSectionHeader = trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length <= 40
+                val isChordLine = !isSectionHeader && ChordTransposer.isTextChordLine(line)
+                when {
+                    trimmed.isEmpty() -> { /* Preserve blank spacing with newline */ }
+                    isSectionHeader -> {
+                        withStyle(SpanStyle(color = NordColors.NordRedBright, fontWeight = FontWeight.ExtraBold)) {
+                            append(trimmed)
+                        }
+                    }
+                    isChordLine -> {
+                        withStyle(SpanStyle(color = NordColors.Blue, fontWeight = FontWeight.Bold)) {
+                            append(line)
+                        }
+                    }
+                    else -> {
+                        withStyle(SpanStyle(color = NordColors.TextPrimary)) {
+                            append(line)
+                        }
+                    }
+                }
+                if (idx < lines.lastIndex) append('\n')
+            }
+        }
     }
-    val lines = remember(transposed) { transposed.split("\n") }
 
     Surface(
         color = NordColors.Card,
@@ -495,48 +560,15 @@ private fun TextChartCard(rawText: String, transpose: Int, fontSizeSp: Int) {
         border = BorderStroke(1.dp, NordColors.Border),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            lines.forEach { line ->
-                val trimmed = line.trim()
-                val isSectionHeader = trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length <= 40
-                val isChordLine = !isSectionHeader && ChordTransposer.isTextChordLine(line)
-                when {
-                    trimmed.isEmpty() -> Spacer(Modifier.height(8.dp))
-                    isSectionHeader -> {
-                        Text(
-                            text = trimmed,
-                            color = NordColors.NordRedBright,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = fontSizeSp.sp,
-                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
-                        )
-                    }
-                    isChordLine -> {
-                        Text(
-                            text = line,
-                            color = NordColors.Blue,
-                            fontFamily = FontFamily.Monospace,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = fontSizeSp.sp,
-                            lineHeight = (fontSizeSp * 1.32f).sp
-                        )
-                    }
-                    else -> {
-                        Text(
-                            text = line,
-                            color = NordColors.TextPrimary,
-                            fontFamily = FontFamily.Monospace,
-                            fontSize = fontSizeSp.sp,
-                            lineHeight = (fontSizeSp * 1.32f).sp
-                        )
-                    }
-                }
-            }
-        }
+        Text(
+            text = styledText,
+            fontFamily = FontFamily.Monospace,
+            fontSize = fontSizeSp.sp,
+            lineHeight = (fontSizeSp * 1.34f).sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        )
     }
 }
 
@@ -575,23 +607,55 @@ private fun AttachmentCard(meta: AttachmentMeta, file: File?) {
 
 @Composable
 private fun ZoomableImageViewer(file: File) {
-    var bitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
+    var holder by remember(file.absolutePath) { mutableStateOf<DecodedBitmapHolder?>(null) }
     var scale by remember(file.absolutePath) { mutableFloatStateOf(1f) }
+    val density = LocalDensity.current
+    val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }.toInt()
+    val maxDimPx = (screenWidthPx * 2).coerceIn(1080, 2048)
 
-    LaunchedEffect(file.absolutePath) {
-        bitmap = withContext(Dispatchers.IO) {
-            BitmapFactory.decodeFile(file.absolutePath)
+    DisposableEffect(file.absolutePath) {
+        onDispose {
+            val prev = holder
+            holder = null
+            prev?.bitmap?.let { if (!it.isRecycled) it.recycle() }
         }
     }
 
-    val bmp = bitmap
-    if (bmp == null) {
+    LaunchedEffect(file.absolutePath) {
+        val decoded = withContext(Dispatchers.IO) {
+            runCatching {
+                val boundsOpts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeFile(file.absolutePath, boundsOpts)
+                var sample = 1
+                while (boundsOpts.outWidth / sample > maxDimPx || boundsOpts.outHeight / sample > maxDimPx) {
+                    sample *= 2
+                }
+                val decodeOpts = BitmapFactory.Options().apply {
+                    inSampleSize = sample
+                    if (!file.name.endsWith(".png", ignoreCase = true)) {
+                        inPreferredConfig = Bitmap.Config.RGB_565
+                    }
+                }
+                BitmapFactory.decodeFile(file.absolutePath, decodeOpts)?.let { bmp ->
+                    DecodedBitmapHolder(bmp, bmp.asImageBitmap())
+                }
+            }.getOrNull()
+        }
+        val prev = holder
+        holder = decoded
+        if (prev != null && prev !== decoded && !prev.bitmap.isRecycled) {
+            prev.bitmap.recycle()
+        }
+    }
+
+    val current = holder
+    if (current == null || current.bitmap.isRecycled) {
         Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = NordColors.NordRed)
         }
     } else {
         Image(
-            bitmap = bmp.asImageBitmap(),
+            bitmap = current.imageBitmap,
             contentDescription = file.name,
             contentScale = ContentScale.FillWidth,
             modifier = Modifier
@@ -617,35 +681,53 @@ private fun ZoomableImageViewer(file: File) {
 
 @Composable
 private fun NativePdfViewer(file: File) {
-    var pages by remember(file.absolutePath) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    var pages by remember(file.absolutePath) { mutableStateOf<List<DecodedBitmapHolder>>(emptyList()) }
     var errorMsg by remember(file.absolutePath) { mutableStateOf<String?>(null) }
     var loading by remember(file.absolutePath) { mutableStateOf(true) }
+    val density = LocalDensity.current
+    val screenWidthPx = with(density) { LocalConfiguration.current.screenWidthDp.dp.toPx() }.toInt()
+    val targetW = screenWidthPx.coerceIn(900, 1440)
+
+    DisposableEffect(file.absolutePath) {
+        onDispose {
+            val prev = pages
+            pages = emptyList()
+            prev.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+        }
+    }
 
     LaunchedEffect(file.absolutePath) {
         loading = true
         errorMsg = null
+        val rendered = mutableListOf<DecodedBitmapHolder>()
         val result = withContext(Dispatchers.IO) {
             runCatching {
-                val out = mutableListOf<Bitmap>()
                 ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
                     PdfRenderer(pfd).use { renderer ->
                         val count = renderer.pageCount.coerceAtMost(24)
                         for (i in 0 until count) {
                             renderer.openPage(i).use { page ->
-                                val targetW = 1280
                                 val targetH = ((page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)) * targetW).toInt().coerceAtLeast(1)
+                                // Android PdfRenderer strictly requires ARGB_8888
                                 val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
                                 Canvas(bmp).drawColor(android.graphics.Color.WHITE)
                                 page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
-                                out.add(bmp)
+                                rendered.add(DecodedBitmapHolder(bmp, bmp.asImageBitmap()))
                             }
                         }
                     }
                 }
-                out.toList()
+                rendered.toList()
             }
         }
-        result.onSuccess { pages = it }.onFailure { errorMsg = it.message }
+        result.onSuccess { newList ->
+            val prev = pages
+            pages = newList
+            prev.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+        }.onFailure { err ->
+            rendered.forEach { if (!it.bitmap.isRecycled) it.bitmap.recycle() }
+            errorMsg = err.message
+        }
         loading = false
     }
 
@@ -660,30 +742,32 @@ private fun NativePdfViewer(file: File) {
         }
         else -> {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                pages.forEachIndexed { idx, bmp ->
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = "Страница ${idx + 1}",
-                            contentScale = ContentScale.FillWidth,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color.White)
-                        )
-                        Surface(
-                            color = NordColors.Oled.copy(alpha = 0.75f),
-                            shape = RoundedCornerShape(6.dp),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(6.dp)
-                        ) {
-                            Text(
-                                text = "${idx + 1}/${pages.size}",
-                                color = NordColors.TextPrimary,
-                                fontSize = 10.sp,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                pages.forEachIndexed { idx, holder ->
+                    if (!holder.bitmap.isRecycled) {
+                        Box(modifier = Modifier.fillMaxWidth()) {
+                            Image(
+                                bitmap = holder.imageBitmap,
+                                contentDescription = "Страница ${idx + 1}",
+                                contentScale = ContentScale.FillWidth,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White)
                             )
+                            Surface(
+                                color = NordColors.Oled.copy(alpha = 0.75f),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(6.dp)
+                            ) {
+                                Text(
+                                    text = "${idx + 1}/${pages.size}",
+                                    color = NordColors.TextPrimary,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
                 }

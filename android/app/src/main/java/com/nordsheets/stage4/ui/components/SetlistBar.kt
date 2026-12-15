@@ -31,7 +31,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -259,7 +258,11 @@ fun SetlistBar(
         }
 
         // Collapsible Setlist Menu
-        AnimatedVisibility(visible = menuExpanded) {
+        AnimatedVisibility(
+            visible = menuExpanded,
+            enter = NordAnimSpecs.PanelEnter,
+            exit = NordAnimSpecs.PanelExit
+        ) {
             Surface(
                 color = NordColors.Card,
                 shape = RoundedCornerShape(12.dp),
@@ -310,7 +313,7 @@ fun SetlistBar(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Режим «Пюпитр» для этого сет-листа", color = NordColors.TextPrimary, fontSize = 13.sp)
+                        Text("Режим «Пюпитр»", color = NordColors.TextPrimary, fontSize = 13.sp)
                         Switch(
                             checked = activeSetlist.chartsMode,
                             onCheckedChange = onToggleChartsMode
@@ -346,10 +349,10 @@ fun SetlistBar(
             containerColor = NordColors.Card,
             title = { Text("Новый сет-лист", color = NordColors.TextPrimary) },
             text = {
-                OutlinedTextField(
+                NordTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Название") },
+                    label = "Название",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -375,10 +378,10 @@ fun SetlistBar(
             containerColor = NordColors.Card,
             title = { Text("Переименовать сет-лист", color = NordColors.TextPrimary) },
             text = {
-                OutlinedTextField(
+                NordTextField(
                     value = name,
                     onValueChange = { name = it },
-                    label = { Text("Название") },
+                    label = "Название",
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

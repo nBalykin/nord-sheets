@@ -8,8 +8,6 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -38,13 +36,10 @@ import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -66,7 +61,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.nordsheets.stage4.midi.NordMidiConstants
 import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.AppSettings
 import com.nordsheets.stage4.model.CcItem
@@ -76,7 +70,11 @@ import com.nordsheets.stage4.ui.HapticKind
 import com.nordsheets.stage4.ui.theme.NordColors
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+private val PATCH_CALC_ROWS = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, -1))
+private val PATCH_BANK_ROWS = listOf(listOf("A", "B", "C", "D"), listOf("E", "F", "G", "H"))
+private val PATCH_MODE_OPTIONS = listOf("Программа", "Live", "Ручной")
+private val PATCH_ORDER_OPTIONS = listOf("PC → CC", "CC → PC")
+
 @Composable
 fun SongEditorDialog(
     song: Song,
@@ -94,7 +92,7 @@ fun SongEditorDialog(
 ) {
     val scope = rememberCoroutineScope()
     var calcPendingPage by remember(song.id) { mutableStateOf<Int?>(null) }
-    var bankMenuOpen by remember { mutableStateOf(false) }
+    var bankPickerOpen by remember(song.id) { mutableStateOf(false) }
     var midiInfoOpen by remember { mutableStateOf(false) }
     var progAdvancedOpen by remember { mutableStateOf(false) }
     var ccPresetsOpen by remember { mutableStateOf(false) }
@@ -132,10 +130,13 @@ fun SongEditorDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isNew) "Новая песня" else "Редактор песни",
+                            text = if (isNew) "Новая песня" else song.title.ifBlank { "Песня" },
                             color = NordColors.TextPrimary,
                             fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
                         )
                         IconButton(onClick = onCancel) {
                             Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
@@ -154,34 +155,39 @@ fun SongEditorDialog(
                 ) {
                     // Card 1: О песне
                     IslandCard(title = "О песне") {
-                        OutlinedTextField(
+                        NordTextField(
                             value = song.title,
                             onValueChange = { v -> onUpdateDraft { it.copy(title = v) } },
-                            label = { Text("Название песни") },
+                            label = "Название",
+                            placeholder = "Название песни",
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
+                            NordTextField(
                                 value = song.key,
                                 onValueChange = { v -> onUpdateDraft { it.copy(key = v) } },
-                                label = { Text("Тональность") },
+                                label = "Тональность",
+                                placeholder = "Am",
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
                             )
-                            OutlinedTextField(
+                            NordTextField(
                                 value = song.bpm,
                                 onValueChange = { v -> onUpdateDraft { it.copy(bpm = v) } },
-                                label = { Text("BPM") },
+                                label = "BPM",
+                                placeholder = "120",
                                 singleLine = true,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        OutlinedTextField(
+                        NordTextField(
                             value = song.note,
                             onValueChange = { v -> onUpdateDraft { it.copy(note = v) } },
-                            label = { Text("Заметка для сцены") },
+                            label = "Заметка для сцены",
+                            placeholder = "Интро",
+                            singleLine = false,
                             maxLines = 3,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -189,7 +195,7 @@ fun SongEditorDialog(
 
                     // Card 2: Патч
                     IslandCard(
-                        title = "Патч Nord Stage 4",
+                        title = "Патч",
                         trailing = {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("Вкл", color = NordColors.TextMuted, fontSize = 12.sp)
@@ -202,68 +208,88 @@ fun SongEditorDialog(
                             }
                         }
                     ) {
-                        AnimatedVisibility(visible = song.program.enabled) {
+                        AnimatedVisibility(
+                            visible = song.program.enabled,
+                            enter = NordAnimSpecs.PanelEnter,
+                            exit = NordAnimSpecs.PanelExit
+                        ) {
                             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                // Mode Tabs: Nord / Live / Manual
-                                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    ModeTabChip("Программа", song.program.mode == "nord_program") {
-                                        onUpdateDraft { it.copy(program = it.program.copy(mode = "nord_program")) }
-                                    }
-                                    ModeTabChip("Live 1–8", song.program.mode == "nord_live") {
-                                        onUpdateDraft { it.copy(program = it.program.copy(mode = "nord_live")) }
-                                    }
-                                    ModeTabChip("Ручной", song.program.mode == "raw") {
-                                        onUpdateDraft { it.copy(program = it.program.copy(mode = "raw")) }
-                                    }
+                                val modeIndex = when (song.program.mode) {
+                                    "nord_live" -> 1
+                                    "raw" -> 2
+                                    else -> 0
                                 }
+                                NordSegmentedControl(
+                                    options = PATCH_MODE_OPTIONS,
+                                    selectedIndex = modeIndex,
+                                    onSelect = { idx ->
+                                        onHaptic(HapticKind.TAP, 0, null)
+                                        val nextMode = when (idx) {
+                                            1 -> "nord_live"
+                                            2 -> "raw"
+                                            else -> "nord_program"
+                                        }
+                                        onUpdateDraft { it.copy(program = it.program.copy(mode = nextMode)) }
+                                    }
+                                )
 
                                 when (song.program.mode) {
                                     "nord_program" -> {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalAlignment = Alignment.Top
                                         ) {
-                                            // Left: Bank + OLED Patch Display
+                                            // Left: Bank selector + OLED Patch Display (matches 3-row keypad height 150.dp)
                                             Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                                modifier = Modifier
+                                                    .width(114.dp)
+                                                    .height(150.dp),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
-                                                Box {
-                                                    Surface(
-                                                        onClick = { bankMenuOpen = true },
-                                                        color = NordColors.CardHover,
-                                                        shape = RoundedCornerShape(10.dp),
-                                                        border = BorderStroke(1.dp, NordColors.BorderStrong),
-                                                        modifier = Modifier.fillMaxWidth()
+                                                Surface(
+                                                    onClick = {
+                                                        onHaptic(HapticKind.TAP, 0, null)
+                                                        bankPickerOpen = !bankPickerOpen
+                                                    },
+                                                    color = if (bankPickerOpen) NordColors.CardHover else NordColors.BgElev,
+                                                    shape = RoundedCornerShape(10.dp),
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (bankPickerOpen) NordColors.NordRedBright.copy(alpha = 0.65f) else NordColors.BorderStrong
+                                                    ),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .height(46.dp)
+                                                ) {
+                                                    Row(
+                                                        modifier = Modifier
+                                                            .fillMaxSize()
+                                                            .padding(horizontal = 10.dp),
+                                                        verticalAlignment = Alignment.CenterVertically,
+                                                        horizontalArrangement = Arrangement.SpaceBetween
                                                     ) {
                                                         Text(
-                                                            text = "Банк ${song.program.bank} ▾",
-                                                            color = NordColors.TextPrimary,
+                                                            text = "БАНК",
+                                                            color = NordColors.TextDim,
+                                                            fontSize = 10.sp,
                                                             fontWeight = FontWeight.Bold,
-                                                            fontSize = 15.sp,
-                                                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                                                            letterSpacing = 0.6.sp
                                                         )
-                                                    }
-                                                    DropdownMenu(
-                                                        expanded = bankMenuOpen,
-                                                        onDismissRequest = { bankMenuOpen = false },
-                                                        containerColor = NordColors.CardHover
-                                                    ) {
-                                                        NordMidiConstants.BANKS.forEach { b ->
-                                                            DropdownMenuItem(
-                                                                text = {
-                                                                    Text(
-                                                                        "Банк $b",
-                                                                        color = if (b == song.program.bank) NordColors.NordRedOnTonal else NordColors.TextPrimary,
-                                                                        fontWeight = FontWeight.Bold
-                                                                    )
-                                                                },
-                                                                onClick = {
-                                                                    bankMenuOpen = false
-                                                                    onRememberLastBank(b)
-                                                                    onUpdateDraft { it.copy(program = it.program.copy(bank = b)) }
-                                                                }
+                                                        Row(
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = song.program.bank,
+                                                                color = NordColors.TextPrimary,
+                                                                fontSize = 17.sp,
+                                                                fontWeight = FontWeight.ExtraBold
+                                                            )
+                                                            Text(
+                                                                text = if (bankPickerOpen) "▴" else "▾",
+                                                                color = NordColors.TextMuted,
+                                                                fontSize = 11.sp
                                                             )
                                                         }
                                                     }
@@ -272,30 +298,55 @@ fun SongEditorDialog(
                                                 Surface(
                                                     color = NordColors.Oled,
                                                     shape = RoundedCornerShape(12.dp),
-                                                    border = BorderStroke(1.dp, NordColors.NordRed.copy(alpha = 0.6f)),
-                                                    modifier = Modifier.fillMaxWidth()
+                                                    border = BorderStroke(
+                                                        1.dp,
+                                                        if (calcPendingPage != null) NordColors.Amber.copy(alpha = 0.55f) else NordColors.Border
+                                                    ),
+                                                    modifier = Modifier
+                                                        .weight(1f)
+                                                        .fillMaxWidth()
                                                 ) {
                                                     val displayStr = if (calcPendingPage != null) {
                                                         "${song.program.bank} ${calcPendingPage}_"
                                                     } else {
                                                         "${song.program.bank} ${song.program.page}${song.program.slot}"
                                                     }
-                                                    Text(
-                                                        text = displayStr,
-                                                        color = NordColors.NordRedBright,
-                                                        fontFamily = FontFamily.Monospace,
-                                                        fontWeight = FontWeight.ExtraBold,
-                                                        fontSize = 28.sp,
-                                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp)
-                                                    )
+                                                    Column(
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                                        verticalArrangement = Arrangement.Center
+                                                    ) {
+                                                        Text(
+                                                            text = "ПАТЧ",
+                                                            color = NordColors.TextDim,
+                                                            fontSize = 10.sp,
+                                                            fontWeight = FontWeight.Bold,
+                                                            letterSpacing = 1.sp
+                                                        )
+                                                        Spacer(Modifier.height(2.dp))
+                                                        Text(
+                                                            text = displayStr,
+                                                            color = if (calcPendingPage != null) Color(0xFFFDE68A) else NordColors.TextPrimary,
+                                                            fontFamily = FontFamily.Monospace,
+                                                            fontWeight = FontWeight.ExtraBold,
+                                                            fontSize = 22.sp,
+                                                            maxLines = 1,
+                                                            softWrap = false
+                                                        )
+                                                    }
                                                 }
                                             }
 
-                                            // Right: 9-button calculator (1-8 + Backspace)
-                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                                val rows = listOf(listOf(1, 2, 3), listOf(4, 5, 6), listOf(7, 8, -1))
-                                                rows.forEach { row ->
-                                                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            // Right: Wide 3x3 calculator (1-8 + Backspace)
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                PATCH_CALC_ROWS.forEach { row ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
                                                         row.forEach { num ->
                                                             Surface(
                                                                 onClick = {
@@ -319,27 +370,75 @@ fun SongEditorDialog(
                                                                         }
                                                                     }
                                                                 },
-                                                                color = NordColors.CardHover,
+                                                                color = NordColors.BgElev,
                                                                 shape = RoundedCornerShape(10.dp),
-                                                                border = BorderStroke(1.dp, NordColors.BorderStrong),
-                                                                modifier = Modifier.size(46.dp)
+                                                                border = BorderStroke(1.dp, NordColors.Border),
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(46.dp)
                                                             ) {
                                                                 Box(contentAlignment = Alignment.Center) {
                                                                     if (num == -1) {
                                                                         Icon(
                                                                             Icons.AutoMirrored.Rounded.Backspace,
                                                                             contentDescription = "Сброс",
-                                                                            tint = NordColors.TextMuted,
-                                                                            modifier = Modifier.size(18.dp)
+                                                                            tint = NordColors.NordRedOnTonal,
+                                                                            modifier = Modifier.size(19.dp)
                                                                         )
                                                                     } else {
                                                                         Text(
                                                                             text = "$num",
                                                                             color = NordColors.TextPrimary,
                                                                             fontWeight = FontWeight.Bold,
-                                                                            fontSize = 16.sp
+                                                                            fontSize = 17.sp
                                                                         )
                                                                     }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Inline 4x2 Bank Picker Grid (A-H)
+                                        AnimatedVisibility(
+                                            visible = bankPickerOpen,
+                                            enter = NordAnimSpecs.PanelEnter,
+                                            exit = NordAnimSpecs.PanelExit
+                                        ) {
+                                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                PATCH_BANK_ROWS.forEach { bankRow ->
+                                                    Row(
+                                                        modifier = Modifier.fillMaxWidth(),
+                                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                                    ) {
+                                                        bankRow.forEach { b ->
+                                                            val selected = b == song.program.bank
+                                                            Surface(
+                                                                onClick = {
+                                                                    onHaptic(HapticKind.TAP, 0, null)
+                                                                    bankPickerOpen = false
+                                                                    onRememberLastBank(b)
+                                                                    onUpdateDraft { it.copy(program = it.program.copy(bank = b)) }
+                                                                },
+                                                                color = if (selected) NordColors.NordRedTonal else NordColors.BgElev,
+                                                                shape = RoundedCornerShape(10.dp),
+                                                                border = BorderStroke(
+                                                                    1.dp,
+                                                                    if (selected) NordColors.NordRedBright else NordColors.BorderStrong
+                                                                ),
+                                                                modifier = Modifier
+                                                                    .weight(1f)
+                                                                    .height(40.dp)
+                                                            ) {
+                                                                Box(contentAlignment = Alignment.Center) {
+                                                                    Text(
+                                                                        text = b,
+                                                                        color = if (selected) NordColors.NordRedOnTonal else NordColors.TextPrimary,
+                                                                        fontWeight = FontWeight.Bold,
+                                                                        fontSize = 15.sp
+                                                                    )
                                                                 }
                                                             }
                                                         }
@@ -350,28 +449,42 @@ fun SongEditorDialog(
                                     }
 
                                     "nord_live" -> {
-                                        FlowRow(
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            (1..8).forEach { slot ->
-                                                val selected = song.program.liveSlot == slot
-                                                Surface(
-                                                    onClick = {
-                                                        onHaptic(HapticKind.TAP, 0, null)
-                                                        onUpdateDraft { it.copy(program = it.program.copy(liveSlot = slot)) }
-                                                    },
-                                                    color = if (selected) NordColors.NordRed else NordColors.CardHover,
-                                                    shape = RoundedCornerShape(10.dp),
-                                                    border = BorderStroke(1.dp, if (selected) NordColors.NordRedBright else NordColors.BorderStrong)
+                                        val liveRows = remember { listOf(1..4, 5..8) }
+                                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            liveRows.forEach { range ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                                                 ) {
-                                                    Text(
-                                                        text = "Live $slot",
-                                                        color = if (selected) Color.White else NordColors.TextPrimary,
-                                                        fontWeight = FontWeight.Bold,
-                                                        fontSize = 13.sp,
-                                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                                                    )
+                                                    range.forEach { slot ->
+                                                        val selected = song.program.liveSlot == slot
+                                                        Surface(
+                                                            onClick = {
+                                                                onHaptic(HapticKind.TAP, 0, null)
+                                                                onUpdateDraft { it.copy(program = it.program.copy(liveSlot = slot)) }
+                                                            },
+                                                            color = if (selected) NordColors.NordRedTonal else NordColors.BgElev,
+                                                            shape = RoundedCornerShape(10.dp),
+                                                            border = BorderStroke(
+                                                                1.dp,
+                                                                if (selected) NordColors.NordRedBright else NordColors.BorderStrong
+                                                            ),
+                                                            modifier = Modifier
+                                                                .weight(1f)
+                                                                .height(44.dp)
+                                                        ) {
+                                                            Box(contentAlignment = Alignment.Center) {
+                                                                Text(
+                                                                    text = "Live $slot",
+                                                                    color = if (selected) NordColors.NordRedOnTonal else NordColors.TextPrimary,
+                                                                    fontWeight = FontWeight.Bold,
+                                                                    fontSize = 13.sp,
+                                                                    maxLines = 1,
+                                                                    softWrap = false
+                                                                )
+                                                            }
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }
@@ -385,13 +498,13 @@ fun SongEditorDialog(
                                                     checked = r.sendMsb,
                                                     onCheckedChange = { c -> onUpdateDraft { it.copy(program = it.program.copy(raw = r.copy(sendMsb = c))) } }
                                                 )
-                                                OutlinedTextField(
+                                                NordTextField(
                                                     value = r.msb.toString(),
                                                     onValueChange = { txt ->
                                                         val v = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 127) ?: 0
                                                         onUpdateDraft { it.copy(program = it.program.copy(raw = r.copy(msb = v))) }
                                                     },
-                                                    label = { Text("MSB (CC 0)") },
+                                                    label = "MSB (CC 0)",
                                                     singleLine = true,
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f)
@@ -400,25 +513,25 @@ fun SongEditorDialog(
                                                     checked = r.sendLsb,
                                                     onCheckedChange = { c -> onUpdateDraft { it.copy(program = it.program.copy(raw = r.copy(sendLsb = c))) } }
                                                 )
-                                                OutlinedTextField(
+                                                NordTextField(
                                                     value = r.lsb.toString(),
                                                     onValueChange = { txt ->
                                                         val v = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 127) ?: 0
                                                         onUpdateDraft { it.copy(program = it.program.copy(raw = r.copy(lsb = v))) }
                                                     },
-                                                    label = { Text("LSB (CC 32)") },
+                                                    label = "LSB (CC 32)",
                                                     singleLine = true,
                                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                     modifier = Modifier.weight(1f)
                                                 )
                                             }
-                                            OutlinedTextField(
+                                            NordTextField(
                                                 value = r.pc.toString(),
                                                 onValueChange = { txt ->
                                                     val v = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 127) ?: 0
                                                     onUpdateDraft { it.copy(program = it.program.copy(raw = r.copy(pc = v))) }
                                                 },
-                                                label = { Text("Program Change (0–127)") },
+                                                label = "Program Change (0–127)",
                                                 singleLine = true,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                 modifier = Modifier.fillMaxWidth()
@@ -443,8 +556,14 @@ fun SongEditorDialog(
                                     }
                                 }
 
-                                AnimatedVisibility(visible = midiInfoOpen) {
-                                    val comp = NordMidiMapper.computeNordMidi(song.program, settings.bankMode)
+                                AnimatedVisibility(
+                                    visible = midiInfoOpen,
+                                    enter = NordAnimSpecs.PanelEnter,
+                                    exit = NordAnimSpecs.PanelExit
+                                ) {
+                                    val comp = remember(song.program, settings.bankMode) {
+                                        NordMidiMapper.computeNordMidi(song.program, settings.bankMode)
+                                    }
                                     Surface(color = NordColors.Oled, shape = RoundedCornerShape(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Text(
                                             text = if (comp != null) {
@@ -460,40 +579,46 @@ fun SongEditorDialog(
                                     }
                                 }
 
-                                AnimatedVisibility(visible = progAdvancedOpen) {
+                                AnimatedVisibility(
+                                    visible = progAdvancedOpen,
+                                    enter = NordAnimSpecs.PanelEnter,
+                                    exit = NordAnimSpecs.PanelExit
+                                ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            OutlinedTextField(
+                                            NordTextField(
                                                 value = song.program.channel?.toString() ?: "",
                                                 onValueChange = { txt ->
                                                     val ch = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(1, 16)
                                                     onUpdateDraft { it.copy(program = it.program.copy(channel = ch)) }
                                                 },
-                                                label = { Text("Канал (пусто = ${settings.globalChannel})") },
+                                                label = "Канал",
+                                                placeholder = "${settings.globalChannel}",
                                                 singleLine = true,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                 modifier = Modifier.weight(1f)
                                             )
-                                            OutlinedTextField(
+                                            NordTextField(
                                                 value = song.program.delayAfterMs.toString(),
                                                 onValueChange = { txt ->
                                                     val d = txt.filter { it.isDigit() }.toIntOrNull()?.coerceIn(0, 5000) ?: 50
                                                     onUpdateDraft { it.copy(program = it.program.copy(delayAfterMs = d)) }
                                                 },
-                                                label = { Text("Пауза после PC (мс)") },
+                                                label = "Пауза, мс",
                                                 singleLine = true,
                                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                                 modifier = Modifier.weight(1f)
                                             )
                                         }
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            ModeTabChip("PC → CC", song.program.order == "before_cc") {
-                                                onUpdateDraft { it.copy(program = it.program.copy(order = "before_cc")) }
+                                        NordSegmentedControl(
+                                            options = PATCH_ORDER_OPTIONS,
+                                            selectedIndex = if (song.program.order == "after_cc") 1 else 0,
+                                            onSelect = { idx ->
+                                                onHaptic(HapticKind.TAP, 0, null)
+                                                val ord = if (idx == 1) "after_cc" else "before_cc"
+                                                onUpdateDraft { it.copy(program = it.program.copy(order = ord)) }
                                             }
-                                            ModeTabChip("CC → PC", song.program.order == "after_cc") {
-                                                onUpdateDraft { it.copy(program = it.program.copy(order = "after_cc")) }
-                                            }
-                                        }
+                                        )
                                     }
                                 }
                             }
@@ -569,7 +694,7 @@ fun SongEditorDialog(
 
                     // Card 4: Пюпитр
                     IslandCard(
-                        title = "Пюпитр (ноты и аккорды)",
+                        title = "Пюпитр",
                         trailing = {
                             OutlinedButton(onClick = onOpenChartImport) {
                                 Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -609,10 +734,11 @@ fun SongEditorDialog(
                             }
                         }
 
-                        OutlinedTextField(
+                        NordTextField(
                             value = song.chartText,
                             onValueChange = { v -> onUpdateDraft { it.copy(chartText = v) } },
-                            label = { Text("Текстовая цифровка / ChordPro") },
+                            label = "Цифровка / ChordPro",
+                            singleLine = false,
                             minLines = 4,
                             maxLines = 10,
                             modifier = Modifier.fillMaxWidth()
@@ -624,7 +750,7 @@ fun SongEditorDialog(
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Прикрепить PDF или фото нот")
+                            Text("Прикрепить PDF или фото")
                         }
 
                         song.attachments.forEach { att ->
@@ -681,17 +807,35 @@ fun SongEditorDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        OutlinedButton(
+                        Surface(
                             onClick = {
                                 val finalSong = if (calcPendingPage != null) {
                                     song.copy(program = song.program.copy(page = calcPendingPage!!, slot = 1))
                                 } else song
                                 onTestMidi(finalSong)
-                            }
+                            },
+                            color = NordColors.AmberSubtleBg,
+                            shape = RoundedCornerShape(10.dp),
+                            border = BorderStroke(1.dp, NordColors.AmberBorder)
                         ) {
-                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("Тест MIDI", fontSize = 12.sp)
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                            ) {
+                                Icon(
+                                    Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    tint = NordColors.Amber,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = "Тест MIDI",
+                                    color = NordColors.Amber,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
 
                         Spacer(Modifier.weight(1f))
@@ -753,23 +897,5 @@ private fun IslandCard(
             }
             content()
         }
-    }
-}
-
-@Composable
-private fun ModeTabChip(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        color = if (selected) NordColors.NordRedTonal else NordColors.CardHover,
-        shape = RoundedCornerShape(8.dp),
-        border = BorderStroke(1.dp, if (selected) NordColors.NordRedBright else NordColors.Border)
-    ) {
-        Text(
-            text = label,
-            color = if (selected) NordColors.NordRedOnTonal else NordColors.TextMuted,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
-        )
     }
 }

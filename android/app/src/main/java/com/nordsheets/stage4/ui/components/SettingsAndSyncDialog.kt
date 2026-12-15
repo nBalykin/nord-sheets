@@ -38,7 +38,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -144,7 +143,7 @@ fun SettingsAndSyncDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Настройки и синхронизация", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Настройки", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
                         }
@@ -172,7 +171,7 @@ fun SettingsAndSyncDialog(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("Синхронизация устройств", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                Text("Синхронизация", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                                 val statusText = when (syncUiState) {
                                     SyncUiState.OFF -> "Выкл"
                                     SyncUiState.SYNCED -> "Подключено"
@@ -208,17 +207,17 @@ fun SettingsAndSyncDialog(
                                     colors = ButtonDefaults.buttonColors(containerColor = NordColors.NordRed),
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Создать новую пару синхронизации", color = Color.White, fontWeight = FontWeight.Bold)
+                                    Text("Создать пару", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
 
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    OutlinedTextField(
+                                    NordTextField(
                                         value = pairInput,
                                         onValueChange = { pairInput = it },
-                                        label = { Text("Ссылка #sync=... или код") },
+                                        label = "Код или ссылка #sync=...",
                                         singleLine = true,
                                         modifier = Modifier.weight(1f)
                                     )
@@ -234,7 +233,11 @@ fun SettingsAndSyncDialog(
                                     Text(if (customServerOpen) "Провайдер / свой сервер ▴" else "Провайдер / свой сервер ▾", fontSize = 12.sp)
                                 }
 
-                                AnimatedVisibility(visible = customServerOpen) {
+                                AnimatedVisibility(
+                                    visible = customServerOpen,
+                                    enter = NordAnimSpecs.PanelEnter,
+                                    exit = NordAnimSpecs.PanelExit
+                                ) {
                                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                             SettingChip("textdb", selectedProvider == "textdb") { selectedProvider = "textdb" }
@@ -242,10 +245,11 @@ fun SettingsAndSyncDialog(
                                             SettingChip("Свой сервер", selectedProvider == "custom") { selectedProvider = "custom" }
                                         }
                                         if (selectedProvider == "custom") {
-                                            OutlinedTextField(
+                                            NordTextField(
                                                 value = customUrlInput,
                                                 onValueChange = { customUrlInput = it },
-                                                label = { Text("URL (например http://192.168.1.10:8787)") },
+                                                label = "URL сервера",
+                                                placeholder = "http://192.168.1.10:8787",
                                                 singleLine = true,
                                                 modifier = Modifier.fillMaxWidth()
                                             )
@@ -253,9 +257,12 @@ fun SettingsAndSyncDialog(
                                     }
                                 }
                             } else {
-                                val timeStr = if (syncConfig.lastSyncedAt > 0L) {
-                                    SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()).format(Date(syncConfig.lastSyncedAt))
-                                } else "—"
+                                val dateFormatter = remember { SimpleDateFormat("dd.MM HH:mm:ss", Locale.getDefault()) }
+                                val timeStr = remember(syncConfig.lastSyncedAt) {
+                                    if (syncConfig.lastSyncedAt > 0L) {
+                                        dateFormatter.format(Date(syncConfig.lastSyncedAt))
+                                    } else "—"
+                                }
                                 Text(
                                     text = "Комната: ${syncConfig.roomId} · Провайдер: ${syncConfig.provider} · Синк: $timeStr",
                                     color = NordColors.TextMuted,
@@ -329,34 +336,34 @@ fun SettingsAndSyncDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("MIDI и поведение на сцене", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("MIDI и сцена", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
 
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                                NordTextField(
                                     value = globalChannelText,
                                     onValueChange = { globalChannelText = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text("MIDI-канал (1–16)", maxLines = 1) },
+                                    label = "MIDI-канал (1–16)",
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f)
                                 )
-                                OutlinedTextField(
+                                NordTextField(
                                     value = doubleTapText,
                                     onValueChange = { doubleTapText = it.filter { ch -> ch.isDigit() } },
-                                    label = { Text("Антидребезг (мс)", maxLines = 1) },
+                                    label = "Антидребезг (мс)",
                                     singleLine = true,
                                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
 
-                            Text("Режим банков Nord Stage 4", color = NordColors.TextMuted, fontSize = 12.sp)
+                            Text("Режим банков", color = NordColors.TextMuted, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SettingChip("NS4 (A/B=0..G/H=3)", bankMode == "ns4") { bankMode = "ns4" }
                                 SettingChip("1 банк = 1 LSB", bankMode == "lsb_per_bank") { bankMode = "lsb_per_bank" }
                             }
 
-                            Text("Нумерация Program Change в подсказках", color = NordColors.TextMuted, fontSize = 12.sp)
+                            Text("Нумерация Program Change", color = NordColors.TextMuted, fontSize = 12.sp)
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 SettingChip("0-based (0–127)", pcNumbering == "0-based") { pcNumbering = "0-based" }
                                 SettingChip("1-based (1–128)", pcNumbering == "1-based") { pcNumbering = "1-based" }
@@ -372,7 +379,7 @@ fun SettingsAndSyncDialog(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Резервное копирование и перенос из PWA", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            Text("Резервная копия", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -395,7 +402,7 @@ fun SettingsAndSyncDialog(
                                 colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.RedDanger),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("Сбросить к демо-сет-листу", fontSize = 12.sp)
+                                Text("Сбросить к демо", fontSize = 12.sp)
                             }
                         }
                     }
@@ -429,7 +436,7 @@ fun SettingsAndSyncDialog(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = NordColors.NordRed)
                         ) {
-                            Text("Сохранить настройки", color = Color.White, fontWeight = FontWeight.Bold)
+                            Text("Сохранить", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }

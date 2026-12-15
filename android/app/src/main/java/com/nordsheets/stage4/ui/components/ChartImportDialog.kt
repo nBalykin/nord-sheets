@@ -21,7 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,7 +37,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
@@ -156,7 +155,7 @@ fun ChartImportDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Text("Импорт нот и аккордов", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("Импорт", color = NordColors.TextPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         IconButton(onClick = onDismiss) {
                             Icon(Icons.Rounded.Close, contentDescription = "Закрыть", tint = NordColors.TextMuted)
                         }
@@ -202,10 +201,11 @@ fun ChartImportDialog(
                             }
                         }
 
-                        OutlinedTextField(
+                        NordTextField(
                             value = irealInput,
                             onValueChange = { irealInput = it },
-                            label = { Text("Вставьте ссылку irealb:// или HTML") },
+                            label = "Ссылка irealb:// или HTML",
+                            singleLine = false,
                             minLines = 4,
                             maxLines = 8,
                             modifier = Modifier.fillMaxWidth()
@@ -222,20 +222,22 @@ fun ChartImportDialog(
                         )
 
                         if (parsedIRealSongs.size > 1) {
-                            OutlinedTextField(
+                            NordTextField(
                                 value = irealSearch,
                                 onValueChange = { irealSearch = it },
-                                label = { Text("Поиск по плейлисту") },
+                                label = "Поиск по плейлисту",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                         }
 
                         if (parsedIRealSongs.isNotEmpty()) {
-                            val filtered = parsedIRealSongs.filter {
-                                irealSearch.isBlank() ||
+                            val filtered = remember(parsedIRealSongs, irealSearch) {
+                                if (irealSearch.isBlank()) parsedIRealSongs
+                                else parsedIRealSongs.filter {
                                     it.title.contains(irealSearch, ignoreCase = true) ||
-                                    it.composer.contains(irealSearch, ignoreCase = true)
+                                        it.composer.contains(irealSearch, ignoreCase = true)
+                                }
                             }
                             LazyColumn(
                                 modifier = Modifier
@@ -243,7 +245,11 @@ fun ChartImportDialog(
                                     .heightIn(max = 220.dp),
                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                items(filtered) { item ->
+                                itemsIndexed(
+                                    filtered,
+                                    key = { idx, item -> "${idx}_${item.title}_${item.key}" },
+                                    contentType = { _, _ -> "ireal_item" }
+                                ) { _, item ->
                                     val isSel = selectedIRealSong == item
                                     Surface(
                                         onClick = { selectedIRealSong = item },
@@ -266,7 +272,7 @@ fun ChartImportDialog(
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = irealFillMeta, onCheckedChange = { irealFillMeta = it })
-                            Text("Заполнить пустые название / тональность / BPM", color = NordColors.TextPrimary, fontSize = 13.sp)
+                            Text("Заполнить пустые поля песни", color = NordColors.TextPrimary, fontSize = 13.sp)
                         }
                     } else {
                         // Direct CORS-free URL Downloader
@@ -278,15 +284,15 @@ fun ChartImportDialog(
                         ) {
                             Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text(
-                                    "Прямая загрузка по ссылке (без CORS)",
+                                    "Загрузка по ссылке",
                                     color = NordColors.Blue,
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp
                                 )
-                                OutlinedTextField(
+                                NordTextField(
                                     value = urlInput,
                                     onValueChange = { urlInput = it },
-                                    label = { Text("Ссылка на Freetar / Ultimate Guitar / AmDm") },
+                                    label = "Ссылка (Freetar, UG, AmDm)",
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
                                 )
@@ -353,10 +359,11 @@ fun ChartImportDialog(
                             }
                         }
 
-                        OutlinedTextField(
+                        NordTextField(
                             value = textInput,
                             onValueChange = { textInput = it },
-                            label = { Text("Текст с аккордами / ChordPro / Copy-Paste") },
+                            label = "Аккорды / ChordPro",
+                            singleLine = false,
                             minLines = 6,
                             maxLines = 12,
                             modifier = Modifier.fillMaxWidth()
@@ -368,7 +375,7 @@ fun ChartImportDialog(
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = textFillMeta, onCheckedChange = { textFillMeta = it })
-                            Text("Заполнить пустые название / тональность / BPM", color = NordColors.TextPrimary, fontSize = 13.sp)
+                            Text("Заполнить пустые поля песни", color = NordColors.TextPrimary, fontSize = 13.sp)
                         }
                     }
                 }

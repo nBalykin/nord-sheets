@@ -358,14 +358,16 @@ private fun NordSheetsRootScreen(
     }
 
     if (ui.settingsOpen) {
+        val shareUrl = remember(ui.syncConfig) { viewModel.buildShareSyncUrl() }
+        val syncToken = remember(ui.syncConfig) { viewModel.encodeCurrentSyncToken() }
         SettingsAndSyncDialog(
             settings = ui.appState.settings,
             syncConfig = ui.syncConfig,
             syncUiState = ui.syncUiState,
             syncLastError = ui.syncLastError,
             hasSyncBackup = ui.hasSyncBackup,
-            shareUrl = viewModel.buildShareSyncUrl(),
-            syncToken = viewModel.encodeCurrentSyncToken(),
+            shareUrl = shareUrl,
+            syncToken = syncToken,
             onCreateSyncPair = viewModel::createSyncPair,
             onJoinSyncPair = viewModel::joinSyncPair,
             onSyncNow = { viewModel.syncNow(interactive = true) },
