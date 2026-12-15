@@ -235,7 +235,7 @@ fun SongStageGrid(
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = "Сет-лист пуст. Нажмите «+ Песня».",
+                text = "Сет-лист пуст. Нажмите круглую кнопку с нотой, чтобы добавить песню.",
                 color = NordColors.TextMuted,
                 fontSize = 14.sp
             )

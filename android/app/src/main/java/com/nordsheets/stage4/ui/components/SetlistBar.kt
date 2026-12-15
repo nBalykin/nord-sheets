@@ -40,7 +40,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -228,66 +232,38 @@ fun SetlistBar(
 
             Spacer(Modifier.weight(1f))
 
-            // Quick Setlist Builder / Organizer Button
+            // Quick Setlist Builder / Organizer Button (круглая иконка без текста)
             Surface(
                 onClick = onOpenGigBuilder,
                 color = NordColors.BlueBg,
                 shape = CircleShape,
                 border = BorderStroke(1.dp, NordColors.Blue.copy(alpha = 0.34f)),
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier.size(40.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp)
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Rounded.SwapHoriz,
                         contentDescription = "Сборка сет-листа",
                         tint = Color(0xFFBAE6FD),
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = "Сборка",
-                        color = Color(0xFFBAE6FD),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            // + Song
+            // Add Song (круглая иконка: нота с плюсом)
             Surface(
                 onClick = onAddSong,
                 color = NordColors.NordRedTonal,
                 shape = CircleShape,
                 border = BorderStroke(1.dp, NordColors.NordRedBright.copy(alpha = 0.32f)),
-                modifier = Modifier.height(40.dp)
+                modifier = Modifier.size(40.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxHeight()
-                        .padding(horizontal = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Rounded.Add,
+                        imageVector = MusicNotePlusIcon,
                         contentDescription = "Добавить песню",
                         tint = NordColors.NordRedOnTonal,
-                        modifier = Modifier.size(17.dp)
-                    )
-                    Text(
-                        text = "Песня",
-                        color = NordColors.NordRedOnTonal,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        softWrap = false
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
@@ -468,6 +444,49 @@ fun SetlistBar(
             }
         )
     }
+}
+
+// Кастомная иконка «нота с плюсом» в стиле Material Rounded (24×24, скруглённые штрихи).
+private val MusicNotePlusIcon: ImageVector by lazy {
+    ImageVector.Builder(
+        name = "MusicNotePlus",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).apply {
+        // Головка ноты (слегка наклонённый овал)
+        path(fill = SolidColor(Color.Black)) {
+            moveTo(4.70f, 17.35f)
+            curveTo(4.75f, 15.95f, 6.20f, 14.85f, 7.95f, 14.85f)
+            curveTo(9.70f, 14.85f, 11.08f, 16.00f, 11.03f, 17.40f)
+            curveTo(10.98f, 18.80f, 9.53f, 19.90f, 7.78f, 19.90f)
+            curveTo(6.03f, 19.90f, 4.65f, 18.75f, 4.70f, 17.35f)
+            close()
+        }
+        // Штиль и флажок ноты
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.9f,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round
+        ) {
+            moveTo(10.55f, 17.10f)
+            lineTo(10.55f, 4.90f)
+            curveTo(12.75f, 5.45f, 14.15f, 6.90f, 13.80f, 9.35f)
+        }
+        // Плюс в правом верхнем углу
+        path(
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = 1.8f,
+            strokeLineCap = StrokeCap.Round
+        ) {
+            moveTo(16.80f, 5.80f)
+            lineTo(20.40f, 5.80f)
+            moveTo(18.60f, 4.00f)
+            lineTo(18.60f, 7.60f)
+        }
+    }.build()
 }
 
 @Composable

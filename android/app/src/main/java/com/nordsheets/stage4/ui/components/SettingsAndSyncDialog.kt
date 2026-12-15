@@ -73,6 +73,10 @@ fun SettingsAndSyncDialog(
     hasSyncBackup: Boolean,
     shareUrl: String,
     syncToken: String,
+    appUpdateInfo: com.nordsheets.stage4.sync.AppUpdateInfo?,
+    isCheckingUpdate: Boolean,
+    isDownloadingUpdate: Boolean,
+    updateProgress: Float,
     onCreateSyncPair: (provider: String, customUrl: String) -> Unit,
     onJoinSyncPair: (String) -> Unit,
     onSyncNow: () -> Unit,
@@ -82,6 +86,8 @@ fun SettingsAndSyncDialog(
     onExportJsonText: () -> String,
     onImportJsonUri: (android.net.Uri) -> Unit,
     onResetDemo: () -> Unit,
+    onCheckUpdate: (Boolean) -> Unit,
+    onDownloadAndInstallUpdate: () -> Unit,
     onShowToast: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -364,7 +370,58 @@ fun SettingsAndSyncDialog(
                         }
                     }
 
-                    // 3. Backup & Migration Card
+                    // 3. App Update Card
+                    Surface(
+                        color = NordColors.Card,
+                        shape = RoundedCornerShape(16.dp),
+                        border = BorderStroke(1.dp, NordColors.Border),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Обновление приложения", color = NordColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                            val curName = com.nordsheets.stage4.BuildConfig.VERSION_NAME
+                            val curCode = com.nordsheets.stage4.BuildConfig.VERSION_CODE
+                            val statusMsg = when {
+                                isCheckingUpdate -> "Проверка обновлений..."
+                                isDownloadingUpdate -> "Загрузка обновления (${(updateProgress * 100).toInt()}%)..."
+                                appUpdateInfo != null -> "Доступно обновление v${appUpdateInfo.versionName} (${appUpdateInfo.versionCode})"
+                                else -> "Установлена актуальная версия ($curName, код $curCode)"
+                            }
+                            val statusColor = when {
+                                appUpdateInfo != null -> NordColors.GreenLed
+                                isCheckingUpdate || isDownloadingUpdate -> NordColors.Blue
+                                else -> NordColors.TextMuted
+                            }
+                            Text(statusMsg, color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { onCheckUpdate(true) },
+                                    enabled = !isCheckingUpdate && !isDownloadingUpdate,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Проверить", fontSize = 12.sp)
+                                }
+                                if (appUpdateInfo != null) {
+                                    Button(
+                                        onClick = onDownloadAndInstallUpdate,
+                                        enabled = !isDownloadingUpdate,
+                                        colors = ButtonDefaults.buttonColors(containerColor = NordColors.NordRed),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Text("Установить", fontSize = 12.sp, color = Color.White, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // 4. Backup & Migration Card
                     Surface(
                         color = NordColors.Card,
                         shape = RoundedCornerShape(16.dp),

@@ -376,6 +376,10 @@ private fun NordSheetsRootScreen(
                 hasSyncBackup = ui.hasSyncBackup,
                 shareUrl = shareUrl,
                 syncToken = syncToken,
+                appUpdateInfo = ui.appUpdateInfo,
+                isCheckingUpdate = ui.isCheckingUpdate,
+                isDownloadingUpdate = ui.isDownloadingUpdate,
+                updateProgress = ui.updateProgress,
                 onCreateSyncPair = viewModel::createSyncPair,
                 onJoinSyncPair = viewModel::joinSyncPair,
                 onSyncNow = { viewModel.syncNow(interactive = true) },
@@ -385,6 +389,8 @@ private fun NordSheetsRootScreen(
                 onExportJsonText = viewModel::exportJsonText,
                 onImportJsonUri = viewModel::importJsonFromUri,
                 onResetDemo = viewModel::resetToDemo,
+                onCheckUpdate = { interactive -> viewModel.checkForAppUpdate(interactive) },
+                onDownloadAndInstallUpdate = viewModel::downloadAndInstallAppUpdate,
                 onShowToast = { msg -> viewModel.showToast(msg) },
                 onDismiss = viewModel::closeSettings
             )

@@ -643,11 +643,9 @@
   .btn-add-song {
     min-height: 40px;
     height: 40px;
-    padding: 0 15px;
-    font-size: 0.82rem;
-    font-weight: 700;
+    width: 40px;
+    padding: 0;
     border-radius: 999px;
-    white-space: nowrap;
     flex-shrink: 0;
   }
 
@@ -3573,7 +3571,13 @@
         <button id="btnQuickOrganizer" type="button" class="btn-icon btn-organizer-quick btn-tonal-blue" title="Сборка и перенос" aria-label="Сборка и перенос">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3l4 4-4 4"/><path d="M20 7H4"/><path d="M8 21l-4-4 4-4"/><path d="M4 17h16"/></svg>
         </button>
-        <button id="btnAddSong" type="button" class="btn-add-song btn-tonal">+ Песня</button>
+        <button id="btnAddSong" type="button" class="btn-icon btn-add-song btn-tonal" title="Добавить песню" aria-label="Добавить песню">
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4.70 17.35c.05-1.40 1.50-2.50 3.25-2.50s3.13 1.15 3.08 2.55c-.05 1.40-1.50 2.50-3.25 2.50s-3.13-1.15-3.08-2.55z" fill="currentColor"/>
+            <path d="M10.55 17.10V4.90c2.20.55 3.60 2.00 3.25 4.45" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M16.80 5.80h3.60M18.60 4v3.60" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -6978,7 +6982,7 @@
     if (songs.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'empty-state';
-      empty.innerHTML = 'В этом сет-листе пока нет песен. Нажмите <strong>+ Песня</strong>, чтобы добавить первую кнопку.';
+      empty.innerHTML = 'В этом сет-листе пока нет песен. Нажмите круглую кнопку с нотой, чтобы добавить первую песню.';
       el.songGrid.appendChild(empty);
       renderChartsModeUI();
       renderTransport();

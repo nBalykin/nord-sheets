@@ -78,7 +78,11 @@ data class MainUiState(
     val syncConfig: SyncConfig = SyncConfig(),
     val syncUiState: SyncUiState = SyncUiState.OFF,
     val syncLastError: String = "",
-    val hasSyncBackup: Boolean = false
+    val hasSyncBackup: Boolean = false,
+    val appUpdateInfo: com.nordsheets.stage4.sync.AppUpdateInfo? = null,
+    val isCheckingUpdate: Boolean = false,
+    val isDownloadingUpdate: Boolean = false,
+    val updateProgress: Float = 0f
 ) {
     val activeSetlist: Setlist
         get() = appState.setlists.firstOrNull { it.id == appState.activeSetlistId }
@@ -168,6 +172,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
             if (syncCfg.enabled && syncCfg.roomId.isNotBlank()) {
                 syncNow(interactive = false)
+            }
+
+            // Check for app updates in background (at most once every 12 hours)
+            val prefs = application.getSharedPreferences("nord_sheets_update_prefs", android.content.Context.MODE_PRIVATE)
+            val lastCheck = prefs.getLong("last_update_check_at", 0L)
+            val now = System.currentTimeMillis()
+            if (now - lastCheck > 12 * 60 * 60 * 1000L) {
+                prefs.edit().putLong("last_update_check_at", now).apply()
+                checkForAppUpdate(interactive = false)
             }
         }
     }
@@ -783,7 +796,44 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         return newSl.id
     }
 
-    fun commitGigBuilder(
+    fun checkForAppUpdate(interactive: Boolean) {
+        if (_ui.value.isCheckingUpdate) return
+        viewModelScope.launch {
+            _ui.update { it.copy(isCheckingUpdate = true) }
+            val currentCode = com.nordsheets.stage4.BuildConfig.VERSION_CODE
+            val info = com.nordsheets.stage4.sync.UpdateManager.checkForUpdate(currentCode)
+            _ui.update { it.copy(isCheckingUpdate = false, appUpdateInfo = info) }
+            if (interactive) {
+                if (info != null) {
+                    showToast("Доступно обновление v${info.versionName}")
+                } else {
+                    showToast("Установлена актуальная версия")
+                }
+            }
+        }
+    }
+
+    fun downloadAndInstallAppUpdate() {
+        val info = _ui.value.appUpdateInfo ?: return
+        if (_ui.value.isDownloadingUpdate) return
+        viewModelScope.launch {
+            _ui.update { it.copy(isDownloadingUpdate = true, updateProgress = 0f) }
+            val context = getApplication<android.app.Application>()
+            com.nordsheets.stage4.sync.UpdateManager.downloadAndInstallUpdate(
+                context = context,
+                updateInfo = info,
+                onProgress = { progress ->
+                    _ui.update { it.copy(updateProgress = progress) }
+                },
+                onError = { err ->
+                    _ui.update { it.copy(isDownloadingUpdate = false, updateProgress = 0f) }
+                    showToast("Ошибка обновления: $err")
+                }
+            )
+            // If download succeeds, installation intent starts on Main thread
+            _ui.update { it.copy(isDownloadingUpdate = false) }
+        }
+    }
         pickedSongs: List<Song>,
         targetSetlistId: String?, // null = create new
         newSetlistName: String,
