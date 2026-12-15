@@ -1,0 +1,204 @@
+package com.nordsheets.stage4.sync
+
+import com.nordsheets.stage4.model.AppState
+import com.nordsheets.stage4.model.CloudCreateResponse
+import com.nordsheets.stage4.model.CloudPullEnvelope
+import com.nordsheets.stage4.model.CloudSyncPayload
+import com.nordsheets.stage4.model.NordJson
+import com.nordsheets.stage4.model.SyncConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import java.net.URLEncoder
+import java.security.SecureRandom
+import java.util.concurrent.TimeUnit
+
+enum class SyncUiState {
+    OFF,
+    SYNCED,
+    SYNCING,
+    ERROR
+}
+
+data class CloudCreateResult(
+    val roomId: String,
+    val writeKey: String,
+    val updatedAt: Long
+)
+
+data class CloudPullResult(
+    val updatedAt: Long,
+    val state: AppState
+)
+
+object CloudSyncEngine {
+    private const val TEXTDB_API_URL = "https://textdb.dev/api/data"
+    private const val JSONBLOB_API_URL = "https://jsonblob.com/api/jsonBlob"
+
+    private val JSON_MEDIA = "application/json; charset=utf-8".toMediaType()
+    private val TEXT_MEDIA = "text/plain; charset=utf-8".toMediaType()
+
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(7, TimeUnit.SECONDS)
+        .readTimeout(7, TimeUnit.SECONDS)
+        .writeTimeout(7, TimeUnit.SECONDS)
+        .build()
+
+    private val random = SecureRandom()
+
+    private fun encodeUrlPart(value: String): String =
+        URLEncoder.encode(value, "UTF-8").replace("+", "%20")
+
+    private fun generateSyncRoomId(): String {
+        val bytes = ByteArray(12)
+        random.nextBytes(bytes)
+        return "ns4_" + bytes.joinToString("") { "%02x".format(it) }
+    }
+
+    private fun buildCloudPayload(state: AppState): CloudSyncPayload {
+        val sanitized = state.copy(
+            settings = state.settings.copy(
+                selectedPortId = "",
+                selectedPortName = ""
+            )
+        )
+        return CloudSyncPayload(
+            app = "nord-sheets",
+            updatedAt = state.updatedAt,
+            state = sanitized
+        )
+    }
+
+    suspend fun createRoom(cfg: SyncConfig, state: AppState): Result<CloudCreateResult> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val payload = buildCloudPayload(state)
+                val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
+
+                when (cfg.provider) {
+                    "custom" -> {
+                        val base = cfg.apiBaseUrl.trimEnd('/')
+                        if (base.isBlank()) error("Укажите URL сервера синхронизации")
+                        val req = Request.Builder()
+                            .url("$base/api/sync")
+                            .post(payloadJson.toRequestBody(JSON_MEDIA))
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                            val body = resp.body?.string().orEmpty()
+                            val data = NordJson.decodeFromString<CloudCreateResponse>(body)
+                            if (data.id.isBlank()) error("Сервер не вернул ID комнаты")
+                            CloudCreateResult(
+                                roomId = data.id,
+                                writeKey = data.writeKey,
+                                updatedAt = if (data.updatedAt > 0L) data.updatedAt else payload.updatedAt
+                            )
+                        }
+                    }
+
+                    "textdb" -> {
+                        val roomId = generateSyncRoomId()
+                        val req = Request.Builder()
+                            .url("$TEXTDB_API_URL/${encodeUrlPart(roomId)}")
+                            .post(payloadJson.toRequestBody(TEXT_MEDIA))
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) error("Облако вернуло HTTP ${resp.code}")
+                            resp.body?.string()
+                            CloudCreateResult(roomId = roomId, writeKey = "", updatedAt = payload.updatedAt)
+                        }
+                    }
+
+                    else -> {
+                        val req = Request.Builder()
+                            .url(JSONBLOB_API_URL)
+                            .post(payloadJson.toRequestBody(JSON_MEDIA))
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) error("Облако вернуло HTTP ${resp.code}")
+                            var roomId = resp.header("X-jsonblob-id").orEmpty()
+                            if (roomId.isBlank()) {
+                                val loc = resp.header("Location").orEmpty()
+                                roomId = Regex("""([A-Za-z0-9_-]+)/?$""").find(loc)?.groupValues?.get(1).orEmpty()
+                            }
+                            if (roomId.isBlank()) error("Не удалось получить ID облачной комнаты")
+                            CloudCreateResult(roomId = roomId, writeKey = "", updatedAt = payload.updatedAt)
+                        }
+                    }
+                }
+            }
+        }
+
+    suspend fun pullRoom(cfg: SyncConfig): Result<CloudPullResult> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val url = when (cfg.provider) {
+                    "custom" -> "${cfg.apiBaseUrl.trimEnd('/')}/api/sync/${encodeUrlPart(cfg.roomId)}"
+                    "textdb" -> "$TEXTDB_API_URL/${encodeUrlPart(cfg.roomId)}"
+                    else -> "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
+                }
+                val req = Request.Builder().url(url).get().build()
+                client.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                    val body = resp.body?.string().orEmpty()
+                    if (body.isBlank()) error("В облаке нет данных сет-листов")
+                    val env = NordJson.decodeFromString<CloudPullEnvelope>(body)
+                    val remoteState = env.state ?: error("В облаке нет данных сет-листов")
+                    val ts = when {
+                        env.updatedAt > 0L -> env.updatedAt
+                        remoteState.updatedAt > 0L -> remoteState.updatedAt
+                        else -> 0L
+                    }
+                    CloudPullResult(updatedAt = ts, state = remoteState)
+                }
+            }
+        }
+
+    suspend fun pushRoom(cfg: SyncConfig, state: AppState): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val payload = buildCloudPayload(state)
+                val payloadJson = NordJson.encodeToString(CloudSyncPayload.serializer(), payload)
+
+                when (cfg.provider) {
+                    "custom" -> {
+                        val url = "${cfg.apiBaseUrl.trimEnd('/')}/api/sync/${encodeUrlPart(cfg.roomId)}"
+                        val builder = Request.Builder()
+                            .url(url)
+                            .put(payloadJson.toRequestBody(JSON_MEDIA))
+                        if (cfg.writeKey.isNotBlank()) {
+                            builder.header("X-Sync-Key", cfg.writeKey)
+                        }
+                        client.newCall(builder.build()).execute().use { resp ->
+                            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                        }
+                    }
+
+                    "textdb" -> {
+                        val url = "$TEXTDB_API_URL/${encodeUrlPart(cfg.roomId)}"
+                        val req = Request.Builder()
+                            .url(url)
+                            .post(payloadJson.toRequestBody(TEXT_MEDIA))
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                        }
+                    }
+
+                    else -> {
+                        val url = "$JSONBLOB_API_URL/${encodeUrlPart(cfg.roomId)}"
+                        val req = Request.Builder()
+                            .url(url)
+                            .put(payloadJson.toRequestBody(JSON_MEDIA))
+                            .build()
+                        client.newCall(req).execute().use { resp ->
+                            if (!resp.isSuccessful) error("HTTP ${resp.code}")
+                        }
+                    }
+                }
+            }
+        }
+}

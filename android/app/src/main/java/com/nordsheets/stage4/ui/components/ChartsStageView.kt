@@ -1,0 +1,677 @@
+package com.nordsheets.stage4.ui.components
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nordsheets.stage4.charts.ChordTransposer
+import com.nordsheets.stage4.charts.IRealBar
+import com.nordsheets.stage4.charts.IRealParser
+import com.nordsheets.stage4.charts.IRealToken
+import com.nordsheets.stage4.model.AttachmentMeta
+import com.nordsheets.stage4.model.IRealChart
+import com.nordsheets.stage4.model.Song
+import com.nordsheets.stage4.ui.theme.NordColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+
+@Composable
+fun ChartsStageView(
+    song: Song?,
+    chartFontSp: Int,
+    activeFilter: String,
+    scrollState: ScrollState,
+    getAttachmentFile: (String) -> File?,
+    onSelectFilter: (String) -> Unit,
+    onTranspose: (Int) -> Unit,
+    onFontChange: (Int) -> Unit,
+    onEditSong: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    if (song == null) {
+        Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text(
+                text = "Выберите песню внизу или переключитесь на «Список».",
+                color = NordColors.TextMuted,
+                fontSize = 14.sp
+            )
+        }
+        return
+    }
+
+    val hasIReal = song.ireal != null && song.ireal.raw.isNotBlank()
+    val hasText = song.chartText.isNotBlank()
+    val hasAtts = song.attachments.isNotEmpty()
+    val transpose = song.chartTranspose
+
+    Column(modifier = modifier.fillMaxSize()) {
+        // Toolbar
+        Surface(color = NordColors.BgElev, modifier = Modifier.fillMaxWidth()) {
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    // Filter Chips
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        ChartFilterChip("Всё", activeFilter == "all") { onSelectFilter("all") }
+                        if (hasIReal) {
+                            ChartFilterChip("iReal", activeFilter == "ireal") { onSelectFilter("ireal") }
+                        }
+                        if (hasText) {
+                            ChartFilterChip("Цифровка", activeFilter == "text") { onSelectFilter("text") }
+                        }
+                        song.attachments.forEach { att ->
+                            ChartFilterChip(att.name.take(14), activeFilter == att.id) {
+                                onSelectFilter(att.id)
+                            }
+                        }
+                    }
+
+                    // Transpose controls (-1 / 0 / +1)
+                    if (hasIReal || hasText) {
+                        Surface(
+                            color = NordColors.Card,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, NordColors.Border)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "−",
+                                    color = NordColors.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    modifier = Modifier
+                                        .pointerInput(song.id) { detectTapGestures { onTranspose(-1) } }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                                Text(
+                                    text = if (transpose > 0) "+$transpose" else "$transpose",
+                                    color = if (transpose != 0) NordColors.NordRedBright else NordColors.TextMuted,
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier
+                                        .pointerInput(song.id) { detectTapGestures { onTranspose(0) } }
+                                        .padding(horizontal = 4.dp)
+                                )
+                                Text(
+                                    text = "+",
+                                    color = NordColors.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    modifier = Modifier
+                                        .pointerInput(song.id) { detectTapGestures { onTranspose(1) } }
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Font A- / A+
+                    if (hasText) {
+                        Surface(
+                            color = NordColors.Card,
+                            shape = RoundedCornerShape(8.dp),
+                            border = BorderStroke(1.dp, NordColors.Border)
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    text = "A-",
+                                    color = NordColors.TextMuted,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier
+                                        .pointerInput(Unit) { detectTapGestures { onFontChange(-1) } }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                                Text(
+                                    text = "A+",
+                                    color = NordColors.TextPrimary,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    modifier = Modifier
+                                        .pointerInput(Unit) { detectTapGestures { onFontChange(1) } }
+                                        .padding(horizontal = 8.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    IconButton(
+                        onClick = { onEditSong(song.id) },
+                        modifier = Modifier.size(34.dp)
+                    ) {
+                        Icon(Icons.Rounded.Edit, contentDescription = "Редактировать", tint = NordColors.TextPrimary, modifier = Modifier.size(18.dp))
+                    }
+                }
+                HorizontalDivider(color = NordColors.Border)
+            }
+        }
+
+        // Scrollable Content
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(scrollState)
+                .padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 124.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            if (!hasIReal && !hasText && !hasAtts) {
+                Surface(
+                    color = NordColors.Card,
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, NordColors.Border),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("Ноты и аккорды пока не добавлены", color = NordColors.TextPrimary, fontWeight = FontWeight.Bold)
+                        Text("Нажмите ✎ выше, чтобы вставить цифровку, iReal Pro или прикрепить PDF/фото.", color = NordColors.TextMuted, fontSize = 13.sp)
+                    }
+                }
+            }
+
+            if (hasIReal && (activeFilter == "all" || activeFilter == "ireal")) {
+                IRealChartCard(ireal = song.ireal!!, transpose = transpose)
+            }
+
+            if (hasText && (activeFilter == "all" || activeFilter == "text")) {
+                TextChartCard(rawText = song.chartText, transpose = transpose, fontSizeSp = chartFontSp)
+            }
+
+            song.attachments.forEach { att ->
+                if (activeFilter == "all" || activeFilter == att.id) {
+                    val file = getAttachmentFile(att.id)
+                    AttachmentCard(meta = att, file = file)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChartFilterChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        color = if (selected) NordColors.NordRedTonal else NordColors.Card,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(1.dp, if (selected) NordColors.NordRedBright else NordColors.Border)
+    ) {
+        Text(
+            text = label,
+            color = if (selected) NordColors.NordRedOnTonal else NordColors.TextMuted,
+            fontSize = 12.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+        )
+    }
+}
+
+@Composable
+private fun IRealChartCard(ireal: IRealChart, transpose: Int) {
+    val bars = remember(ireal.raw) {
+        val tokens = IRealParser.parseIRealChordStream(ireal.raw)
+        IRealParser.buildIRealBars(tokens)
+    }
+
+    Surface(
+        color = NordColors.Card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, NordColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        BoxWithConstraints(modifier = Modifier.padding(12.dp)) {
+            val cols = if (maxWidth >= 600.dp) 4 else 2
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Meta header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = ireal.title.ifBlank { "iReal Pro" },
+                        color = NordColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp
+                    )
+                    val metaText = listOfNotNull(
+                        ireal.style.takeIf { it.isNotBlank() },
+                        ireal.key.takeIf { it.isNotBlank() }?.let {
+                            if (transpose != 0) ChordTransposer.transposeChord(it, transpose) else it
+                        }
+                    ).joinToString(" · ")
+                    if (metaText.isNotBlank()) {
+                        Text(metaText, color = NordColors.Blue, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+
+                // Group bars into rows (respecting lineBreak)
+                val rows = remember(bars, cols) {
+                    val out = mutableListOf<List<IRealBar>>()
+                    var current = mutableListOf<IRealBar>()
+                    for (bar in bars) {
+                        if (bar.lineBreak && current.isNotEmpty()) {
+                            out.add(current)
+                            current = mutableListOf()
+                        }
+                        current.add(bar)
+                        if (current.size >= cols) {
+                            out.add(current)
+                            current = mutableListOf()
+                        }
+                    }
+                    if (current.isNotEmpty()) out.add(current)
+                    out
+                }
+
+                rows.forEach { rowBars ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowBars.forEach { bar ->
+                            IRealBarCell(bar = bar, transpose = transpose, modifier = Modifier.weight(1f))
+                        }
+                        repeat(cols - rowBars.size) {
+                            Spacer(modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun IRealBarCell(bar: IRealBar, transpose: Int, modifier: Modifier = Modifier) {
+    Surface(
+        color = NordColors.Oled,
+        shape = RoundedCornerShape(8.dp),
+        border = BorderStroke(
+            width = if (bar.openBar == "{" || bar.closeBar == "}") 1.5.dp else 1.dp,
+            color = if (bar.openBar == "{" || bar.closeBar == "}") NordColors.Amber.copy(alpha = 0.55f) else NordColors.Border
+        ),
+        modifier = modifier
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp)) {
+            // Top badges: Section / Ending / TimeSig
+            val hasTopMeta = bar.section.isNotEmpty() || bar.ending.isNotEmpty() || bar.timeSig.isNotEmpty() || bar.symbols.isNotEmpty()
+            if (hasTopMeta) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (bar.section.isNotEmpty()) {
+                        Surface(color = NordColors.NordRed, shape = RoundedCornerShape(4.dp)) {
+                            Text(
+                                text = bar.section,
+                                color = Color.White,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                    if (bar.ending.isNotEmpty()) {
+                        Surface(color = NordColors.AmberBg, shape = RoundedCornerShape(4.dp)) {
+                            Text(
+                                text = bar.ending,
+                                color = NordColors.Amber,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp)
+                            )
+                        }
+                    }
+                    if (bar.timeSig.isNotEmpty()) {
+                        Text(bar.timeSig, color = NordColors.Blue, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    bar.symbols.forEach { sym ->
+                        val label = when (sym) {
+                            "segno" -> "𝄋"
+                            "coda" -> "𝄌"
+                            "fermata" -> "𝄐"
+                            "fine" -> "Fine"
+                            else -> sym
+                        }
+                        Text(label, color = NordColors.Amber, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+                Spacer(Modifier.height(4.dp))
+            }
+
+            // Chords line
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                if (bar.openBar == "{") Text("𝄆", color = NordColors.Amber, fontWeight = FontWeight.Bold)
+                else if (bar.openBar == "[") Text("‖", color = NordColors.TextMuted, fontWeight = FontWeight.Bold)
+
+                Row(
+                    modifier = Modifier.weight(1f),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (bar.items.isEmpty()) {
+                        Text(" ", fontSize = 16.sp)
+                    } else {
+                        bar.items.forEach { tok ->
+                            when (tok) {
+                                is IRealToken.Chord -> {
+                                    val transposed = ChordTransposer.transposeChord(tok.text, transpose)
+                                    val display = IRealParser.formatIRealChordDisplay(transposed)
+                                    Text(
+                                        text = if (tok.paren) "($display)" else display,
+                                        color = NordColors.TextPrimary,
+                                        fontSize = if (tok.small) 13.sp else 16.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
+                                is IRealToken.Repeat1 -> Text("%", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                is IRealToken.Repeat2 -> Text("𝄎", color = NordColors.TextMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                is IRealToken.Slash -> Text("/", color = NordColors.TextDim, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                is IRealToken.NoChord -> Text("N.C.", color = NordColors.TextDim, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                else -> {}
+                            }
+                        }
+                    }
+                }
+
+                when (bar.closeBar) {
+                    "}" -> Text("𝄇", color = NordColors.Amber, fontWeight = FontWeight.Bold)
+                    "]" -> Text("‖", color = NordColors.TextMuted, fontWeight = FontWeight.Bold)
+                    "Z" -> Text("𝄂", color = NordColors.NordRedBright, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            if (bar.comments.isNotEmpty()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = bar.comments.joinToString(" · "),
+                    color = NordColors.TextDim,
+                    fontSize = 10.sp
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TextChartCard(rawText: String, transpose: Int, fontSizeSp: Int) {
+    val transposed = remember(rawText, transpose) {
+        ChordTransposer.transposeChartText(rawText, transpose)
+    }
+    val lines = remember(transposed) { transposed.split("\n") }
+
+    Surface(
+        color = NordColors.Card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, NordColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            lines.forEach { line ->
+                val trimmed = line.trim()
+                val isSectionHeader = trimmed.startsWith("[") && trimmed.endsWith("]") && trimmed.length <= 40
+                val isChordLine = !isSectionHeader && ChordTransposer.isTextChordLine(line)
+                when {
+                    trimmed.isEmpty() -> Spacer(Modifier.height(8.dp))
+                    isSectionHeader -> {
+                        Text(
+                            text = trimmed,
+                            color = NordColors.NordRedBright,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = fontSizeSp.sp,
+                            modifier = Modifier.padding(top = 6.dp, bottom = 2.dp)
+                        )
+                    }
+                    isChordLine -> {
+                        Text(
+                            text = line,
+                            color = NordColors.Blue,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = (fontSizeSp * 1.32f).sp
+                        )
+                    }
+                    else -> {
+                        Text(
+                            text = line,
+                            color = NordColors.TextPrimary,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = fontSizeSp.sp,
+                            lineHeight = (fontSizeSp * 1.32f).sp
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AttachmentCard(meta: AttachmentMeta, file: File?) {
+    val isPdf = meta.type.contains("pdf", ignoreCase = true) || meta.name.endsWith(".pdf", ignoreCase = true)
+
+    Surface(
+        color = NordColors.Card,
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, NordColors.Border),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(
+                text = meta.name,
+                color = NordColors.TextMuted,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            if (file == null || !file.exists()) {
+                Text(
+                    text = "Файл отсутствует на этом устройстве (локальные PDF/фото не передаются через облачную синхронизацию).",
+                    color = NordColors.Amber,
+                    fontSize = 12.sp
+                )
+            } else if (isPdf) {
+                NativePdfViewer(file = file)
+            } else {
+                ZoomableImageViewer(file = file)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ZoomableImageViewer(file: File) {
+    var bitmap by remember(file.absolutePath) { mutableStateOf<Bitmap?>(null) }
+    var scale by remember(file.absolutePath) { mutableFloatStateOf(1f) }
+
+    LaunchedEffect(file.absolutePath) {
+        bitmap = withContext(Dispatchers.IO) {
+            BitmapFactory.decodeFile(file.absolutePath)
+        }
+    }
+
+    val bmp = bitmap
+    if (bmp == null) {
+        Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = NordColors.NordRed)
+        }
+    } else {
+        Image(
+            bitmap = bmp.asImageBitmap(),
+            contentDescription = file.name,
+            contentScale = ContentScale.FillWidth,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .pointerInput(file.absolutePath) {
+                    detectTapGestures(
+                        onDoubleTap = { scale = if (scale > 1.1f) 1f else 1.85f }
+                    )
+                }
+                .pointerInput(file.absolutePath) {
+                    detectTransformGestures { _, _, zoom, _ ->
+                        scale = (scale * zoom).coerceIn(1f, 3f)
+                    }
+                }
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                }
+        )
+    }
+}
+
+@Composable
+private fun NativePdfViewer(file: File) {
+    var pages by remember(file.absolutePath) { mutableStateOf<List<Bitmap>>(emptyList()) }
+    var errorMsg by remember(file.absolutePath) { mutableStateOf<String?>(null) }
+    var loading by remember(file.absolutePath) { mutableStateOf(true) }
+
+    LaunchedEffect(file.absolutePath) {
+        loading = true
+        errorMsg = null
+        val result = withContext(Dispatchers.IO) {
+            runCatching {
+                val out = mutableListOf<Bitmap>()
+                ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                    PdfRenderer(pfd).use { renderer ->
+                        val count = renderer.pageCount.coerceAtMost(24)
+                        for (i in 0 until count) {
+                            renderer.openPage(i).use { page ->
+                                val targetW = 1280
+                                val targetH = ((page.height.toFloat() / page.width.toFloat().coerceAtLeast(1f)) * targetW).toInt().coerceAtLeast(1)
+                                val bmp = Bitmap.createBitmap(targetW, targetH, Bitmap.Config.ARGB_8888)
+                                Canvas(bmp).drawColor(android.graphics.Color.WHITE)
+                                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                                out.add(bmp)
+                            }
+                        }
+                    }
+                }
+                out.toList()
+            }
+        }
+        result.onSuccess { pages = it }.onFailure { errorMsg = it.message }
+        loading = false
+    }
+
+    when {
+        loading -> {
+            Box(modifier = Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = NordColors.NordRed)
+            }
+        }
+        errorMsg != null -> {
+            Text("Ошибка открытия PDF: $errorMsg", color = NordColors.RedDanger, fontSize = 12.sp)
+        }
+        else -> {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                pages.forEachIndexed { idx, bmp ->
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = "Страница ${idx + 1}",
+                            contentScale = ContentScale.FillWidth,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color.White)
+                        )
+                        Surface(
+                            color = NordColors.Oled.copy(alpha = 0.75f),
+                            shape = RoundedCornerShape(6.dp),
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .padding(6.dp)
+                        ) {
+                            Text(
+                                text = "${idx + 1}/${pages.size}",
+                                color = NordColors.TextPrimary,
+                                fontSize = 10.sp,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

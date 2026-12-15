@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Subtle inner border -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#283142"
+        android:strokeWidth="1.5"
+        android:pathData="M18,18h72v72h-72z" />
+    <!-- Nord Red vertical bar -->
+    <path
+        android:fillColor="#DC2632"
+        android:pathData="M24,28 C24,26.3 25.3,25 27,25 L30,25 C31.7,25 33,26.3 33,28 L33,80 C33,81.7 31.7,83 30,83 L27,83 C25.3,83 24,81.7 24,80 Z" />
+    <!-- Top accent bar on Nord Red strip -->
+    <path
+        android:fillColor="#EF3B47"
+        android:pathData="M24,28 C24,26.3 25.3,25 27,25 L30,25 C31.7,25 33,26.3 33,28 L33,52 L24,52 Z" />
+    <!-- N -->
+    <path
+        android:fillColor="#F3F5F8"
+        android:pathData="M39,66 L39,42 L43,42 L51,57 L51,42 L55,42 L55,66 L51,66 L43,51 L43,66 Z" />
+    <!-- S -->
+    <path
+        android:fillColor="#F3F5F8"
+        android:pathData="M60,60 L63.5,59.5 C64,61.5 65.5,62.5 67.5,62.5 C69.5,62.5 70.5,61.6 70.5,60.3 C70.5,58.8 69.2,58.2 66.5,57.4 C62.6,56.3 60.4,54.8 60.4,51.2 C60.4,47.6 63.3,45 67.2,45 C71.1,45 73.7,47.2 74.2,50.5 L70.7,51 C70.3,49.2 69.1,48.3 67.2,48.3 C65.4,48.3 64.2,49.2 64.2,50.7 C64.2,52.1 65.4,52.7 68.1,53.5 C72.2,54.7 74.4,56.2 74.4,60 C74.4,63.9 71.5,66.2 67.4,66.2 C63.2,66.2 60.4,63.8 60,60 Z" />
+    <!-- 4 -->
+    <path
+        android:fillColor="#EF3B47"
+        android:pathData="M84,66 L84,60 L76,60 L76,56.5 L83.8,42 L87.8,42 L87.8,56.5 L90,56.5 L90,60 L87.8,60 L87.8,66 Z M84,56.5 L84,48.5 L79.7,56.5 Z" />
+</vector>

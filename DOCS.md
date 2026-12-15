@@ -15,6 +15,8 @@
 - `sw.js` — Service Worker для офлайн-кэширования (network-first с фолбэком в кэш, исключая `/api/`).
 - `icon.svg`, `icon-192.png`, `icon-512.png` — иконки приложения для PWA.
 - `server/sync-server.mjs`, `server/README.md` — опциональный продакшн-сервер синхронизации на чистом Node.js (без зависимостей) и инструкция по запуску.
+- `android/` — нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`, `minSdk 26`, `targetSdk 35`).
+- `.github/workflows/android-apk.yml` — облачный workflow GitHub Actions для прогона JUnit-тестов, сборки Debug/Release APK и публикации в GitHub Releases.
 - `.nojekyll` — отключает обработку Jekyll на GitHub Pages (проект состоит из чистой статики).
 - `AGENTS.md` — краткие правила и инварианты проекта для старта агентов.
 - `DOCS.md` — полная документация (этот файл).
@@ -64,3 +66,11 @@
   - `setlists[]`: `id`, `name`, `chartsMode`, `locked`, `songs[]`.
   - `songs[]`: `id`, `title`, `key`, `bpm`, `note`, `program`, `ccList`, `chartText`, `chartTranspose`, `ireal`, `attachments[]` (метаданные `{ id, name, type, size }`).
 - **Резервирование и импорт:** поддерживается экспорт и импорт всей конфигурации в JSON-файл и сброс к демо-сет-листу.
+
+## Нативное Android-приложение (`android/`)
+- **Стек:** Kotlin `2.0.21`, Jetpack Compose (Material Design 3 Dark + Nord Red), Gradle `8.9`, AGP `8.7.3`, JDK `17`.
+- **Системный USB MIDI (`NordMidiEngine`):** использует `android.media.midi.MidiManager` (`TRANSPORT_MIDI_BYTE_STREAM` на Android 13+ и legacy API на Android 8–12). Выбирает `MidiDeviceInfo.PortInfo.TYPE_INPUT` на целевом устройстве и отправляет байты через `MidiInputPort.send` в выделенном однопоточном диспетчере с автопереподключением по `DeviceCallback` и режимом симуляции (`SIM`) без кабеля.
+- **Хранилище (`StateRepository` + `AttachmentStorage`):** атомарная запись `filesDir/nord_stage4_sheets_v1.json` (полная совместимость со схемой `schemaVersion: 1` из PWA), бэкап перед синхронизацией `nord_stage4_sheets_prev_backup_v1.json`, DataStore Preferences для конфигурации синка и шрифта, локальный файловый кэш `filesDir/attachments/<id>` для PDF и изображений (SAF `OpenDocument`), системный `PdfRenderer` для офлайн-просмотра PDF.
+- **Прямой парсинг без CORS (`DirectChordFetcher`):** загрузка аккордов напрямую по URL с Freetar, Ultimate Guitar (`div.js-store`) и AmDm через `OkHttp` + `Jsoup`, а также приём `irealb://` / `irealbook://` и `ACTION_SEND` (`text/plain`) через системное меню «Поделиться».
+- **Сцена и педали:** `FLAG_KEEP_SCREEN_ON`, поддержка Bluetooth-педалей и аппаратных клавиш (`DPAD_LEFT`/`RIGHT`, `PAGE_UP`/`DOWN`, `SPACE`) в `MainActivity.dispatchKeyEvent`.
+- **Облачная сборка APK:** `.github/workflows/android-apk.yml` автоматически запускает `gradle testDebugUnitTest` и `gradle assembleDebug assembleRelease` при пуше в `android/**` (или вручную через `workflow_dispatch`), выгружает артефакты и обновляет релиз `android-latest` в GitHub Releases. Для подписи собственным ключом можно задать GitHub Secrets: `RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD` (без них Release APK подписывается debug-ключом и сразу готов к установке).

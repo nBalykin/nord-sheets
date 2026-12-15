@@ -1,0 +1,386 @@
+package com.nordsheets.stage4.ui.components
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.nordsheets.stage4.model.Setlist
+import com.nordsheets.stage4.ui.UiMode
+import com.nordsheets.stage4.ui.theme.NordColors
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SetlistBar(
+    setlists: List<Setlist>,
+    activeSetlist: Setlist,
+    uiMode: UiMode,
+    menuExpanded: Boolean,
+    onSelectSetlist: (String) -> Unit,
+    onToggleMenu: () -> Unit,
+    onSetUiMode: (UiMode) -> Unit,
+    onAddSong: () -> Unit,
+    onCreateSetlist: (String) -> Unit,
+    onRenameSetlist: (String) -> Unit,
+    onDuplicateSetlist: () -> Unit,
+    onDeleteSetlist: () -> Unit,
+    onOpenOrganizer: () -> Unit,
+    onToggleChartsMode: (Boolean) -> Unit,
+    onSetLocked: (Boolean) -> Unit
+) {
+    var setlistDropdownOpen by remember { mutableStateOf(false) }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var showDeleteConfirm by remember { mutableStateOf(false) }
+    var showUnlockConfirm by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Setlist Selector
+            Box(modifier = Modifier.weight(1f)) {
+                Surface(
+                    onClick = { setlistDropdownOpen = true },
+                    color = NordColors.Card,
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, NordColors.BorderStrong),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            if (activeSetlist.locked) {
+                                Icon(Icons.Rounded.Lock, contentDescription = null, tint = NordColors.Amber, modifier = Modifier.size(15.dp))
+                            }
+                            Text(
+                                text = activeSetlist.name,
+                                color = NordColors.TextPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null, tint = NordColors.TextMuted)
+                    }
+                }
+
+                DropdownMenu(
+                    expanded = setlistDropdownOpen,
+                    onDismissRequest = { setlistDropdownOpen = false },
+                    containerColor = NordColors.CardHover
+                ) {
+                    setlists.forEach { sl ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    text = (if (sl.locked) "🔒 " else "") + "${sl.name} (${sl.songs.size})",
+                                    color = if (sl.id == activeSetlist.id) NordColors.NordRedOnTonal else NordColors.TextPrimary,
+                                    fontWeight = if (sl.id == activeSetlist.id) FontWeight.Bold else FontWeight.Normal
+                                )
+                            },
+                            onClick = {
+                                setlistDropdownOpen = false
+                                onSelectSetlist(sl.id)
+                            }
+                        )
+                    }
+                }
+            }
+
+            // Menu button (...)
+            Surface(
+                onClick = onToggleMenu,
+                color = if (menuExpanded) NordColors.SurfaceHighest else NordColors.Card,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, NordColors.Border)
+            ) {
+                Box(modifier = Modifier.padding(9.dp)) {
+                    Icon(Icons.Rounded.MoreVert, contentDescription = "Меню сет-листа", tint = NordColors.TextPrimary, modifier = Modifier.size(20.dp))
+                }
+            }
+
+            // Stage / Edit Segmented Switch
+            Surface(
+                color = NordColors.Card,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, NordColors.Border)
+            ) {
+                Row(modifier = Modifier.padding(2.dp)) {
+                    val stageActive = uiMode == UiMode.STAGE
+                    Surface(
+                        onClick = { onSetUiMode(UiMode.STAGE) },
+                        color = if (stageActive) NordColors.NordRed else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Сцена",
+                            color = if (stageActive) Color.White else NordColors.TextMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                    Surface(
+                        onClick = { onSetUiMode(UiMode.EDIT) },
+                        color = if (!stageActive) NordColors.SurfaceHighest else Color.Transparent,
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Text(
+                            text = "Правка",
+                            color = if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                }
+            }
+
+            // + Song
+            Surface(
+                onClick = onAddSong,
+                color = NordColors.NordRed,
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = "Добавить песню", tint = Color.White, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+
+        // Collapsible Setlist Menu
+        AnimatedVisibility(visible = menuExpanded) {
+            Surface(
+                color = NordColors.Card,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, NordColors.BorderStrong),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(onClick = { showCreateDialog = true }) {
+                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Новый", fontSize = 12.sp)
+                        }
+                        OutlinedButton(onClick = { showRenameDialog = true }) {
+                            Icon(Icons.Rounded.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Переименовать", fontSize = 12.sp)
+                        }
+                        OutlinedButton(onClick = onDuplicateSetlist) {
+                            Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Дублировать", fontSize = 12.sp)
+                        }
+                        OutlinedButton(onClick = onOpenOrganizer) {
+                            Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Организатор", fontSize = 12.sp)
+                        }
+                        OutlinedButton(
+                            onClick = { showDeleteConfirm = true },
+                            enabled = !activeSetlist.locked && setlists.size > 1,
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = NordColors.RedDanger)
+                        ) {
+                            Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Удалить", fontSize = 12.sp)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("Режим «Пюпитр» для этого сет-листа", color = NordColors.TextPrimary, fontSize = 13.sp)
+                        Switch(
+                            checked = activeSetlist.chartsMode,
+                            onCheckedChange = onToggleChartsMode
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("🔒 Защита от удаления", color = NordColors.TextPrimary, fontSize = 13.sp)
+                        Switch(
+                            checked = activeSetlist.locked,
+                            onCheckedChange = { target ->
+                                if (!target && activeSetlist.locked) {
+                                    showUnlockConfirm = true
+                                } else {
+                                    onSetLocked(target)
+                                }
+                            }
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showCreateDialog) {
+        var name by remember { mutableStateOf("") }
+        AlertDialog(
+            onDismissRequest = { showCreateDialog = false },
+            containerColor = NordColors.Card,
+            title = { Text("Новый сет-лист", color = NordColors.TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Название") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.isNotBlank()) {
+                        onCreateSetlist(name)
+                        showCreateDialog = false
+                    }
+                }) { Text("Создать") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCreateDialog = false }) { Text("Отмена") }
+            }
+        )
+    }
+
+    if (showRenameDialog) {
+        var name by remember(activeSetlist.id) { mutableStateOf(activeSetlist.name) }
+        AlertDialog(
+            onDismissRequest = { showRenameDialog = false },
+            containerColor = NordColors.Card,
+            title = { Text("Переименовать сет-лист", color = NordColors.TextPrimary) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Название") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.isNotBlank()) {
+                        onRenameSetlist(name)
+                        showRenameDialog = false
+                    }
+                }) { Text("Сохранить") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRenameDialog = false }) { Text("Отмена") }
+            }
+        )
+    }
+
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = { showDeleteConfirm = false },
+            containerColor = NordColors.Card,
+            title = { Text("Удалить сет-лист?", color = NordColors.TextPrimary) },
+            text = { Text("Удалить «${activeSetlist.name}» и все его песни?", color = NordColors.TextMuted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showDeleteConfirm = false
+                    onDeleteSetlist()
+                }) { Text("Удалить", color = NordColors.RedDanger) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteConfirm = false }) { Text("Отмена") }
+            }
+        )
+    }
+
+    if (showUnlockConfirm) {
+        AlertDialog(
+            onDismissRequest = { showUnlockConfirm = false },
+            containerColor = NordColors.Card,
+            title = { Text("Снять защиту 🔒?", color = NordColors.TextPrimary) },
+            text = { Text("После снятия защиты сет-лист и песни в нём можно будет удалить или перезаписать.", color = NordColors.TextMuted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    showUnlockConfirm = false
+                    onSetLocked(false)
+                }) { Text("Снять защиту", color = NordColors.Amber) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnlockConfirm = false }) { Text("Отмена") }
+            }
+        )
+    }
+}

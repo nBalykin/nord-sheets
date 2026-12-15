@@ -1,0 +1,95 @@
+package com.nordsheets.stage4
+
+import com.nordsheets.stage4.midi.NordMidiMapper
+import com.nordsheets.stage4.model.ProgramConfig
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class NordMidiMapperTest {
+
+    @Test
+    fun computeNordMidi_ns4DefaultBankMapping() {
+        val a11 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_program", bank = "A", page = 1, slot = 1))!!
+        assertEquals(0, a11.msb)
+        assertEquals(0, a11.lsb)
+        assertEquals(0, a11.pc)
+
+        val a26 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_program", bank = "A", page = 2, slot = 6))!!
+        assertEquals(0, a26.msb)
+        assertEquals(0, a26.lsb)
+        assertEquals(13, a26.pc)
+
+        val b13 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_program", bank = "B", page = 1, slot = 3))!!
+        assertEquals(0, b13.msb)
+        assertEquals(0, b13.lsb)
+        assertEquals(66, b13.pc)
+
+        val c11 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_program", bank = "C", page = 1, slot = 1))!!
+        assertEquals(0, c11.msb)
+        assertEquals(1, c11.lsb)
+        assertEquals(0, c11.pc)
+
+        val h88 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_program", bank = "H", page = 8, slot = 8))!!
+        assertEquals(0, h88.msb)
+        assertEquals(3, h88.lsb)
+        assertEquals(127, h88.pc)
+    }
+
+    @Test
+    fun computeNordMidi_liveMode() {
+        val live1 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_live", liveSlot = 1))!!
+        assertEquals(1, live1.msb)
+        assertEquals(0, live1.lsb)
+        assertEquals(0, live1.pc)
+
+        val live8 = NordMidiMapper.computeNordMidi(ProgramConfig(enabled = true, mode = "nord_live", liveSlot = 8))!!
+        assertEquals(1, live8.msb)
+        assertEquals(0, live8.lsb)
+        assertEquals(7, live8.pc)
+    }
+
+    @Test
+    fun computeNordMidi_lsbPerBankMode() {
+        val c24 = NordMidiMapper.computeNordMidi(
+            ProgramConfig(enabled = true, mode = "nord_program", bank = "C", page = 2, slot = 4),
+            bankMode = "lsb_per_bank"
+        )!!
+        assertEquals(0, c24.msb)
+        assertEquals(2, c24.lsb)
+        assertEquals(11, c24.pc)
+    }
+
+    @Test
+    fun parseAndFormatNordPatch() {
+        val parsed = NordMidiMapper.parseNordPatch("b 13")
+        assertNotNull(parsed)
+        assertEquals("B 13", NordMidiMapper.formatNordPatch(parsed))
+
+        val live = NordMidiMapper.parseNordPatch("live 4")
+        assertNotNull(live)
+        assertEquals("LIVE 4", NordMidiMapper.formatNordPatch(live))
+
+        assertNull(NordMidiMapper.parseNordPatch("Z 99"))
+    }
+
+    @Test
+    fun computeLedSegments_handlesOffZeroAndMax() {
+        val off = NordMidiMapper.computeLedSegments(127, enabled = false)
+        assertEquals(11, off.size)
+        assertTrue(off.none { it.lit })
+
+        val zero = NordMidiMapper.computeLedSegments(0, enabled = true)
+        assertTrue(zero.none { it.lit })
+
+        val full = NordMidiMapper.computeLedSegments(127, enabled = true)
+        assertTrue(full.all { it.lit && it.opacity == 1f })
+
+        val mid = NordMidiMapper.computeLedSegments(64, enabled = true)
+        assertTrue(mid.first().lit)
+        assertFalse(mid.last().lit)
+    }
+}
