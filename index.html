@@ -63,6 +63,12 @@
   body.has-transport-note {
     padding-bottom: 148px;
   }
+  body.has-transport-next {
+    padding-bottom: 138px;
+  }
+  body.has-transport-note.has-transport-next {
+    padding-bottom: 184px;
+  }
 
   button, input, select, textarea {
     font-family: inherit;
@@ -731,6 +737,33 @@
     flex-shrink: 0;
   }
 
+  .song-chart-btn {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    min-height: 24px;
+    padding: 0;
+    border-radius: 7px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .song-chart-btn::after {
+    content: '';
+    position: absolute;
+    inset: -6px;
+  }
+  .song-chart-btn:hover,
+  .song-card.active .song-chart-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: var(--border-strong);
+    color: var(--text);
+  }
+
   .cc-indicator {
     display: inline-flex;
     align-items: center;
@@ -918,6 +951,52 @@
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
+  .transport-next-bar {
+    max-width: 1280px;
+    width: 100%;
+    margin: 0 auto 6px;
+    min-height: 30px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 9px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: left;
+  }
+  .transport-next-bar:hover:not(:disabled) {
+    background: var(--card-hover);
+    border-color: var(--border-strong);
+  }
+  .transport-next-bar:disabled {
+    opacity: 0.65;
+    cursor: default;
+    justify-content: center;
+  }
+  .transport-next-label {
+    color: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .transport-next-title {
+    color: var(--text);
+    font-weight: 700;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    flex: 1;
+    min-width: 0;
+  }
+  .transport-next-patch {
+    font-family: var(--mono);
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    flex-shrink: 0;
+  }
   .transport-inner {
     max-width: 1280px;
     margin: 0 auto;
@@ -958,6 +1037,8 @@
     gap: 6px;
     width: 100%;
     min-width: 0;
+    min-height: 22px;
+    height: 22px;
   }
   .transport-song-title {
     width: auto;
@@ -973,10 +1054,12 @@
     text-overflow: ellipsis;
   }
   .transport-chart-btn {
-    min-height: 26px;
-    height: 26px;
-    padding: 0 7px;
-    border-radius: 999px;
+    position: relative;
+    width: 20px;
+    height: 20px;
+    min-height: 20px;
+    padding: 0;
+    border-radius: 6px;
     flex-shrink: 0;
     background: var(--nord-red-tonal);
     border: 1px solid rgba(239, 59, 71, 0.36);
@@ -984,6 +1067,11 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+  }
+  .transport-chart-btn::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
   }
   .transport-chart-btn:hover {
     background: rgba(220, 38, 50, 0.28);
@@ -3239,6 +3327,8 @@
   @media (max-width: 640px) {
     body { padding-bottom: 94px; }
     body.has-transport-note { padding-bottom: 138px; }
+    body.has-transport-next { padding-bottom: 130px; }
+    body.has-transport-note.has-transport-next { padding-bottom: 174px; }
     .container { padding: 10px; gap: 10px; }
     #midiStatusText { max-width: 145px; }
     .midi-actions {
@@ -3513,13 +3603,14 @@
 
 <footer class="transport" aria-label="Навигация по сет-листу">
   <div id="transportNote" class="transport-note hidden" role="status" aria-live="polite"></div>
+  <button id="transportNextSong" type="button" class="transport-next-bar hidden" aria-label="Следующая песня"></button>
   <div class="transport-inner">
     <button id="btnPrevSong" type="button" class="transport-btn" aria-label="Предыдущая песня" title="Предыдущая песня (←)">◀</button>
     <div id="transportCenter" class="transport-center" role="button" tabindex="0" title="Повторно отправить MIDI (Space)">
       <div class="transport-title-row">
         <div id="transportTitle" class="transport-song-title">Выберите песню</div>
         <button id="btnTransportOpenChart" type="button" class="transport-chart-btn hidden" title="Открыть ноты" aria-label="Открыть ноты">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
         </button>
       </div>
       <div class="transport-meta-row">
@@ -5179,6 +5270,7 @@
   let activeChartRenderSig = '';
   let chartsRenderSeq = 0;
   let activeChartObjectUrls = [];
+  let quickChartSongId = null;
   let draftPendingAdds = new Map();
   let draftPendingDeletes = new Set();
   let registeredChartImporters = [];
@@ -5254,6 +5346,7 @@
     transportCounter: document.getElementById('transportCounter'),
     transportTitle: document.getElementById('transportTitle'),
     btnTransportOpenChart: document.getElementById('btnTransportOpenChart'),
+    transportNextSong: document.getElementById('transportNextSong'),
     transportNote: document.getElementById('transportNote'),
     quickChartModalBackdrop: document.getElementById('quickChartModalBackdrop'),
     quickChartModalTitle: document.getElementById('quickChartModalTitle'),
@@ -6854,10 +6947,11 @@
     }
   }
 
-  function openQuickChartModal() {
+  function openQuickChartModal(targetSong = null) {
     const sl = getActiveSetlist();
-    const song = sl?.songs.find(s => s.id === activeSongId);
+    const song = targetSong || sl?.songs.find(s => s.id === activeSongId);
     if (!song) return;
+    quickChartSongId = song.id;
     activeChartFilter = 'all';
     el.quickChartModalTitle.textContent = song.title;
     el.quickChartModalBackdrop.classList.remove('hidden');
@@ -6867,6 +6961,7 @@
 
   function closeQuickChartModal() {
     if (el.quickChartModalBackdrop.classList.contains('hidden')) return;
+    quickChartSongId = null;
     el.quickChartModalBackdrop.classList.add('hidden');
     el.quickChartBody.innerHTML = '';
     if (!isChartsFocusActive()) {
@@ -6917,6 +7012,20 @@
 
       const right = document.createElement('div');
       right.className = 'song-card-right';
+
+      if (songHasCharts(song)) {
+        const chartBtn = document.createElement('button');
+        chartBtn.type = 'button';
+        chartBtn.className = 'song-chart-btn';
+        chartBtn.title = 'Открыть ноты';
+        chartBtn.setAttribute('aria-label', 'Открыть ноты');
+        chartBtn.innerHTML = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+        chartBtn.addEventListener('click', e => {
+          e.stopPropagation();
+          openQuickChartModal(song);
+        });
+        right.appendChild(chartBtn);
+      }
 
       if (ccCount > 0 && song.program.enabled) {
         const ccInd = document.createElement('span');
@@ -7024,6 +7133,7 @@
 
       card.addEventListener('click', e => {
         if (performance.now() < suppressSongClickUntil) return;
+        if (e.target.closest('.song-chart-btn')) return;
         if (!e.target.closest('.patch-badge')) {
           lastBadgeTapSongId = null;
           lastBadgeTapAt = 0;
@@ -7031,6 +7141,7 @@
         handleSongPress(song.id, card);
       });
       card.addEventListener('keydown', e => {
+        if (e.target.closest('button')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           handleSongPress(song.id, card);
@@ -7061,6 +7172,9 @@
       el.transportNote.textContent = '';
       el.transportNote.classList.add('hidden');
       document.body.classList.remove('has-transport-note');
+      el.transportNextSong.textContent = '';
+      el.transportNextSong.classList.add('hidden');
+      document.body.classList.remove('has-transport-next');
       return;
     }
 
@@ -7081,6 +7195,38 @@
       el.transportNote.textContent = '';
       el.transportNote.classList.add('hidden');
       document.body.classList.remove('has-transport-note');
+    }
+
+    if (isChartsFocusActive()) {
+      const nextSong = songs[idx + 1] || null;
+      el.transportNextSong.innerHTML = '';
+      el.transportNextSong.classList.remove('hidden');
+      document.body.classList.add('has-transport-next');
+      if (nextSong) {
+        el.transportNextSong.disabled = false;
+        const lbl = document.createElement('span');
+        lbl.className = 'transport-next-label';
+        lbl.textContent = 'Далее →';
+        const ttl = document.createElement('span');
+        ttl.className = 'transport-next-title';
+        ttl.textContent = nextSong.title;
+        const pch = document.createElement('span');
+        pch.className = 'transport-next-patch';
+        pch.textContent = formatNordPatch(nextSong.program);
+        el.transportNextSong.append(lbl, ttl, pch);
+        el.transportNextSong.title = `Следующая песня: ${nextSong.title}`;
+      } else {
+        el.transportNextSong.disabled = true;
+        const endLbl = document.createElement('span');
+        endLbl.className = 'transport-next-label';
+        endLbl.textContent = 'Конец сет-листа';
+        el.transportNextSong.appendChild(endLbl);
+        el.transportNextSong.title = 'Конец сет-листа';
+      }
+    } else {
+      el.transportNextSong.innerHTML = '';
+      el.transportNextSong.classList.add('hidden');
+      document.body.classList.remove('has-transport-next');
     }
   }
 
@@ -8387,7 +8533,8 @@
     renderSongs();
     closeSongModal();
     if (!el.quickChartModalBackdrop.classList.contains('hidden')) {
-      const updated = sl.songs.find(s => s.id === activeSongId);
+      const targetId = quickChartSongId || activeSongId;
+      const updated = sl.songs.find(s => s.id === targetId);
       if (updated) {
         el.quickChartModalTitle.textContent = updated.title;
         renderChartsStage(updated, { force: true, targetEl: el.quickChartBody });
@@ -10290,6 +10437,7 @@
   // Transport
   el.btnPrevSong.addEventListener('click', () => stepSong(-1));
   el.btnNextSong.addEventListener('click', () => stepSong(1));
+  el.transportNextSong.addEventListener('click', () => stepSong(1));
   el.transportCenter.addEventListener('click', e => {
     if (e.target.closest('#btnTransportOpenChart')) return;
     const sl = getActiveSetlist();
