@@ -1,6 +1,7 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +23,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -49,7 +50,7 @@ import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
 
 /**
- * «Аварийные звуки»: полноэкранная панель с крупными кнопками заранее назначенных патчей.
+ * «Избранные звуки»: полноэкранная панель с крупными кнопками заранее назначенных патчей.
  * Тап по плитке отправляет MIDI и закрывает панель. В режиме правки плитки открывают редактор,
  * доступны удаление и добавление новых звуков.
  */
@@ -78,9 +79,9 @@ fun QuickSoundsPanel(
                             .padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Rounded.Bolt, null, tint = NordColors.Amber, modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.Star, null, tint = NordColors.Amber, modifier = Modifier.size(22.dp))
                         Text(
-                            text = "Аварийные звуки",
+                            text = "Избранные звуки",
                             color = NordColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -196,6 +197,7 @@ private fun SoundTile(
     onDelete: () -> Unit
 ) {
     val patchText = remember(song.program) { NordMidiMapper.formatNordPatch(song.program) }
+    val instrument = remember(song.icon, song.title) { QuickSoundIcon.resolve(song) }
     Surface(
         onClick = onClick,
         color = NordColors.Card,
@@ -203,21 +205,46 @@ private fun SoundTile(
         border = BorderStroke(1.dp, if (editMode) NordColors.BorderStrong else NordColors.Amber.copy(alpha = 0.35f)),
         modifier = Modifier
             .fillMaxWidth()
-            .height(96.dp)
+            .height(108.dp)
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(12.dp)) {
             Column(
-                modifier = Modifier.align(Alignment.CenterStart),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text(
-                    text = song.title,
-                    color = NordColors.TextPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(end = if (editMode) 28.dp else 0.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .background(
+                                color = instrument.accent.copy(alpha = 0.16f),
+                                shape = RoundedCornerShape(12.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        QuickSoundGlyph(
+                            icon = instrument,
+                            tint = instrument.accent,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                    Text(
+                        text = song.title,
+                        color = NordColors.TextPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 10.dp)
+                    )
+                }
                 Surface(
                     color = NordColors.Oled,
                     shape = RoundedCornerShape(8.dp),
@@ -229,6 +256,8 @@ private fun SoundTile(
                         fontFamily = FontFamily.Monospace,
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                     )
                 }

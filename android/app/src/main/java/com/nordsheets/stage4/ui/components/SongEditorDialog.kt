@@ -125,7 +125,7 @@ fun SongEditorDialog(
                     ) {
                         Text(
                             text = if (quickMode) {
-                                if (isNew) "Новый аварийный звук" else song.title.ifBlank { "Аварийный звук" }
+                                if (isNew) "Новый избранный звук" else song.title.ifBlank { "Избранный звук" }
                             } else if (isNew) "Новая песня" else song.title.ifBlank { "Песня" },
                             color = NordColors.TextPrimary,
                             fontSize = 18.sp,
@@ -151,6 +151,15 @@ fun SongEditorDialog(
                 ) {
                     // Card 1: О песне
                     IslandCard(title = "О песне") {
+                        if (quickMode) {
+                            QuickSoundIconPicker(
+                                selectedKey = song.icon,
+                                onSelect = { key ->
+                                    onHaptic(HapticKind.TAP, 0, null)
+                                    onUpdateDraft { it.copy(icon = key) }
+                                }
+                            )
+                        }
                         NordTextField(
                             value = song.title,
                             onValueChange = { v -> onUpdateDraft { it.copy(title = v) } },

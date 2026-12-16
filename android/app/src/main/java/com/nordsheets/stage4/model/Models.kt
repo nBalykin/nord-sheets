@@ -18,7 +18,7 @@ data class AppState(
     val settings: AppSettings = AppSettings(),
     val activeSetlistId: String = "",
     val setlists: List<Setlist> = emptyList(),
-    // Аварийные звуки: быстрый доступ к базовым патчам (Song используется как контейнер program+ccList).
+    // Избранные звуки: быстрый доступ к базовым патчам (Song используется как контейнер program+ccList).
     val quickSounds: List<Song> = emptyList()
 )
 
@@ -57,7 +57,9 @@ data class Song(
     val chartText: String = "",
     val chartTranspose: Int = 0,
     val ireal: IRealChart? = null,
-    val attachments: List<AttachmentMeta> = emptyList()
+    val attachments: List<AttachmentMeta> = emptyList(),
+    // Иконка инструмента для плитки «Избранных звуков» (ключ QuickSoundIcon; пусто — авто).
+    val icon: String = ""
 )
 
 @Immutable

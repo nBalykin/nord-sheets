@@ -583,7 +583,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // ---------------- Аварийные звуки ----------------
+    // ---------------- Избранные звуки ----------------
 
     fun openQuickSounds() {
         _ui.update { it.copy(quickSoundsOpen = true, midiDrawerOpen = false) }
@@ -600,7 +600,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         midiEngine.triggerSongMidi(snd, null, _ui.value.appState.settings, isTest = false)
         haptic.trigger(HapticKind.CONFIRM)
         _ui.update { it.copy(quickSoundsOpen = false) }
-        showToast("Аварийный звук: ${snd.title}")
+        showToast("Выбран звук: ${snd.title}")
     }
 
     fun openQuickSoundEditor(soundId: String?) {
@@ -750,7 +750,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             )
         )
         haptic.trigger(HapticKind.CONFIRM)
-        showToast("Аварийный звук сохранён")
+        showToast("Избранный звук сохранён")
         if (pendingRemoteApplyAfterEdit) {
             pendingRemoteApplyAfterEdit = false
             syncNow(interactive = false)
