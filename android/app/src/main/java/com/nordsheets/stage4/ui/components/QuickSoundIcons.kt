@@ -1,7 +1,6 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,16 +21,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -40,27 +34,39 @@ import androidx.compose.ui.unit.sp
 import com.nordsheets.stage4.model.Song
 import com.nordsheets.stage4.ui.theme.NordColors
 
+/** Строит [ImageVector] из SVG-пути Material Design Icons (viewport 24×24). */
+private fun mdiVector(pathData: String): ImageVector =
+    ImageVector.Builder(
+        name = "mdi",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f
+    ).addPath(PathParser().parsePathString(pathData).toNodes(), PathFillType.NonZero, fill = SolidColor(Color.White)).build()
+
 /**
  * Набор иконок музыкальных инструментов для плиток «Избранных звуков».
+ * SVG-пути из Material Design Icons v7.4.47 (Apache 2.0) — профессиональные глифы, без новых зависимостей.
  * Ключ хранится в [Song.icon]; пустая строка — автоопределение по названию/патчу.
  */
 enum class QuickSoundIcon(
     val key: String,
     val label: String,
-    val accent: Color
+    val accent: Color,
+    val imageVector: ImageVector
 ) {
-    PIANO("piano", "Рояль", Color(0xFFFBBF24)),
-    ORGAN("organ", "Орган", Color(0xFFFB923C)),
-    SYNTH("synth", "Синтезатор", Color(0xFF38BDF8)),
-    GUITAR("guitar", "Гитара", Color(0xFF34D399)),
-    BASS("bass", "Бас", Color(0xFF2DD4BF)),
-    STRINGS("strings", "Струнные", Color(0xFFA78BFA)),
-    BRASS("brass", "Труба", Color(0xFFFACC15)),
-    WIND("wind", "Флейта", Color(0xFF22D3EE)),
-    VOCAL("vocal", "Вокал", Color(0xFFF472B6)),
-    DRUMS("drums", "Ударные", Color(0xFFEF4444)),
-    PAD("pad", "Пэд / эмбиент", Color(0xFF818CF8)),
-    OTHER("other", "Другое", Color(0xFFA0A4AD));
+    PIANO("piano", "Рояль", Color(0xFFFBBF24), mdiVector("M20 2H4C2.9 2 2 2.9 2 4V20C2 21.11 2.9 22 4 22H20C21.11 22 22 21.11 22 20V4C22 2.9 21.11 2 20 2M14.74 14H15V20H9V14H9.31C9.86 14 10.3 13.56 10.3 13V4H13.75V13C13.75 13.56 14.19 14 14.74 14M4 4H6.8V13C6.8 13.56 7.24 14 7.79 14H8V20H4V4M20 20H16V14H16.26C16.81 14 17.25 13.56 17.25 13V4H20V20Z")),
+    ORGAN("organ", "Орган", Color(0xFFFB923C), mdiVector("M20 2H4C2.9 2 2 2.9 2 4V20C2 21.11 2.9 22 4 22H20C21.11 22 22 21.11 22 20V4C22 2.9 21.11 2 20 2M14.74 14H15V20H9V14H9.31C9.86 14 10.3 13.56 10.3 13V4H13.75V13C13.75 13.56 14.19 14 14.74 14M4 4H6.8V13C6.8 13.56 7.24 14 7.79 14H8V20H4V4M20 20H16V14H16.26C16.81 14 17.25 13.56 17.25 13V4H20V20Z")),
+    SYNTH("synth", "Синтезатор", Color(0xFF38BDF8), mdiVector("M22 12L20 13L19 14L18 13L17 16L16 13L15 21L14 13L13 15L12 13L11 17L10 13L9 22L8 13L7 19L6 13L5 14L4 13L2 12L4 11L5 10L6 11L7 5L8 11L9 2L10 11L11 7L12 11L13 9L14 11L15 3L16 11L17 8L18 11L19 10L20 11L22 12Z")),
+    GUITAR("guitar", "Гитара", Color(0xFF34D399), mdiVector("M19.59,3H22V5H20.41L15.12,10.29L13.71,8.9L19.59,3M12,9C12.26,9 12.5,9.1 12.71,9.3L14.71,11.3C14.89,11.5 15,11.73 15,12L14.9,12.4L10.9,20.4C10.71,20.75 10.36,20.93 10,20.93C9.65,20.93 9.29,20.75 9.11,20.4L7.25,16.7L3.55,14.9C3.18,14.7 3,14.35 3,14C3,13.65 3.18,13.3 3.55,13.1L11.55,9.1C11.69,9 11.84,9 12,9M9.35,11.82L8.65,12.5L11.5,15.35L12.18,14.65L9.35,11.82M7.94,13.23L7.23,13.94L10.06,16.77L10.77,16.06L7.94,13.23Z")),
+    BASS("bass", "Бас", Color(0xFF2DD4BF), mdiVector("M19.59,3H22V5H20.41L16.17,9.24C15.8,8.68 15.32,8.2 14.76,7.83L19.59,3M12,8A4,4 0 0,1 16,12C16,13.82 14.77,15.42 13,15.87V16A5,5 0 0,1 8,21A5,5 0 0,1 3,16A5,5 0 0,1 8,11H8.13C8.58,9.24 10.17,8 12,8M12,10.5A1.5,1.5 0 0,0 10.5,12A1.5,1.5 0 0,0 12,13.5A1.5,1.5 0 0,0 13.5,12A1.5,1.5 0 0,0 12,10.5M6.94,14.24L6.23,14.94L9.06,17.77L9.77,17.06L6.94,14.24Z")),
+    STRINGS("strings", "Струнные", Color(0xFFA78BFA), mdiVector("M11,2A1,1 0 0,0 10,3V5L10,9A0.5,0.5 0 0,0 10.5,9.5H12A0.5,0.5 0 0,1 12.5,10A0.5,0.5 0 0,1 12,10.5H10.5C9.73,10.5 9,9.77 9,9V5.16C7.27,5.6 6,7.13 6,9V10.5A2.5,2.5 0 0,1 8.5,13A2.5,2.5 0 0,1 6,15.5V17C6,19.77 8.23,22 11,22H13C15.77,22 18,19.77 18,17V15.5A2.5,2.5 0 0,1 15.5,13A2.5,2.5 0 0,1 18,10.5V9C18,6.78 16.22,5 14,5V3A1,1 0 0,0 13,2H11M10.75,16.5H13.25L12.75,20H11.25L10.75,16.5Z")),
+    BRASS("brass", "Труба", Color(0xFFFACC15), mdiVector("M22 6C21 11 15 11 15 11H4C3 11 2 10 2 10H1V14H2C2 14 3 13 4 13H4.3C4.1 13.3 4 13.6 4 14V16C4 17.1 4.9 18 6 18H7V19H9V18H10V19H12V18H13V19H15V18H16C17.1 18 18 17.1 18 16V14C18 13.9 18 13.7 17.9 13.6C19.6 14.2 21.4 15.4 22 18H23V6H22M6 16.5C5.7 16.5 5.5 16.3 5.5 16V14C5.5 13.7 5.7 13.5 6 13.5H7V16.5H6M9 16.5V13.5H10V16.5H9M12 16.5V13.5H13V16.5H12M16.5 16C16.5 16.3 16.3 16.5 16 16.5H15V13.5H16C16.3 13.5 16.5 13.7 16.5 14V16M9 10H7V9H9V10M12 10H10V9H12V10M15 10H13V9H15V10Z")),
+    WIND("wind", "Флейта", Color(0xFF22D3EE), mdiVector("M4,2A1,1 0 0,0 3,3A1,1 0 0,0 4,4A3,3 0 0,1 7,7V8.66L7,15.5C7,19.1 9.9,22 13.5,22C17.1,22 20,19.1 20,15.5V13A1,1 0 0,0 21,12A1,1 0 0,0 20,11H14A1,1 0 0,0 13,12A1,1 0 0,0 14,13V15A1,1 0 0,1 13,16A1,1 0 0,1 12,15V11A1,1 0 0,0 13,10A1,1 0 0,0 12,9V8A1,1 0 0,0 13,7A1,1 0 0,0 12,6V5.5A3.5,3.5 0 0,0 8.5,2H4Z")),
+    VOCAL("vocal", "Вокал", Color(0xFFF472B6), mdiVector("M9,3A4,4 0 0,1 13,7H5A4,4 0 0,1 9,3M11.84,9.82L11,18H10V19A2,2 0 0,0 12,21A2,2 0 0,0 14,19V14A4,4 0 0,1 18,10H20L19,11L20,12H18A2,2 0 0,0 16,14V19A4,4 0 0,1 12,23A4,4 0 0,1 8,19V18H7L6.16,9.82C5.67,9.32 5.31,8.7 5.13,8H12.87C12.69,8.7 12.33,9.32 11.84,9.82M9,11A1,1 0 0,0 8,12A1,1 0 0,0 9,13A1,1 0 0,0 10,12A1,1 0 0,0 9,11Z")),
+    DRUMS("drums", "Ударные", Color(0xFFEF4444), mdiVector("M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17S7.79 21 10 21 14 19.21 14 17V7H18V3H12Z")),
+    PAD("pad", "Пэд / эмбиент", Color(0xFF818CF8), mdiVector("M22 12L20 13L19 14L18 13L17 16L16 13L15 21L14 13L13 15L12 13L11 17L10 13L9 22L8 13L7 19L6 13L5 14L4 13L2 12L4 11L5 10L6 11L7 5L8 11L9 2L10 11L11 7L12 11L13 9L14 11L15 3L16 11L17 8L18 11L19 10L20 11L22 12Z")),
+    OTHER("other", "Другое", Color(0xFFA0A4AD), mdiVector("M12 3V13.55C11.41 13.21 10.73 13 10 13C7.79 13 6 14.79 6 17S7.79 21 10 21 14 19.21 14 17V7H18V3H12Z"));
 
     companion object {
         fun fromKey(key: String): QuickSoundIcon? =
@@ -91,234 +97,19 @@ enum class QuickSoundIcon(
     }
 }
 
-/** Рисует минималистичную линейную иконку инструмента в квадрате 24×24. */
+/** Рисует иконку инструмента (готовый SVG-глиф MDI, закрашивается [tint]). */
 @Composable
 fun QuickSoundGlyph(
     icon: QuickSoundIcon,
     tint: Color,
     modifier: Modifier = Modifier
 ) {
-    Canvas(modifier) {
-        val unit = size.minDimension / 24f
-        scale(unit, unit, pivot = Offset.Zero) {
-            val stroke = Stroke(width = 1.8f, cap = StrokeCap.Round, join = StrokeJoin.Round)
-            when (icon) {
-                QuickSoundIcon.PIANO -> {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(2.5f, 6f),
-                        size = Size(19f, 12f),
-                        cornerRadius = CornerRadius(2f, 2f),
-                        style = stroke
-                    )
-                    drawLine(tint, Offset(8.6f, 6f), Offset(8.6f, 18f), 1.6f, StrokeCap.Round)
-                    drawLine(tint, Offset(15.4f, 6f), Offset(15.4f, 18f), 1.6f, StrokeCap.Round)
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(7.2f, 6.2f),
-                        size = Size(2.6f, 6f),
-                        cornerRadius = CornerRadius(1f, 1f)
-                    )
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(14.2f, 6.2f),
-                        size = Size(2.6f, 6f),
-                        cornerRadius = CornerRadius(1f, 1f)
-                    )
-                }
-
-                QuickSoundIcon.ORGAN -> {
-                    val heights = listOf(10f, 7f, 4.5f, 7f, 10f)
-                    heights.forEachIndexed { i, h ->
-                        val x = 3.6f + i * 3.6f
-                        drawRoundRect(
-                            color = tint,
-                            topLeft = Offset(x, 19f - h),
-                            size = Size(2.4f, h),
-                            cornerRadius = CornerRadius(1.2f, 1.2f),
-                            style = Stroke(width = 1.6f)
-                        )
-                    }
-                    drawLine(tint, Offset(2.5f, 20.5f), Offset(21.5f, 20.5f), 1.8f, StrokeCap.Round)
-                }
-
-                QuickSoundIcon.SYNTH -> {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(2.5f, 6.5f),
-                        size = Size(19f, 11.5f),
-                        cornerRadius = CornerRadius(2.5f, 2.5f),
-                        style = stroke
-                    )
-                    drawCircle(tint, 1.5f, Offset(7.3f, 10.3f), style = Stroke(1.5f))
-                    drawCircle(tint, 1.5f, Offset(12f, 10.3f), style = Stroke(1.5f))
-                    drawCircle(tint, 1.5f, Offset(16.7f, 10.3f), style = Stroke(1.5f))
-                    drawLine(tint, Offset(5.5f, 14.3f), Offset(18.5f, 14.3f), 1.5f, StrokeCap.Round)
-                    listOf(8.4f, 11.2f, 14f, 16.8f).forEach { x ->
-                        drawLine(tint, Offset(x, 14.3f), Offset(x, 16.8f), 1.3f, StrokeCap.Round)
-                    }
-                }
-
-                QuickSoundIcon.GUITAR, QuickSoundIcon.BASS -> {
-                    val isBass = icon == QuickSoundIcon.BASS
-                    rotate(-42f, pivot = Offset(12f, 12f)) {
-                        val bodyW = if (isBass) 8.2f else 10f
-                        val bodyH = if (isBass) 6.8f else 8.2f
-                        val bodyTop = if (isBass) 13.2f else 12.4f
-                        drawRoundRect(
-                            color = tint,
-                            topLeft = Offset(12f - bodyW / 2f, bodyTop),
-                            size = Size(bodyW, bodyH),
-                            cornerRadius = CornerRadius(bodyW / 2.4f, bodyW / 2.4f),
-                            style = stroke
-                        )
-                        drawLine(
-                            tint,
-                            Offset(12f, bodyTop),
-                            Offset(12f, if (isBass) 2.6f else 3.6f),
-                            1.8f,
-                            StrokeCap.Round
-                        )
-                        drawRoundRect(
-                            color = tint,
-                            topLeft = Offset(10f, if (isBass) 1.8f else 2.6f),
-                            size = Size(4f, 3.4f),
-                            cornerRadius = CornerRadius(1.2f, 1.2f),
-                            style = Stroke(1.5f)
-                        )
-                        drawCircle(
-                            tint,
-                            radius = if (isBass) 1.1f else 1.4f,
-                            center = Offset(12f, bodyTop + bodyH / 2f + 0.4f),
-                            style = Stroke(1.5f)
-                        )
-                        if (isBass) {
-                            drawLine(
-                                tint,
-                                Offset(12f - bodyW / 2f + 1.6f, bodyTop + bodyH - 1.4f),
-                                Offset(12f + bodyW / 2f - 1.6f, bodyTop + bodyH - 1.4f),
-                                1.4f,
-                                StrokeCap.Round
-                            )
-                        }
-                    }
-                }
-
-                QuickSoundIcon.STRINGS -> {
-                    drawOval(
-                        color = tint,
-                        topLeft = Offset(7.6f, 10f),
-                        size = Size(8.8f, 11f),
-                        style = Stroke(1.7f)
-                    )
-                    drawLine(tint, Offset(12f, 10f), Offset(12f, 4.4f), 1.8f, StrokeCap.Round)
-                    drawCircle(tint, 1.5f, Offset(12f, 3f), style = Stroke(1.6f))
-                    drawLine(tint, Offset(10.2f, 14.2f), Offset(10.2f, 17f), 1.4f, StrokeCap.Round)
-                    drawLine(tint, Offset(13.8f, 14.2f), Offset(13.8f, 17f), 1.4f, StrokeCap.Round)
-                    drawLine(tint, Offset(12f, 14.8f), Offset(12f, 18.6f), 1.2f, StrokeCap.Round)
-                }
-
-                QuickSoundIcon.BRASS -> {
-                    val bell = Path().apply {
-                        moveTo(8.2f, 8.4f)
-                        cubicTo(5f, 8.4f, 2.8f, 10.2f, 2.8f, 12f)
-                        cubicTo(2.8f, 13.8f, 5f, 15.6f, 8.2f, 15.6f)
-                    }
-                    drawPath(bell, tint, style = stroke)
-                    drawLine(tint, Offset(8.2f, 12f), Offset(20.6f, 12f), 1.8f, StrokeCap.Round)
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(19.4f, 10.7f),
-                        size = Size(2.1f, 2.6f),
-                        cornerRadius = CornerRadius(0.8f, 0.8f)
-                    )
-                    drawLine(tint, Offset(11.8f, 7.4f), Offset(11.8f, 12f), 1.7f, StrokeCap.Round)
-                    drawLine(tint, Offset(14.6f, 7.4f), Offset(14.6f, 12f), 1.7f, StrokeCap.Round)
-                    drawCircle(tint, 1.1f, Offset(11.8f, 6.9f), style = Stroke(1.4f))
-                    drawCircle(tint, 1.1f, Offset(14.6f, 6.9f), style = Stroke(1.4f))
-                }
-
-                QuickSoundIcon.WIND -> {
-                    drawLine(tint, Offset(4.2f, 12.4f), Offset(21f, 12.4f), 2f, StrokeCap.Round)
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(2.2f, 10.6f),
-                        size = Size(3.4f, 3.6f),
-                        cornerRadius = CornerRadius(1f, 1f),
-                        style = Stroke(1.5f)
-                    )
-                    listOf(8.6f, 12.4f, 16.2f).forEach { x ->
-                        drawLine(tint, Offset(x, 6.5f), Offset(x, 11.4f), 1.4f, StrokeCap.Round)
-                        drawCircle(tint, 1.7f, Offset(x, 5.6f), style = Stroke(1.5f))
-                    }
-                }
-
-                QuickSoundIcon.VOCAL -> {
-                    drawRoundRect(
-                        color = tint,
-                        topLeft = Offset(9f, 2.8f),
-                        size = Size(6f, 10.4f),
-                        cornerRadius = CornerRadius(3f, 3f),
-                        style = stroke
-                    )
-                    val cradle = Path().apply {
-                        moveTo(7.4f, 10.4f)
-                        cubicTo(7.4f, 14.8f, 16.6f, 14.8f, 16.6f, 10.4f)
-                    }
-                    drawPath(cradle, tint, style = stroke)
-                    drawLine(tint, Offset(12f, 14.8f), Offset(12f, 19.4f), 1.8f, StrokeCap.Round)
-                    drawLine(tint, Offset(8.4f, 20.4f), Offset(15.6f, 20.4f), 1.8f, StrokeCap.Round)
-                }
-
-                QuickSoundIcon.DRUMS -> {
-                    drawOval(
-                        color = tint,
-                        topLeft = Offset(3.8f, 6.4f),
-                        size = Size(16.4f, 5.4f),
-                        style = Stroke(1.7f)
-                    )
-                    drawLine(tint, Offset(3.8f, 9.1f), Offset(3.8f, 15.4f), 1.7f, StrokeCap.Round)
-                    drawLine(tint, Offset(20.2f, 9.1f), Offset(20.2f, 15.4f), 1.7f, StrokeCap.Round)
-                    val bottom = Path().apply {
-                        moveTo(3.8f, 15.4f)
-                        cubicTo(3.8f, 19f, 20.2f, 19f, 20.2f, 15.4f)
-                    }
-                    drawPath(bottom, tint, style = stroke)
-                    drawLine(tint, Offset(4.2f, 3.2f), Offset(11.4f, 7.6f), 1.6f, StrokeCap.Round)
-                    drawLine(tint, Offset(19.8f, 3.2f), Offset(12.6f, 7.6f), 1.6f, StrokeCap.Round)
-                }
-
-                QuickSoundIcon.PAD -> {
-                    val wave = Path().apply {
-                        moveTo(2.6f, 12f)
-                        cubicTo(6f, 4.6f, 9f, 4.6f, 12f, 12f)
-                        cubicTo(15f, 19.4f, 18f, 19.4f, 21.4f, 12f)
-                    }
-                    drawPath(wave, tint, style = stroke)
-                    val wave2 = Path().apply {
-                        moveTo(2.6f, 17.2f)
-                        cubicTo(5f, 13.6f, 7f, 13.6f, 9f, 17.2f)
-                        cubicTo(11f, 20.8f, 13f, 20.8f, 15f, 17.2f)
-                    }
-                    drawPath(wave2, tint.copy(alpha = 0.65f), style = Stroke(1.5f, cap = StrokeCap.Round))
-                }
-
-                QuickSoundIcon.OTHER -> {
-                    drawOval(
-                        color = tint,
-                        topLeft = Offset(5f, 15.2f),
-                        size = Size(5.4f, 4.2f)
-                    )
-                    drawLine(tint, Offset(10.2f, 17.2f), Offset(10.2f, 4.2f), 1.9f, StrokeCap.Round)
-                    val flag = Path().apply {
-                        moveTo(10.2f, 4.2f)
-                        cubicTo(14.2f, 4.8f, 16.4f, 7.4f, 15.4f, 11.2f)
-                    }
-                    drawPath(flag, tint, style = Stroke(1.9f, cap = StrokeCap.Round))
-                }
-            }
-        }
-    }
+    Icon(
+        imageVector = icon.imageVector,
+        contentDescription = null,
+        tint = tint,
+        modifier = modifier
+    )
 }
 
 /** Компактный горизонтальный выбор иконки для редактора избранного звука. */

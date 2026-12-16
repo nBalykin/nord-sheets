@@ -209,6 +209,7 @@ object DemoData {
             },
             chartText = raw.chartText,
             chartTranspose = ChordTransposer.clampTranspose(raw.chartTranspose),
+            icon = raw.icon.trim().lowercase(),
             ireal = normalizedIReal,
             attachments = raw.attachments
                 .filter { it.id.isNotBlank() }
