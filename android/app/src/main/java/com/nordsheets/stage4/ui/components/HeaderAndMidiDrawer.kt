@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
+import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudOff
@@ -71,6 +72,7 @@ fun HeaderBar(
     syncUiState: SyncUiState,
     midiState: MidiConnectionState,
     onToggleChartsView: () -> Unit,
+    onOpenQuickSounds: () -> Unit,
     onSyncClick: () -> Unit,
     onMidiPillClick: () -> Unit
 ) {
@@ -141,6 +143,23 @@ fun HeaderBar(
                                     color = if (chartsFocusActive) NordColors.NordRedOnTonal else NordColors.TextPrimary
                                 )
                             }
+                        }
+                    }
+
+                    // Аварийные звуки
+                    Surface(
+                        onClick = onOpenQuickSounds,
+                        color = NordColors.AmberBg,
+                        shape = CircleShape,
+                        border = BorderStroke(1.dp, NordColors.Amber.copy(alpha = 0.45f))
+                    ) {
+                        Box(modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)) {
+                            Icon(
+                                imageVector = Icons.Rounded.Bolt,
+                                contentDescription = "Аварийные звуки",
+                                tint = NordColors.Amber,
+                                modifier = Modifier.size(18.dp)
+                            )
                         }
                     }
 
@@ -450,3 +469,4 @@ fun MidiLogPanel(
         }
     }
 }
+

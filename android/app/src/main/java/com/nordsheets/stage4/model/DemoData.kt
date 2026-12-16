@@ -254,7 +254,9 @@ object DemoData {
                 lastBank = if (s.lastBank in NordMidiConstants.BANKS) s.lastBank else "A"
             ),
             activeSetlistId = activeId,
-            setlists = setlists
+            setlists = setlists,
+            quickSounds = parsed.quickSounds.map { normalizeSong(it) }
         )
     }
 }
+

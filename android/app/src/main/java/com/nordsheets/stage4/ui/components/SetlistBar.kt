@@ -1,6 +1,8 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -189,7 +191,7 @@ fun SetlistBar(
                     val stageActive = uiMode == UiMode.STAGE
                     Surface(
                         onClick = { onSetUiMode(UiMode.STAGE) },
-                        color = if (stageActive) Color(0xFF454A54) else Color.Transparent,
+                        color = animateColorAsState(if (stageActive) Color(0xFF454A54) else Color.Transparent, tween(200), label = "stageSeg").value,
                         shape = CircleShape,
                         modifier = Modifier.fillMaxHeight()
                     ) {
@@ -199,7 +201,7 @@ fun SetlistBar(
                         ) {
                             Text(
                                 text = "Сцена",
-                                color = if (stageActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                color = animateColorAsState(if (stageActive) NordColors.TextPrimary else NordColors.TextMuted, tween(200), label = "stageTxt").value,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -209,7 +211,7 @@ fun SetlistBar(
                     }
                     Surface(
                         onClick = { onSetUiMode(UiMode.EDIT) },
-                        color = if (!stageActive) NordColors.SurfaceHighest else Color.Transparent,
+                        color = animateColorAsState(if (!stageActive) NordColors.SurfaceHighest else Color.Transparent, tween(200), label = "editSeg").value,
                         shape = CircleShape,
                         modifier = Modifier.fillMaxHeight()
                     ) {
@@ -219,7 +221,7 @@ fun SetlistBar(
                         ) {
                             Text(
                                 text = "Правка",
-                                color = if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                color = animateColorAsState(if (!stageActive) NordColors.TextPrimary else NordColors.TextMuted, tween(200), label = "editTxt").value,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
@@ -529,3 +531,4 @@ private fun SetlistMenuActionButton(
         }
     }
 }
+

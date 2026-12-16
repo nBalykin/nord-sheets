@@ -17,7 +17,9 @@ data class AppState(
     val updatedAt: Long = 0L,
     val settings: AppSettings = AppSettings(),
     val activeSetlistId: String = "",
-    val setlists: List<Setlist> = emptyList()
+    val setlists: List<Setlist> = emptyList(),
+    // Аварийные звуки: быстрый доступ к базовым патчам (Song используется как контейнер program+ccList).
+    val quickSounds: List<Song> = emptyList()
 )
 
 @Immutable
@@ -178,3 +180,4 @@ data class MidiLogEntry(
     val value: String,
     val hex: String
 )
+

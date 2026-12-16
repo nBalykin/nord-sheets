@@ -9,6 +9,15 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.lazy.rememberLazyListState
+import com.nordsheets.stage4.ui.components.QuickSoundsPanel
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -103,7 +112,7 @@ class MainActivity : ComponentActivity() {
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val ui = viewModel.ui.value
-        val modalOpen = ui.editingSong != null || ui.organizerOpen || ui.settingsOpen || ui.chartImportOpen || ui.quickChartSongId != null
+        val modalOpen = ui.quickSoundsOpen || ui.editingSong != null || ui.organizerOpen || ui.settingsOpen || ui.chartImportOpen || ui.quickChartSongId != null
         val textFocused = currentFocus is EditText
 
         if (!modalOpen && !textFocused && event.action == KeyEvent.ACTION_DOWN) {
@@ -151,6 +160,7 @@ private fun NordSheetsRootScreen(
     val midiState by viewModel.midiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val chartsScrollState = rememberScrollState()
+    val songListState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(Unit) {
@@ -224,6 +234,7 @@ private fun NordSheetsRootScreen(
                     syncUiState = ui.syncUiState,
                     midiState = midiState,
                     onToggleChartsView = viewModel::toggleChartsFocus,
+                    onOpenQuickSounds = viewModel::openQuickSounds,
                     onSyncClick = {
                         if (ui.syncConfig.enabled && ui.syncConfig.roomId.isNotBlank()) {
                             viewModel.syncNow(interactive = true)
@@ -251,61 +262,79 @@ private fun NordSheetsRootScreen(
                     onClose = viewModel::closeLogPanel
                 )
 
-                if (ui.chartsFocusActive && activeSetlist.chartsMode) {
-                    ChartsStageView(
-                        song = activeSong,
-                        chartFontSp = ui.chartFontSp,
-                        activeFilter = ui.activeChartFilter,
-                        scrollState = chartsScrollState,
-                        getAttachmentFile = viewModel::getAttachmentFile,
-                        onSelectFilter = viewModel::setChartFilter,
-                        onTranspose = viewModel::transposeActiveSong,
-                        onFontChange = viewModel::changeChartFont,
-                        onEditSong = { songId -> viewModel.openSongEditor(songId) },
-                        modifier = Modifier.weight(1f)
-                    )
-                } else {
-                    SetlistBar(
-                        setlists = ui.appState.setlists,
-                        activeSetlist = activeSetlist,
-                        uiMode = ui.uiMode,
-                        menuExpanded = ui.setlistMenuOpen,
-                        onSelectSetlist = viewModel::selectSetlist,
-                        onToggleMenu = viewModel::toggleSetlistMenu,
-                        onSetUiMode = viewModel::setUiMode,
-                        onAddSong = { viewModel.openSongEditor(null) },
-                        onCreateSetlist = viewModel::createSetlist,
-                        onRenameSetlist = viewModel::renameActiveSetlist,
-                        onDuplicateSetlist = viewModel::duplicateActiveSetlist,
-                        onDeleteSetlist = viewModel::deleteActiveSetlist,
-                        onOpenOrganizer = { viewModel.openOrganizer(0) },
-                        onOpenGigBuilder = { viewModel.openOrganizer(1) },
-                        onToggleChartsMode = viewModel::toggleActiveSetlistChartsMode,
-                        onSetLocked = viewModel::setActiveSetlistLocked
-                    )
+                val showCharts = ui.chartsFocusActive && activeSetlist.chartsMode
+                AnimatedContent(
+                    targetState = showCharts,
+                    transitionSpec = {
+                        if (targetState) {
+                            (slideInHorizontally(tween(260)) { it / 5 } + fadeIn(tween(260))) togetherWith
+                                (slideOutHorizontally(tween(200)) { -it / 5 } + fadeOut(tween(160)))
+                        } else {
+                            (slideInHorizontally(tween(260)) { -it / 5 } + fadeIn(tween(260))) togetherWith
+                                (slideOutHorizontally(tween(200)) { it / 5 } + fadeOut(tween(160)))
+                        }
+                    },
+                    label = "chartsToggle",
+                    modifier = Modifier.weight(1f)
+                ) { charts ->
+                    if (charts) {
+                        ChartsStageView(
+                            song = activeSong,
+                            chartFontSp = ui.chartFontSp,
+                            activeFilter = ui.activeChartFilter,
+                            scrollState = chartsScrollState,
+                            getAttachmentFile = viewModel::getAttachmentFile,
+                            onSelectFilter = viewModel::setChartFilter,
+                            onTranspose = viewModel::transposeActiveSong,
+                            onFontChange = viewModel::changeChartFont,
+                            onEditSong = { songId -> viewModel.openSongEditor(songId) },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            SetlistBar(
+                                setlists = ui.appState.setlists,
+                                activeSetlist = activeSetlist,
+                                uiMode = ui.uiMode,
+                                menuExpanded = ui.setlistMenuOpen,
+                                onSelectSetlist = viewModel::selectSetlist,
+                                onToggleMenu = viewModel::toggleSetlistMenu,
+                                onSetUiMode = viewModel::setUiMode,
+                                onAddSong = { viewModel.openSongEditor(null) },
+                                onCreateSetlist = viewModel::createSetlist,
+                                onRenameSetlist = viewModel::renameActiveSetlist,
+                                onDuplicateSetlist = viewModel::duplicateActiveSetlist,
+                                onDeleteSetlist = viewModel::deleteActiveSetlist,
+                                onOpenOrganizer = { viewModel.openOrganizer(0) },
+                                onOpenGigBuilder = { viewModel.openOrganizer(1) },
+                                onToggleChartsMode = viewModel::toggleActiveSetlistChartsMode,
+                                onSetLocked = viewModel::setActiveSetlistLocked
+                            )
 
-                    SongStageGrid(
-                        setlist = activeSetlist,
-                        activeSongId = ui.activeSongId,
-                        uiMode = ui.uiMode,
-                        onSongClick = { songId -> viewModel.selectAndTriggerSong(songId) },
-                        onBadgeTap = { songId ->
-                            if (ui.uiMode == UiMode.EDIT) viewModel.openSongEditor(songId)
-                            else viewModel.onSongBadgeTapped(songId)
-                        },
-                        onOpenQuickChart = viewModel::openQuickChart,
-                        onEditSong = { songId -> viewModel.openSongEditor(songId) },
-                        onDuplicateSong = viewModel::duplicateSong,
-                        onDeleteSong = viewModel::deleteSong,
-                        onReorderSong = viewModel::reorderSong,
-                        onStartDragHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.DRAG) },
-                        onDragSwapHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.TAP) },
-                        modifier = Modifier.weight(1f)
-                    )
+                                SongStageGrid(
+                                    setlist = activeSetlist,
+                                    activeSongId = ui.activeSongId,
+                                    uiMode = ui.uiMode,
+                                    onSongClick = { songId -> viewModel.selectAndTriggerSong(songId) },
+                                    onBadgeTap = { songId ->
+                                        if (ui.uiMode == UiMode.EDIT) viewModel.openSongEditor(songId)
+                                        else viewModel.onSongBadgeTapped(songId)
+                                    },
+                                    onOpenQuickChart = viewModel::openQuickChart,
+                                    onEditSong = { songId -> viewModel.openSongEditor(songId) },
+                                    onDuplicateSong = viewModel::duplicateSong,
+                                    onDeleteSong = viewModel::deleteSong,
+                                    onReorderSong = viewModel::reorderSong,
+                                    onStartDragHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.DRAG) },
+                                    onDragSwapHaptic = { viewModel.haptic.trigger(com.nordsheets.stage4.ui.HapticKind.TAP) },
+                                    lazyListState = songListState,
+                                    modifier = Modifier.weight(1f)
+                                )
+                        }
+                    }
                 }
             }
         }
-
         // Полноэкранные панели — соседи Scaffold в том же окне, поэтому инсеты у них
         // те же, что и у главного экрана (см. FullScreenPanel).
 
@@ -324,11 +353,22 @@ private fun NordSheetsRootScreen(
             }
         }
 
+        if (ui.quickSoundsOpen) {
+            QuickSoundsPanel(
+                sounds = ui.appState.quickSounds,
+                onTrigger = viewModel::triggerQuickSound,
+                onEdit = viewModel::openQuickSoundEditor,
+                onDelete = viewModel::deleteQuickSound,
+                onDismiss = viewModel::closeQuickSounds
+            )
+        }
+
         // Modals
         ui.editingSong?.let { draft ->
             SongEditorDialog(
                 song = draft,
                 isNew = ui.isCreatingSong,
+                quickMode = ui.editingQuick,
                 settings = ui.appState.settings,
                 onUpdateDraft = viewModel::updateEditingSong,
                 onRememberLastBank = viewModel::rememberLastBank,
@@ -397,3 +437,5 @@ private fun NordSheetsRootScreen(
         }
     }
 }
+
+

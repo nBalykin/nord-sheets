@@ -77,6 +77,7 @@ private val PATCH_ORDER_OPTIONS = listOf("PC → CC", "CC → PC")
 fun SongEditorDialog(
     song: Song,
     isNew: Boolean,
+    quickMode: Boolean = false,
     settings: AppSettings,
     onUpdateDraft: ((Song) -> Song) -> Unit,
     onRememberLastBank: (String) -> Unit,
@@ -123,7 +124,9 @@ fun SongEditorDialog(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Text(
-                            text = if (isNew) "Новая песня" else song.title.ifBlank { "Песня" },
+                            text = if (quickMode) {
+                                if (isNew) "Новый аварийный звук" else song.title.ifBlank { "Аварийный звук" }
+                            } else if (isNew) "Новая песня" else song.title.ifBlank { "Песня" },
                             color = NordColors.TextPrimary,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
@@ -870,3 +873,4 @@ private fun IslandCard(
         content()
     }
 }
+

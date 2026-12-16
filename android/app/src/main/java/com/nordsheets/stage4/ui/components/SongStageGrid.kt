@@ -44,6 +44,16 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
@@ -227,6 +237,7 @@ fun SongStageGrid(
     onReorderSong: (Int, Int) -> Unit,
     onStartDragHaptic: () -> Unit,
     onDragSwapHaptic: () -> Unit = {},
+    lazyListState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
     modifier: Modifier = Modifier
 ) {
     var pendingDeleteSong by remember { mutableStateOf<Song?>(null) }
@@ -245,7 +256,6 @@ fun SongStageGrid(
         return
     }
 
-    val lazyListState = rememberLazyListState()
     val density = LocalDensity.current
     val edgeZonePx = with(density) { 64.dp.toPx() }
     val bottomGuardPx = with(density) { 108.dp.toPx() }
@@ -462,107 +472,176 @@ fun SongStageGrid(
                         )
                     }
             ) {
-                if (uiMode == UiMode.EDIT) {
-                    var menuOpen by remember(song.id) { mutableStateOf(false) }
+                val editing = uiMode == UiMode.EDIT
+                var menuOpen by remember(song.id) { mutableStateOf(false) }
+                val animSpec = tween<Float>(240)
+                val dpSpec = tween<androidx.compose.ui.unit.Dp>(240)
+                val padStart by animateDpAsState(if (editing) 4.dp else 12.dp, dpSpec, label = "padStart")
+                val padEnd by animateDpAsState(if (editing) 6.dp else 12.dp, dpSpec, label = "padEnd")
+                val padVert by animateDpAsState(if (editing) 7.dp else 10.dp, dpSpec, label = "padVert")
+                val titleSize by animateFloatAsState(if (editing) 15f else 16f, animSpec, label = "titleSize")
+                val badgeFont by animateFloatAsState(if (editing) 13f else 15f, animSpec, label = "badgeFont")
+                val badgeMinW by animateDpAsState(if (editing) 52.dp else 58.dp, dpSpec, label = "badgeMinW")
+                val enterH = expandHorizontally(tween(240)) + fadeIn(tween(240))
+                val exitH = shrinkHorizontally(tween(240)) + fadeOut(tween(160))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = padStart, end = padEnd, top = padVert, bottom = padVert),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    // Ручка перетаскивания появляется слева и плавно сдвигает текст вправо.
+                    AnimatedVisibility(visible = editing, enter = enterH, exit = exitH) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier.width(38.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DragIndicator,
+                                    contentDescription = "Перетащить",
+                                    tint = if (isDragging) NordColors.NordRedBright else NordColors.TextDim,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .width(1.dp)
+                                    .height(22.dp)
+                                    .background(
+                                        if (isDragging) NordColors.NordRed.copy(alpha = 0.45f)
+                                        else NordColors.Border
+                                    )
+                            )
+                            Spacer(Modifier.width(8.dp))
+                        }
+                    }
 
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 4.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Box(
-                            modifier = Modifier.width(38.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.DragIndicator,
-                                contentDescription = "Перетащить",
-                                tint = if (isDragging) NordColors.NordRedBright else NordColors.TextDim,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(22.dp)
-                                .background(
-                                    if (isDragging) NordColors.NordRed.copy(alpha = 0.45f)
-                                    else NordColors.Border
-                                )
+                        Text(
+                            text = "#${index + 1}",
+                            color = if (isActive) NordColors.NordRedOnTonal else NordColors.TextDim,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
                         )
-                        Spacer(Modifier.width(8.dp))
-
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(7.dp)
-                        ) {
-                            Text(
-                                text = "#${index + 1}",
-                                color = if (isActive) NordColors.NordRedOnTonal else NordColors.TextDim,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = titleText,
                                 color = NordColors.TextPrimary,
-                                fontSize = 15.sp,
+                                fontSize = titleSize.sp,
                                 fontWeight = FontWeight.Bold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
-                        }
-
-                        Spacer(Modifier.width(8.dp))
-
-                        if (enabledCcCount > 0) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            // Сценическая заметка — под названием, только в режиме «Сцена».
+                            AnimatedVisibility(
+                                visible = !editing && song.note.isNotBlank(),
+                                enter = expandVertically(tween(240)) + fadeIn(tween(240)),
+                                exit = shrinkVertically(tween(240)) + fadeOut(tween(160))
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(5.dp)
-                                        .background(NordColors.GreenLed, CircleShape)
-                                )
                                 Text(
-                                    text = "$enabledCcCount CC",
-                                    color = NordColors.TextMuted,
-                                    fontFamily = FontFamily.Monospace,
+                                    text = song.note,
+                                    color = NordColors.TextDim,
                                     fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
                                     maxLines = 1,
-                                    softWrap = false
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
-                            Spacer(Modifier.width(6.dp))
                         }
+                    }
 
-                        Surface(
-                            color = badgeBg,
-                            shape = badgeShape,
-                            border = BorderStroke(1.dp, badgeBorder),
-                            modifier = Modifier.pointerInput(song.id) {
-                                detectTapGestures(onTap = { onBadgeTap(song.id) })
-                            }
+                    AnimatedVisibility(visible = !editing && bpmText.isNotEmpty(), enter = enterH, exit = exitH) {
+                        Text(
+                            text = bpmText,
+                            color = NordColors.TextDim,
+                            fontFamily = FontFamily.Monospace,
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            softWrap = false,
+                            modifier = Modifier.padding(start = 8.dp)
+                        )
+                    }
+
+                    if (enabledCcCount > 0) {
+                        Row(
+                            modifier = Modifier.padding(start = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
                         ) {
-                            Text(
-                                text = patchText,
-                                color = badgeTextColor,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 13.sp,
-                                textAlign = TextAlign.Center,
+                            Box(
                                 modifier = Modifier
-                                    .defaultMinSize(minWidth = 52.dp)
-                                    .padding(horizontal = 8.dp, vertical = 5.dp)
+                                    .size(5.dp)
+                                    .background(NordColors.GreenLed, CircleShape)
+                            )
+                            Text(
+                                text = "$enabledCcCount CC",
+                                color = if (isActive && !editing) NordColors.TextPrimary else NordColors.TextMuted,
+                                fontFamily = FontFamily.Monospace,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                softWrap = false
                             )
                         }
+                    }
 
-                        Spacer(Modifier.width(2.dp))
+                    // Вложения — сразу слева от номера патча (только в «Сцене»).
+                    AnimatedVisibility(visible = !editing && hasChart, enter = enterH, exit = exitH) {
+                        Surface(
+                            color = if (isActive) Color(0x1AFFFFFF) else NordColors.BgElev,
+                            shape = badgeShape,
+                            border = BorderStroke(
+                                1.dp,
+                                if (isActive) NordColors.BorderStrong else NordColors.Border
+                            ),
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .clip(badgeShape)
+                                .clickable { onOpenQuickChart(song.id) }
+                        ) {
+                            Box(modifier = Modifier.padding(6.dp)) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Description,
+                                    contentDescription = "Открыть ноты",
+                                    tint = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        }
+                    }
 
-                        Box {
+                    // Nord Patch Badge
+                    Surface(
+                        color = badgeBg,
+                        shape = badgeShape,
+                        border = BorderStroke(1.dp, badgeBorder),
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .pointerInput(song.id) {
+                                detectTapGestures(onTap = { onBadgeTap(song.id) })
+                            }
+                    ) {
+                        Text(
+                            text = patchText,
+                            color = badgeTextColor,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = badgeFont.sp,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .defaultMinSize(minWidth = badgeMinW)
+                                .padding(horizontal = 9.dp, vertical = 5.5.dp)
+                        )
+                    }
+
+                    // Меню действий появляется справа и сдвигает текст влево.
+                    AnimatedVisibility(visible = editing, enter = enterH, exit = exitH) {
+                        Box(modifier = Modifier.padding(start = 2.dp)) {
                             IconButton(
                                 onClick = { menuOpen = true },
                                 modifier = Modifier.size(34.dp)
@@ -674,136 +753,6 @@ fun SongStageGrid(
                             }
                         }
                     }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = "#${index + 1}",
-                                    color = if (isActive) NordColors.NordRedOnTonal else NordColors.TextDim,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = titleText,
-                                        color = NordColors.TextPrimary,
-                                        fontSize = 16.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    // Сценическая заметка идёт сразу под названием и по его левому краю.
-                                    if (song.note.isNotBlank()) {
-                                        Text(
-                                            text = song.note,
-                                            color = NordColors.TextDim,
-                                            fontSize = 11.sp,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                if (bpmText.isNotEmpty()) {
-                                    Text(
-                                        text = bpmText,
-                                        color = NordColors.TextDim,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontSize = 11.sp,
-                                        maxLines = 1,
-                                        softWrap = false
-                                    )
-                                }
-
-                                // Счётчик CC — левее вложений.
-                                if (enabledCcCount > 0) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(5.dp)
-                                                .background(NordColors.GreenLed, CircleShape)
-                                        )
-                                        Text(
-                                            text = "$enabledCcCount CC",
-                                            color = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
-                                            fontFamily = FontFamily.Monospace,
-                                            fontSize = 11.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1,
-                                            softWrap = false
-                                        )
-                                    }
-                                }
-
-                                // Вложения — сразу слева от номера патча.
-                                if (hasChart) {
-                                    Surface(
-                                        color = if (isActive) Color(0x1AFFFFFF) else NordColors.BgElev,
-                                        shape = badgeShape,
-                                        border = BorderStroke(
-                                            1.dp,
-                                            if (isActive) NordColors.BorderStrong else NordColors.Border
-                                        ),
-                                        modifier = Modifier
-                                            .clip(badgeShape)
-                                            .clickable { onOpenQuickChart(song.id) }
-                                    ) {
-                                        Box(modifier = Modifier.padding(6.dp)) {
-                                            Icon(
-                                                imageVector = Icons.Rounded.Description,
-                                                contentDescription = "Открыть ноты",
-                                                tint = if (isActive) NordColors.TextPrimary else NordColors.TextMuted,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                        }
-                                    }
-                                }
-
-                                // Nord Patch Badge (double tap opens editor in Stage mode)
-                                Surface(
-                                    color = badgeBg,
-                                    shape = badgeShape,
-                                    border = BorderStroke(1.dp, badgeBorder),
-                                    modifier = Modifier.pointerInput(song.id) {
-                                        detectTapGestures(onTap = { onBadgeTap(song.id) })
-                                    }
-                                ) {
-                                    Text(
-                                        text = patchText,
-                                        color = badgeTextColor,
-                                        fontFamily = FontFamily.Monospace,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        fontSize = 15.sp,
-                                        textAlign = TextAlign.Center,
-                                        modifier = Modifier
-                                            .defaultMinSize(minWidth = 58.dp)
-                                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
             }
         }
@@ -828,3 +777,4 @@ fun SongStageGrid(
         )
     }
 }
+

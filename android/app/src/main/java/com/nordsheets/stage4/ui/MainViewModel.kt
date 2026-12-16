@@ -69,6 +69,8 @@ data class MainUiState(
     val setlistMenuOpen: Boolean = false,
     val editingSong: Song? = null,
     val isCreatingSong: Boolean = false,
+    val editingQuick: Boolean = false,
+    val quickSoundsOpen: Boolean = false,
     val organizerOpen: Boolean = false,
     val organizerInitialTab: Int = 0,
     val quickChartSongId: String? = null,
@@ -581,6 +583,53 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---------------- Аварийные звуки ----------------
+
+    fun openQuickSounds() {
+        _ui.update { it.copy(quickSoundsOpen = true, midiDrawerOpen = false) }
+        haptic.trigger(HapticKind.TAP)
+    }
+
+    fun closeQuickSounds() {
+        _ui.update { it.copy(quickSoundsOpen = false) }
+    }
+
+    fun triggerQuickSound(soundId: String) {
+        val snd = _ui.value.appState.quickSounds.firstOrNull { it.id == soundId } ?: return
+        lastTriggerAt = System.currentTimeMillis()
+        midiEngine.triggerSongMidi(snd, null, _ui.value.appState.settings, isTest = false)
+        haptic.trigger(HapticKind.CONFIRM)
+        _ui.update { it.copy(quickSoundsOpen = false) }
+        showToast("Аварийный звук: ${snd.title}")
+    }
+
+    fun openQuickSoundEditor(soundId: String?) {
+        draftPendingAdds.clear()
+        draftPendingDeletes.clear()
+        val cur = _ui.value.appState
+        val existing = soundId?.let { id -> cur.quickSounds.firstOrNull { it.id == id } }
+        val draft = existing ?: Song(
+            id = DemoData.uid("quick"),
+            title = "",
+            program = com.nordsheets.stage4.model.ProgramConfig(
+                enabled = true,
+                mode = "nord_program",
+                bank = cur.settings.lastBank,
+                page = 1,
+                slot = 1,
+                liveSlot = 1,
+                delayAfterMs = 50
+            )
+        )
+        _ui.update { it.copy(editingSong = draft, isCreatingSong = existing == null, editingQuick = true) }
+    }
+
+    fun deleteQuickSound(soundId: String) {
+        val cur = _ui.value.appState
+        commitState(cur.copy(quickSounds = cur.quickSounds.filterNot { it.id == soundId }))
+        haptic.trigger(HapticKind.CONFIRM)
+    }
+
     fun updateEditingSong(transform: (Song) -> Song) {
         _ui.update { st ->
             val ed = st.editingSong ?: return@update st
@@ -636,6 +685,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun saveEditingSong(edited: Song) {
+        if (_ui.value.editingQuick) {
+            saveQuickSound(edited)
+            return
+        }
         val normalized = DemoData.normalizeSong(
             edited.copy(title = edited.title.trim().ifEmpty { "Без названия" })
         )
@@ -678,6 +731,32 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private fun saveQuickSound(edited: Song) {
+        val normalized = DemoData.normalizeSong(
+            edited.copy(title = edited.title.trim().ifEmpty { "Без названия" }, attachments = emptyList())
+        )
+        val cur = _ui.value.appState
+        val isNew = _ui.value.isCreatingSong
+        val list = if (isNew) cur.quickSounds + normalized
+        else cur.quickSounds.map { if (it.id == normalized.id) normalized else it }
+        val nextLastBank = if (normalized.program.mode == "nord_program") normalized.program.bank else cur.settings.lastBank
+        draftPendingAdds.clear()
+        draftPendingDeletes.clear()
+        _ui.update { it.copy(editingSong = null, isCreatingSong = false, editingQuick = false) }
+        commitState(
+            cur.copy(
+                settings = cur.settings.copy(lastBank = nextLastBank),
+                quickSounds = list
+            )
+        )
+        haptic.trigger(HapticKind.CONFIRM)
+        showToast("Аварийный звук сохранён")
+        if (pendingRemoteApplyAfterEdit) {
+            pendingRemoteApplyAfterEdit = false
+            syncNow(interactive = false)
+        }
+    }
+
     fun cancelEditingSong() {
         val toCleanup = draftPendingAdds.toList()
         draftPendingAdds.clear()
@@ -687,7 +766,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 toCleanup.forEach { attachmentStorage.deleteAttachment(it) }
             }
         }
-        _ui.update { it.copy(editingSong = null, isCreatingSong = false) }
+        _ui.update { it.copy(editingSong = null, isCreatingSong = false, editingQuick = false) }
         if (pendingRemoteApplyAfterEdit) {
             pendingRemoteApplyAfterEdit = false
             syncNow(interactive = false)
@@ -1188,3 +1267,4 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         midiEngine.release()
     }
 }
+

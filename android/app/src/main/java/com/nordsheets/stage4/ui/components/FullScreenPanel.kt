@@ -1,6 +1,11 @@
 package com.nordsheets.stage4.ui.components
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.slideInVertically
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -36,11 +41,19 @@ fun FullScreenPanel(
     content: @Composable () -> Unit
 ) {
     BackHandler(enabled = true, onBack = onBack)
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures { } }
+    // Плавное появление: лёгкий подъём снизу + fade.
+    val visibleState = remember { MutableTransitionState(false).apply { targetState = true } }
+    AnimatedVisibility(
+        visibleState = visibleState,
+        enter = fadeIn() + slideInVertically { it / 14 }
     ) {
-        content()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) { detectTapGestures { } }
+        ) {
+            content()
+        }
     }
 }
+
