@@ -1,6 +1,7 @@
 package com.nordsheets.stage4
 
 import android.content.Intent
+import android.hardware.usb.UsbManager
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.WindowManager
@@ -99,6 +100,9 @@ class MainActivity : ComponentActivity() {
         when (intent.action) {
             Intent.ACTION_VIEW -> {
                 intent.dataString?.let { viewModel.handleIncomingSharedText(it) }
+            }
+            UsbManager.ACTION_USB_DEVICE_ATTACHED -> {
+                viewModel.refreshMidiPorts()
             }
             Intent.ACTION_SEND -> {
                 if (intent.type == "text/plain") {
