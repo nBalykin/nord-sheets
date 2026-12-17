@@ -242,6 +242,13 @@ object DemoData {
         }
         val s = parsed.settings
         val updatedAt = if (parsed.updatedAt >= 0L) parsed.updatedAt else fallbackUpdatedAt
+        val effectiveBaseTs = if (updatedAt > 0L) updatedAt else fallbackUpdatedAt
+        val quickSounds = parsed.quickSounds.map { normalizeSong(it) }
+        val quickSoundsUpdatedAt = when {
+            parsed.quickSoundsUpdatedAt > 0L -> parsed.quickSoundsUpdatedAt
+            quickSounds.isNotEmpty() -> effectiveBaseTs
+            else -> 0L
+        }
         return AppState(
             schemaVersion = 1,
             updatedAt = updatedAt,
@@ -256,7 +263,8 @@ object DemoData {
             ),
             activeSetlistId = activeId,
             setlists = setlists,
-            quickSounds = parsed.quickSounds.map { normalizeSong(it) }
+            quickSounds = quickSounds,
+            quickSoundsUpdatedAt = quickSoundsUpdatedAt
         )
     }
 }

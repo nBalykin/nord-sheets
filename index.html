@@ -5143,7 +5143,9 @@
             }
           ]
         }
-      ]
+      ],
+      quickSounds: [],
+      quickSoundsUpdatedAt: 0
     };
   }
 
@@ -5208,7 +5210,8 @@
               type: String(a.type || ''),
               size: Math.max(0, Number(a.size) || 0)
             }))
-        : []
+        : [],
+      icon: typeof rawSong.icon === 'string' ? rawSong.icon.trim().toLowerCase() : ''
     };
   }
 
@@ -5228,9 +5231,19 @@
       ? parsed.activeSetlistId
       : setlists[0].id;
     const rawUpdatedAt = Number(parsed.updatedAt);
+    const updatedAt = Number.isFinite(rawUpdatedAt) && rawUpdatedAt >= 0 ? rawUpdatedAt : fallbackUpdatedAt;
+    const quickSounds = Array.isArray(parsed.quickSounds)
+      ? parsed.quickSounds
+          .filter(s => s && typeof s === 'object')
+          .map(normalizeSong)
+      : [];
+    const rawQuickTs = Number(parsed.quickSoundsUpdatedAt);
+    const quickSoundsUpdatedAt = Number.isFinite(rawQuickTs) && rawQuickTs > 0
+      ? rawQuickTs
+      : (quickSounds.length ? (updatedAt > 0 ? updatedAt : fallbackUpdatedAt) : 0);
     return {
       schemaVersion: 1,
-      updatedAt: Number.isFinite(rawUpdatedAt) && rawUpdatedAt >= 0 ? rawUpdatedAt : fallbackUpdatedAt,
+      updatedAt,
       settings: {
         globalChannel: clampMidi(s.globalChannel ?? 1, 1, 16),
         bankMode: s.bankMode === 'lsb_per_bank' ? 'lsb_per_bank' : 'ns4',
@@ -5241,7 +5254,9 @@
         lastBank: BANKS.includes(s.lastBank) ? s.lastBank : 'A'
       },
       activeSetlistId: activeId,
-      setlists
+      setlists,
+      quickSounds,
+      quickSoundsUpdatedAt
     };
   }
 
@@ -8645,6 +8660,7 @@
       restored.settings.selectedPortId = state.settings.selectedPortId;
       restored.settings.selectedPortName = state.settings.selectedPortName;
       restored.updatedAt = Date.now();
+      restored.quickSoundsUpdatedAt = restored.updatedAt;
       state = restored;
       activeSongId = null;
       syncChartsFocusOnSetlistChange();

@@ -626,7 +626,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun deleteQuickSound(soundId: String) {
         val cur = _ui.value.appState
-        commitState(cur.copy(quickSounds = cur.quickSounds.filterNot { it.id == soundId }))
+        val now = System.currentTimeMillis()
+        commitState(
+            cur.copy(
+                quickSounds = cur.quickSounds.filterNot { it.id == soundId },
+                quickSoundsUpdatedAt = now
+            )
+        )
         haptic.trigger(HapticKind.CONFIRM)
     }
 
@@ -740,13 +746,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val list = if (isNew) cur.quickSounds + normalized
         else cur.quickSounds.map { if (it.id == normalized.id) normalized else it }
         val nextLastBank = if (normalized.program.mode == "nord_program") normalized.program.bank else cur.settings.lastBank
+        val now = System.currentTimeMillis()
         draftPendingAdds.clear()
         draftPendingDeletes.clear()
         _ui.update { it.copy(editingSong = null, isCreatingSong = false, editingQuick = false) }
         commitState(
             cur.copy(
                 settings = cur.settings.copy(lastBank = nextLastBank),
-                quickSounds = list
+                quickSounds = list,
+                quickSoundsUpdatedAt = now
             )
         )
         haptic.trigger(HapticKind.CONFIRM)
@@ -1089,8 +1097,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 return@launch
             }
             val curSettings = _ui.value.appState.settings
+            val now = System.currentTimeMillis()
             val restored = backup.copy(
-                updatedAt = System.currentTimeMillis(),
+                updatedAt = now,
+                quickSoundsUpdatedAt = now,
                 settings = backup.settings.copy(
                     selectedPortId = curSettings.selectedPortId,
                     selectedPortName = curSettings.selectedPortName
@@ -1134,6 +1144,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    private suspend fun applyPulledState(merged: AppState, cfg: SyncConfig) {
+        repo.saveState(merged)
+        val activeSl = merged.setlists.firstOrNull { it.id == merged.activeSetlistId }
+            ?: merged.setlists.first()
+        val updatedCfg = cfg.copy(lastSyncedAt = System.currentTimeMillis())
+        repo.saveSyncConfig(updatedCfg)
+        _ui.update { st ->
+            val keepSongId = st.activeSongId?.takeIf { id -> activeSl.songs.any { it.id == id } }
+            st.copy(
+                appState = merged,
+                activeSongId = keepSongId,
+                chartsFocusActive = activeSl.chartsMode,
+                syncConfig = updatedCfg,
+                syncUiState = SyncUiState.SYNCED,
+                hasSyncBackup = repo.hasSyncBackup()
+            )
+        }
+    }
+
     fun syncNow(interactive: Boolean = true) {
         val cfg = _ui.value.syncConfig
         if (!cfg.enabled || cfg.roomId.isBlank()) return
@@ -1149,52 +1178,96 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val localState = _ui.value.appState
                 val remoteTs = remote.updatedAt
                 val localTs = localState.updatedAt
+                val normalizedRemote = DemoData.normalizeStateObject(
+                    remote.state,
+                    if (remoteTs > 0L) remoteTs else System.currentTimeMillis()
+                ) ?: error("Некорректный формат удалённых данных")
+                val remoteState = normalizedRemote.copy(
+                    updatedAt = if (remoteTs > 0L) remoteTs else normalizedRemote.updatedAt,
+                    settings = normalizedRemote.settings.copy(
+                        selectedPortId = localState.settings.selectedPortId,
+                        selectedPortName = localState.settings.selectedPortName
+                    )
+                )
+                val localQuickTs = localState.quickSoundsUpdatedAt
+                val remoteQuickTs = remoteState.quickSoundsUpdatedAt
 
                 if (remoteTs > localTs) {
                     if (_ui.value.editingSong != null) {
                         pendingRemoteApplyAfterEdit = true
                         _ui.update { it.copy(syncUiState = SyncUiState.SYNCED) }
                         if (interactive) showToast("Обновление применится после закрытия редактора")
-                    } else {
-                        val normalized = DemoData.normalizeStateObject(
-                            remote.state,
-                            if (remoteTs > 0L) remoteTs else System.currentTimeMillis()
-                        ) ?: error("Некорректный формат удалённых данных")
-
+                    } else if (localQuickTs > remoteQuickTs) {
+                        // Общий стейт новее в облаке, но избранные звуки изменены локально позже — не теряем их.
+                        val merged = remoteState.copy(
+                            quickSounds = localState.quickSounds,
+                            quickSoundsUpdatedAt = localQuickTs,
+                            updatedAt = maxOf(System.currentTimeMillis(), remoteTs + 1L, localTs + 1L)
+                        )
                         if (localState.updatedAt > 0L) {
                             repo.backupBeforeSync("remote_pull", localState)
                         }
-                        val merged = normalized.copy(
-                            updatedAt = if (remoteTs > 0L) remoteTs else normalized.updatedAt,
-                            settings = normalized.settings.copy(
-                                selectedPortId = localState.settings.selectedPortId,
-                                selectedPortName = localState.settings.selectedPortName
-                            )
-                        )
-                        repo.saveState(merged)
-                        val activeSl = merged.setlists.firstOrNull { it.id == merged.activeSetlistId }
-                            ?: merged.setlists.first()
-                        val updatedCfg = cfg.copy(lastSyncedAt = System.currentTimeMillis())
-                        repo.saveSyncConfig(updatedCfg)
-                        _ui.update { st ->
-                            val keepSongId = st.activeSongId?.takeIf { id -> activeSl.songs.any { it.id == id } }
-                            st.copy(
-                                appState = merged,
-                                activeSongId = keepSongId,
-                                chartsFocusActive = activeSl.chartsMode,
-                                syncConfig = updatedCfg,
-                                syncUiState = SyncUiState.SYNCED,
-                                hasSyncBackup = repo.hasSyncBackup()
-                            )
+                        applyPulledState(merged, cfg)
+                        CloudSyncEngine.pushRoom(cfg, merged).getOrThrow()
+                        _ui.update { it.copy(syncUiState = SyncUiState.SYNCED) }
+                        showToast("Синхронизировано из облака")
+                    } else {
+                        if (localState.updatedAt > 0L) {
+                            repo.backupBeforeSync("remote_pull", localState)
                         }
+                        applyPulledState(remoteState, cfg)
                         showToast("Синхронизировано из облака")
                     }
                 } else if (localTs > remoteTs) {
-                    CloudSyncEngine.pushRoom(cfg, localState).getOrThrow()
+                    val mergedLocal = if (remoteQuickTs > localQuickTs) {
+                        // Избранные звуки новее в облаке — подтягиваем их перед отправкой локальных изменений.
+                        localState.copy(
+                            quickSounds = remoteState.quickSounds,
+                            quickSoundsUpdatedAt = remoteQuickTs
+                        )
+                    } else {
+                        localState
+                    }
+                    if (mergedLocal !== localState) {
+                        if (localState.updatedAt > 0L) {
+                            repo.backupBeforeSync("remote_pull", localState)
+                        }
+                        repo.saveState(mergedLocal)
+                        _ui.update { it.copy(appState = mergedLocal) }
+                    }
+                    CloudSyncEngine.pushRoom(cfg, mergedLocal).getOrThrow()
                     val updatedCfg = cfg.copy(lastSyncedAt = System.currentTimeMillis())
                     repo.saveSyncConfig(updatedCfg)
                     _ui.update { it.copy(syncConfig = updatedCfg, syncUiState = SyncUiState.SYNCED) }
                     if (interactive) showToast("Изменения отправлены в облако")
+                } else if (localQuickTs > remoteQuickTs) {
+                    val pushed = localState.copy(
+                        updatedAt = maxOf(System.currentTimeMillis(), localTs + 1L)
+                    )
+                    CloudSyncEngine.pushRoom(cfg, pushed).getOrThrow()
+                    repo.saveState(pushed)
+                    val updatedCfg = cfg.copy(lastSyncedAt = System.currentTimeMillis())
+                    repo.saveSyncConfig(updatedCfg)
+                    _ui.update {
+                        it.copy(
+                            appState = pushed,
+                            syncConfig = updatedCfg,
+                            syncUiState = SyncUiState.SYNCED
+                        )
+                    }
+                    if (interactive) showToast("Изменения отправлены в облако")
+                } else if (remoteQuickTs > localQuickTs) {
+                    if (_ui.value.editingSong != null) {
+                        pendingRemoteApplyAfterEdit = true
+                        _ui.update { it.copy(syncUiState = SyncUiState.SYNCED) }
+                        if (interactive) showToast("Обновление применится после закрытия редактора")
+                    } else {
+                        if (localState.updatedAt > 0L) {
+                            repo.backupBeforeSync("remote_pull", localState)
+                        }
+                        applyPulledState(remoteState, cfg)
+                        showToast("Синхронизировано из облака")
+                    }
                 } else {
                     val updatedCfg = cfg.copy(lastSyncedAt = System.currentTimeMillis())
                     repo.saveSyncConfig(updatedCfg)

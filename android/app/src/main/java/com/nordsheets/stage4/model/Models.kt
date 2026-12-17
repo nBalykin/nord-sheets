@@ -19,7 +19,9 @@ data class AppState(
     val activeSetlistId: String = "",
     val setlists: List<Setlist> = emptyList(),
     // Избранные звуки: быстрый доступ к базовым патчам (Song используется как контейнер program+ccList).
-    val quickSounds: List<Song> = emptyList()
+    val quickSounds: List<Song> = emptyList(),
+    // Время последнего изменения quickSounds (независимо от общего updatedAt для слияния при синке).
+    val quickSoundsUpdatedAt: Long = 0L
 )
 
 @Immutable

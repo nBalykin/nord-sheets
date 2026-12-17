@@ -97,4 +97,36 @@ class SyncAndStateTest {
         assertEquals(demo.setlists.first().songs.size, normalized.setlists.first().songs.size)
         assertEquals("ns4", normalized.settings.bankMode)
     }
+
+    @Test
+    fun quickSounds_roundTripAndLegacyTimestampFallbackPreserveFields() {
+        val demo = DemoData.createDemoState()
+        val quick = demo.setlists.first().songs.first().copy(
+            id = "quick_1",
+            title = "Рояль",
+            icon = "piano",
+            attachments = emptyList()
+        )
+        val legacyState = demo.copy(
+            updatedAt = 1797340000123L,
+            quickSounds = listOf(quick),
+            quickSoundsUpdatedAt = 0L
+        )
+        val json = NordJson.encodeToString(AppState.serializer(), legacyState)
+        assertTrue(json.contains("\"quickSounds\""))
+        assertTrue(json.contains("\"icon\":\"piano\""))
+
+        val decoded = NordJson.decodeFromString<AppState>(json)
+        val normalized = DemoData.normalizeStateObject(decoded)
+        assertNotNull(normalized)
+        assertEquals(1, normalized!!.quickSounds.size)
+        assertEquals("quick_1", normalized.quickSounds.first().id)
+        assertEquals("piano", normalized.quickSounds.first().icon)
+        assertEquals(1797340000123L, normalized.quickSoundsUpdatedAt)
+
+        val explicitTs = DemoData.normalizeStateObject(
+            legacyState.copy(quickSoundsUpdatedAt = 1797340000999L)
+        )
+        assertEquals(1797340000999L, explicitTs!!.quickSoundsUpdatedAt)
+    }
 }
