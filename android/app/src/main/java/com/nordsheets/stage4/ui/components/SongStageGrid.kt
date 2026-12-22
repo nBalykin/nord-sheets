@@ -59,6 +59,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -99,10 +100,19 @@ private class DragDropListState(
     var draggingItemKey by mutableStateOf<Any?>(null)
         private set
     private var draggingItemIndex by mutableStateOf<Int?>(null)
-    private var draggingItemInitialOffset by mutableStateOf(0)
-    private var draggedDistance by mutableFloatStateOf(0f)
+    private var draggingItemCurrentTop by mutableFloatStateOf(0f)
+    private var draggingItemSize by mutableIntStateOf(0)
     var overscrollSpeedPxPerSec by mutableFloatStateOf(0f)
         private set
+
+    private fun minTop(): Float = lazyListState.layoutInfo.viewportStartOffset.toFloat()
+
+    private fun maxTop(): Float {
+        val layoutInfo = lazyListState.layoutInfo
+        return (layoutInfo.viewportEndOffset - draggingItemSize)
+            .coerceAtLeast(layoutInfo.viewportStartOffset)
+            .toFloat()
+    }
 
     fun findItemAtY(pointerY: Float): LazyListItemInfo? {
         val layoutInfo = lazyListState.layoutInfo
@@ -115,14 +125,14 @@ private class DragDropListState(
     fun onDragStart(item: LazyListItemInfo) {
         draggingItemKey = item.key
         draggingItemIndex = item.index
-        draggingItemInitialOffset = item.offset
-        draggedDistance = 0f
+        draggingItemSize = item.size
+        draggingItemCurrentTop = item.offset.toFloat()
         overscrollSpeedPxPerSec = 0f
     }
 
     fun onDrag(deltaY: Float) {
         if (draggingItemKey == null) return
-        draggedDistance += deltaY
+        draggingItemCurrentTop = (draggingItemCurrentTop + deltaY).coerceIn(minTop(), maxTop())
         checkForSwap()
         updateOverscroll()
     }
@@ -130,29 +140,29 @@ private class DragDropListState(
     fun onDragEnd() {
         draggingItemKey = null
         draggingItemIndex = null
-        draggingItemInitialOffset = 0
-        draggedDistance = 0f
+        draggingItemSize = 0
+        draggingItemCurrentTop = 0f
         overscrollSpeedPxPerSec = 0f
     }
 
     fun itemDisplacement(key: Any): Float {
         if (key != draggingItemKey) return 0f
         val currentItem = currentDraggingItemInfo() ?: return 0f
-        val targetOffset = draggingItemInitialOffset + draggedDistance
-        return targetOffset - currentItem.offset
+        return draggingItemCurrentTop - currentItem.offset
     }
 
     fun checkForSwap() {
         val key = draggingItemKey ?: return
-        val currentItem = currentDraggingItemInfo() ?: return
-        val fromIndex = draggingItemIndex ?: currentItem.index
-        val currentCenter = draggingItemInitialOffset + draggedDistance + currentItem.size / 2f
+        val currentItem = currentDraggingItemInfo()
+        val fromIndex = draggingItemIndex ?: currentItem?.index ?: return
+        val itemSize = draggingItemSize.takeIf { it > 0 } ?: currentItem?.size ?: return
+        val currentCenter = draggingItemCurrentTop + itemSize / 2f
+        val visibleItems = lazyListState.layoutInfo.visibleItemsInfo
 
-        val targetItem = lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { item ->
-            item.key != key && (
-                (item.index > fromIndex && currentCenter > item.offset + item.size / 2f) ||
-                    (item.index < fromIndex && currentCenter < item.offset + item.size / 2f)
-                )
+        val targetItem = visibleItems.lastOrNull { item ->
+            item.key != key && item.index > fromIndex && currentCenter > item.offset + item.size / 2f
+        } ?: visibleItems.firstOrNull { item ->
+            item.key != key && item.index < fromIndex && currentCenter < item.offset + item.size / 2f
         } ?: return
 
         val toIndex = targetItem.index
@@ -168,15 +178,14 @@ private class DragDropListState(
         }
     }
 
-    private fun updateOverscroll() {
-        val currentItem = currentDraggingItemInfo()
-        if (currentItem == null) {
+    fun updateOverscroll() {
+        if (draggingItemKey == null || draggingItemSize <= 0) {
             overscrollSpeedPxPerSec = 0f
             return
         }
         val layoutInfo = lazyListState.layoutInfo
-        val currentTop = draggingItemInitialOffset + draggedDistance
-        val currentBottom = currentTop + currentItem.size
+        val currentTop = draggingItemCurrentTop
+        val currentBottom = currentTop + draggingItemSize
         val topEdge = layoutInfo.viewportStartOffset + edgeZonePx
         val bottomTriggerLimit = (layoutInfo.viewportEndOffset - bottomGuardPx)
             .coerceAtLeast(layoutInfo.viewportStartOffset + edgeZonePx * 2f)
@@ -292,6 +301,7 @@ fun SongStageGrid(
                         val consumed = lazyListState.dispatchRawDelta(delta)
                         if (consumed != 0f) {
                             dragState.checkForSwap()
+                            dragState.updateOverscroll()
                         }
                     }
                 }
