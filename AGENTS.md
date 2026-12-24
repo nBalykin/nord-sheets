@@ -10,7 +10,7 @@
 - **Дизайн и язык:** русский UI, тёмная контрастная тема **Material Design 3 Dark** + акцент Nord Red, тёмные stage-уведомления без ярких вспышек.
 
 ## Файлы
-- `android/` — **основное** нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`). Релиз **v1.13.0** (versionCode `14`).
+- `android/` — **основное** нативное Android-приложение (Kotlin + Jetpack Compose, `com.nordsheets.stage4`). Релиз **v1.14.0** (versionCode `15`).
 - **Иконки инструментов (v1.9.0):** набор `QuickSoundIcon` расширен до 44 глифов; пути из **Game-icons.net** (лицензия **CC BY 3.0** — разрешает коммерческое использование и продажу при атрибуции: «Icons by Delapouite, Lorc, Skoll et al., https://game-icons.net») лежат в `android/.../ui/components/QuickSoundIconData.kt` (viewport 512×512, `gameIconVector`), атрибуция выведена под лентой выбора в `QuickSoundIconPicker` и в `DOCS.md`; MDI-пути — Apache 2.0. Старые ключи `Song.icon` не переименовывать.
 - `.github/workflows/android-apk.yml` — облачная CI-сборка только Release APK (`assembleRelease`, без debug) и публикация в GitHub Releases (`android-latest`). Release подписывается постоянным ключом из GitHub Secrets (`RELEASE_KEYSTORE_BASE64`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`); без них сборка падает, fallback на debug-подпись убран.
 - `index.html` — веб-версия PWA (UI, стили, Web MIDI движок, синхронизация и хранилище).

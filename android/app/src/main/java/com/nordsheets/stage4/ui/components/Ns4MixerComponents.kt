@@ -97,6 +97,13 @@ private val ORGAN_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.sectio
 private val PIANO_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.section == "PIANO" }
 private val SYNTH_FADER_DEFS = NordMidiConstants.LAYER_FADERS.filter { it.section == "SYNTH" }
 
+private val PIANO_TIMBRE_NORD_ROWS = listOf(
+    listOf(1, 4), // Soft   | Dyno 1
+    listOf(2, 5), // Mid    | Dyno 2
+    listOf(3, 0)  // Bright | Выкл
+)
+private val PIANO_TIMBRE_BY_VALUE = NordMidiConstants.PIANO_TIMBRE_OPTIONS.associateBy { it.value }
+
 private data class QuickCcPreset(
     val cc: Int,
     val defaultValue: Int,
@@ -1204,67 +1211,204 @@ private fun HardwarePresetCcCard(
         border = BorderStroke(1.dp, NordColors.BorderStrong)
     ) {
         Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                NordOnButton(enabled = item.enabled) {
-                    onHaptic(HapticKind.TAP, 0, null)
-                    onUpdate(item.copy(enabled = !item.enabled))
-                }
-                Text(
-                    text = title,
-                    color = NordColors.TextPrimary,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Surface(
-                    color = Color.White.copy(alpha = 0.04f),
-                    shape = RoundedCornerShape(6.dp),
-                    border = BorderStroke(1.dp, NordColors.Border)
+            if (kind == HwPresetKind.PIANO_TIMBRE) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Text(
-                        text = if (item.nrpnMsb != null && item.nrpnLsb != null) {
-                            "NRPN ${item.nrpnMsb}:${item.nrpnLsb}"
-                        } else {
-                            "CC ${item.cc}"
-                        },
-                        color = NordColors.TextDim,
-                        fontSize = 10.sp,
-                        fontFamily = FontFamily.Monospace,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                Spacer(Modifier.weight(1f))
+                    // Left edge: ON button + title + NRPN badge
+                    Column(
+                        modifier = Modifier.width(84.dp),
+                        verticalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        NordOnButton(enabled = item.enabled) {
+                            onHaptic(HapticKind.TAP, 0, null)
+                            onUpdate(item.copy(enabled = !item.enabled))
+                        }
+                        Text(
+                            text = title,
+                            color = NordColors.TextPrimary,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp,
+                            lineHeight = 13.sp,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Surface(
+                            color = Color.White.copy(alpha = 0.04f),
+                            shape = RoundedCornerShape(6.dp),
+                            border = BorderStroke(1.dp, NordColors.Border)
+                        ) {
+                            Text(
+                                text = "NRPN ${item.nrpnMsb ?: 2}:${item.nrpnLsb ?: 41}",
+                                color = NordColors.TextDim,
+                                fontSize = 9.sp,
+                                fontFamily = FontFamily.Monospace,
+                                maxLines = 1,
+                                softWrap = false,
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
 
-                if (kind == HwPresetKind.COMPRESSOR || kind == HwPresetKind.PIANO_TIMBRE) {
-                    IconButton(onClick = { nrpnInfoOpen = !nrpnInfoOpen }, modifier = Modifier.size(28.dp)) {
+                    // Center: compact 2-column × 3-row OLED selector matching Nord panel order
+                    Surface(
+                        color = NordColors.Oled,
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, NordColors.Border),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            PIANO_TIMBRE_NORD_ROWS.forEach { rowValues ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                                ) {
+                                    rowValues.forEach { optVal ->
+                                        val opt = PIANO_TIMBRE_BY_VALUE.getValue(optVal)
+                                        val selected = item.value == opt.value
+                                        val dotColor = when {
+                                            !item.enabled || !selected -> NordDotOff
+                                            opt.isDyno -> NordOrangeLed
+                                            opt.value == 0 -> NordColors.TextPrimary
+                                            else -> NordLimeLed
+                                        }
+                                        Surface(
+                                            onClick = {
+                                                onHaptic(HapticKind.TAP, 0, null)
+                                                onUpdate(item.copy(enabled = true, value = opt.value))
+                                            },
+                                            color = if (selected) NordOnBgActive else Color.Transparent,
+                                            shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(25.dp)
+                                        ) {
+                                            Row(
+                                                modifier = Modifier.padding(horizontal = 5.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(6.dp)
+                                                        .clip(CircleShape)
+                                                        .background(dotColor)
+                                                )
+                                                Text(
+                                                    text = opt.label,
+                                                    color = if (selected) Color.White else NordColors.TextMuted,
+                                                    fontSize = 10.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    maxLines = 1,
+                                                    softWrap = false
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Right edge: Info / Advanced / Delete icons stacked vertically
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        IconButton(onClick = { nrpnInfoOpen = !nrpnInfoOpen }, modifier = Modifier.size(26.dp)) {
+                            Icon(
+                                Icons.Rounded.Info,
+                                contentDescription = "NRPN Info",
+                                tint = if (nrpnInfoOpen) NordColors.Blue else NordColors.TextMuted,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                        IconButton(onClick = { advOpen = !advOpen }, modifier = Modifier.size(26.dp)) {
+                            Icon(
+                                Icons.Rounded.MoreHoriz,
+                                contentDescription = "Дополнительно",
+                                tint = if (advOpen) NordColors.Blue else NordColors.TextMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                        IconButton(onClick = onDelete, modifier = Modifier.size(26.dp)) {
+                            Icon(
+                                Icons.Rounded.Close,
+                                contentDescription = "Удалить CC",
+                                tint = NordColors.RedDanger,
+                                modifier = Modifier.size(15.dp)
+                            )
+                        }
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    NordOnButton(enabled = item.enabled) {
+                        onHaptic(HapticKind.TAP, 0, null)
+                        onUpdate(item.copy(enabled = !item.enabled))
+                    }
+                    Text(
+                        text = title,
+                        color = NordColors.TextPrimary,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Surface(
+                        color = Color.White.copy(alpha = 0.04f),
+                        shape = RoundedCornerShape(6.dp),
+                        border = BorderStroke(1.dp, NordColors.Border)
+                    ) {
+                        Text(
+                            text = if (item.nrpnMsb != null && item.nrpnLsb != null) {
+                                "NRPN ${item.nrpnMsb}:${item.nrpnLsb}"
+                            } else {
+                                "CC ${item.cc}"
+                            },
+                            color = NordColors.TextDim,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+
+                    if (kind == HwPresetKind.COMPRESSOR) {
+                        IconButton(onClick = { nrpnInfoOpen = !nrpnInfoOpen }, modifier = Modifier.size(28.dp)) {
+                            Icon(
+                                Icons.Rounded.Info,
+                                contentDescription = "NRPN Info",
+                                tint = if (nrpnInfoOpen) NordColors.Blue else NordColors.TextMuted,
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                    IconButton(onClick = { advOpen = !advOpen }, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            Icons.Rounded.Info,
-                            contentDescription = "NRPN Info",
-                            tint = if (nrpnInfoOpen) NordColors.Blue else NordColors.TextMuted,
+                            Icons.Rounded.MoreHoriz,
+                            contentDescription = "Дополнительно",
+                            tint = if (advOpen) NordColors.Blue else NordColors.TextMuted,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = "Удалить CC",
+                            tint = NordColors.RedDanger,
                             modifier = Modifier.size(16.dp)
                         )
                     }
-                }
-                IconButton(onClick = { advOpen = !advOpen }, modifier = Modifier.size(28.dp)) {
-                    Icon(
-                        Icons.Rounded.MoreHoriz,
-                        contentDescription = "Дополнительно",
-                        tint = if (advOpen) NordColors.Blue else NordColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                IconButton(onClick = onDelete, modifier = Modifier.size(28.dp)) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = "Удалить CC",
-                        tint = NordColors.RedDanger,
-                        modifier = Modifier.size(16.dp)
-                    )
                 }
             }
 
@@ -1287,45 +1431,7 @@ private fun HardwarePresetCcCard(
                 }
             }
 
-            if (kind == HwPresetKind.PIANO_TIMBRE) {
-                val rows = remember { NordMidiConstants.PIANO_TIMBRE_OPTIONS.chunked(3) }
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    rows.forEach { rowOpts ->
-                        Surface(
-                            color = NordColors.Oled,
-                            shape = CircleShape,
-                            border = BorderStroke(1.dp, NordColors.Border),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(3.dp),
-                                horizontalArrangement = Arrangement.spacedBy(3.dp)
-                            ) {
-                                rowOpts.forEach { opt ->
-                                    val selected = item.value == opt.value
-                                    val dotColor = when {
-                                        !item.enabled || !selected -> NordDotOff
-                                        opt.isDyno -> NordOrangeLed
-                                        opt.value == 0 -> NordColors.TextPrimary
-                                        else -> NordLimeLed
-                                    }
-                                    HardwarePillOption(
-                                        label = opt.label,
-                                        selected = selected,
-                                        dotColor = dotColor,
-                                        modifier = Modifier.weight(1f)
-                                    ) {
-                                        onHaptic(HapticKind.TAP, 0, null)
-                                        onUpdate(item.copy(enabled = true, value = opt.value))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            } else if (kind == HwPresetKind.ROTARY) {
+            if (kind == HwPresetKind.ROTARY) {
                 val isFast = item.value >= 64
                 Surface(
                     color = NordColors.Oled,
