@@ -11,6 +11,18 @@ data class LayerFaderDef(
 )
 
 @Immutable
+data class SectionEnableDef(
+    val section: String,
+    val scene1Cc: Int,
+    val scene2Cc: Int,
+    val labelScene1: String,
+    val labelScene2: String
+) {
+    fun ccFor(isScene2: Boolean): Int = if (isScene2) scene2Cc else scene1Cc
+    fun labelFor(isScene2: Boolean): String = if (isScene2) labelScene2 else labelScene1
+}
+
+@Immutable
 data class CcPresetDef(
     val cc: Int,
     val name: String
@@ -49,9 +61,33 @@ object NordMidiConstants {
 
     val LAYER_FADER_CC_SET: Set<Int> = LAYER_FADERS.map { it.cc }.toSet()
 
+    val SECTION_ENABLES: Map<String, SectionEnableDef> = mapOf(
+        "ORGAN" to SectionEnableDef("ORGAN", 9, 2, "Organ Section (Scene I)", "Organ Section (Scene II)"),
+        "PIANO" to SectionEnableDef("PIANO", 33, 3, "Piano Section (Scene I)", "Piano Section (Scene II)"),
+        "SYNTH" to SectionEnableDef("SYNTH", 42, 5, "Synth Section (Scene I)", "Synth Section (Scene II)")
+    )
+
+    val SECTION_ENABLE_SCENE1_TO_SCENE2: Map<Int, Int> = mapOf(
+        9 to 2,
+        33 to 3,
+        42 to 5
+    )
+
+    val SECTION_ENABLE_SCENE2_TO_SCENE1: Map<Int, Int> = mapOf(
+        2 to 9,
+        3 to 33,
+        5 to 42
+    )
+
     val CC_PRESETS = listOf(
         CcPresetDef(7, "Main Volume"),
         CcPresetDef(8, "Layer Scene"),
+        CcPresetDef(9, "Organ Section (Scene I)"),
+        CcPresetDef(2, "Organ Section (Scene II)"),
+        CcPresetDef(33, "Piano Section (Scene I)"),
+        CcPresetDef(3, "Piano Section (Scene II)"),
+        CcPresetDef(42, "Synth Section (Scene I)"),
+        CcPresetDef(5, "Synth Section (Scene II)"),
         CcPresetDef(11, "Control Pedal"),
         CcPresetDef(1, "Mod Wheel"),
         CcPresetDef(108, "Rotary Speed"),

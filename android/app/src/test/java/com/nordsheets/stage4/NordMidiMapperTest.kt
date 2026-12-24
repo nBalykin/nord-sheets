@@ -1,5 +1,6 @@
 package com.nordsheets.stage4
 
+import com.nordsheets.stage4.midi.NordMidiConstants
 import com.nordsheets.stage4.midi.NordMidiMapper
 import com.nordsheets.stage4.model.ProgramConfig
 import org.junit.Assert.assertEquals
@@ -91,5 +92,30 @@ class NordMidiMapperTest {
         val mid = NordMidiMapper.computeLedSegments(64, enabled = true)
         assertTrue(mid.first().lit)
         assertFalse(mid.last().lit)
+    }
+
+    @Test
+    fun sectionEnables_haveExpectedSceneCcsAndNames() {
+        val organ = NordMidiConstants.SECTION_ENABLES.getValue("ORGAN")
+        assertEquals(9, organ.scene1Cc)
+        assertEquals(2, organ.scene2Cc)
+        assertEquals(9, organ.ccFor(isScene2 = false))
+        assertEquals(2, organ.ccFor(isScene2 = true))
+
+        val piano = NordMidiConstants.SECTION_ENABLES.getValue("PIANO")
+        assertEquals(33, piano.scene1Cc)
+        assertEquals(3, piano.scene2Cc)
+        assertEquals(33, piano.ccFor(isScene2 = false))
+        assertEquals(3, piano.ccFor(isScene2 = true))
+
+        val synth = NordMidiConstants.SECTION_ENABLES.getValue("SYNTH")
+        assertEquals(42, synth.scene1Cc)
+        assertEquals(5, synth.scene2Cc)
+        assertEquals(42, synth.ccFor(isScene2 = false))
+        assertEquals(5, synth.ccFor(isScene2 = true))
+
+        for (cc in listOf(9, 2, 33, 3, 42, 5)) {
+            assertNotNull("Missing CC_NAME_MAP entry for CC $cc", NordMidiConstants.CC_NAME_MAP[cc])
+        }
     }
 }

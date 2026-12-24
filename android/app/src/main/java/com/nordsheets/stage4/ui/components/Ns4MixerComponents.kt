@@ -60,6 +60,7 @@ import androidx.compose.ui.unit.sp
 import com.nordsheets.stage4.midi.HwPresetKind
 import com.nordsheets.stage4.midi.LayerFaderDef
 import com.nordsheets.stage4.midi.NordMidiConstants
+import com.nordsheets.stage4.midi.SectionEnableDef
 import com.nordsheets.stage4.model.CcItem
 import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.ui.HapticKind
@@ -76,7 +77,15 @@ private val NordSlotDark = Color(0xFF08090B)
 private val NordSlotBorder = Color(0x17FFFFFF)
 private val NordOledBorder = Color(0x14FFFFFF)
 private val NordSectionHeaderBg = Color(0xFF2B2E34)
+private val NordSectionHeaderOnBg = Color(0xFF233022)
+private val NordSectionHeaderOffBg = Color(0xFF332022)
 private val NordOnBgOff = Color(0xFF22252B)
+
+private enum class SectionToggleState {
+    NEUTRAL,
+    ON,
+    OFF
+}
 private val NordOnBgActive = Color(0xFF30343D)
 private val NordCapBorder = Color(0xFFD9DCE2)
 private val NordCapBorderDim = Color(0x62D9DCE2)
@@ -133,6 +142,97 @@ fun Ns4MixerSection(
 
     fun removeById(id: String) {
         onCcListChange(ccList.filterNot { it.id == id })
+    }
+
+    val sceneItem = findCc(NordMidiConstants.LAYER_SCENE_CC)
+    val sceneActive = sceneItem?.enabled == true
+    val isScene2 = sceneActive && (sceneItem?.value ?: 0) >= 64
+    val isScene1 = sceneActive && !isScene2
+
+    fun sectionToggleState(def: SectionEnableDef): SectionToggleState {
+        val item = findCc(def.ccFor(isScene2)) ?: return SectionToggleState.NEUTRAL
+        if (!item.enabled) return SectionToggleState.NEUTRAL
+        return if (item.value >= 64) SectionToggleState.ON else SectionToggleState.OFF
+    }
+
+    fun cycleSectionEnable(def: SectionEnableDef) {
+        onHaptic(HapticKind.TAP, 0, null)
+        val ccNum = def.ccFor(isScene2)
+        val label = def.labelFor(isScene2)
+        upsertCc(ccNum, label) { existing ->
+            when {
+                existing == null || !existing.enabled -> {
+                    CcItem(enabled = true, cc = ccNum, value = 127, label = label)
+                }
+                existing.value >= 64 -> {
+                    existing.copy(enabled = true, value = 0, label = label)
+                }
+                else -> {
+                    existing.copy(enabled = false, label = label)
+                }
+            }
+        }
+    }
+
+    fun updateLayerScene(enabled: Boolean, toScene2: Boolean) {
+        onHaptic(HapticKind.TAP, 0, null)
+        val next = ccList.toMutableList()
+        val sceneIdx = next.indexOfFirst { it.cc == NordMidiConstants.LAYER_SCENE_CC }
+        val sceneValue = if (toScene2) 127 else 0
+        if (sceneIdx >= 0) {
+            next[sceneIdx] = next[sceneIdx].copy(enabled = enabled, value = if (enabled) sceneValue else next[sceneIdx].value)
+        } else {
+            next.add(
+                CcItem(
+                    id = DemoData.uid("cc"),
+                    enabled = enabled,
+                    cc = NordMidiConstants.LAYER_SCENE_CC,
+                    value = sceneValue,
+                    label = "Layer Scene"
+                )
+            )
+        }
+
+        if (enabled) {
+            val remap = if (toScene2) {
+                NordMidiConstants.SECTION_ENABLE_SCENE1_TO_SCENE2
+            } else {
+                NordMidiConstants.SECTION_ENABLE_SCENE2_TO_SCENE1
+            }
+            val existingByCc = next.associateBy { it.cc }
+            val result = mutableListOf<CcItem>()
+            val consumedTargets = mutableSetOf<Int>()
+            for (item in next) {
+                val targetCc = remap[item.cc]
+                if (targetCc != null) {
+                    val targetExisting = existingByCc[targetCc]
+                    if (targetExisting == null) {
+                        result.add(
+                            item.copy(
+                                cc = targetCc,
+                                label = NordMidiConstants.CC_NAME_MAP[targetCc] ?: item.label
+                            )
+                        )
+                        consumedTargets.add(targetCc)
+                    } else if (item.enabled && !targetExisting.enabled) {
+                        result.add(
+                            targetExisting.copy(
+                                enabled = true,
+                                value = item.value,
+                                label = NordMidiConstants.CC_NAME_MAP[targetCc] ?: targetExisting.label
+                            )
+                        )
+                        consumedTargets.add(targetCc)
+                    }
+                    // Skip the old scene CC so we don't duplicate
+                } else if (item.cc !in consumedTargets) {
+                    result.add(item)
+                }
+            }
+            onCcListChange(result)
+        } else {
+            onCcListChange(next)
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -203,12 +303,18 @@ fun Ns4MixerSection(
 
         // 2. Nord Stage 4 7-Fader Mixer (ORGAN A/B | PIANO A/B | SYNTH A/B/C)
         // Separate physical vertical fader + separate 11-segment LED meter per layer!
+        val organSectionDef = NordMidiConstants.SECTION_ENABLES.getValue("ORGAN")
+        val pianoSectionDef = NordMidiConstants.SECTION_ENABLES.getValue("PIANO")
+        val synthSectionDef = NordMidiConstants.SECTION_ENABLES.getValue("SYNTH")
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(5.dp)
         ) {
             NordMixerSectionBox(
                 title = "ORGAN",
+                sectionState = sectionToggleState(organSectionDef),
+                onToggleSection = { cycleSectionEnable(organSectionDef) },
                 defs = ORGAN_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
@@ -232,6 +338,8 @@ fun Ns4MixerSection(
             )
             NordMixerSectionBox(
                 title = "PIANO",
+                sectionState = sectionToggleState(pianoSectionDef),
+                onToggleSection = { cycleSectionEnable(pianoSectionDef) },
                 defs = PIANO_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
@@ -255,6 +363,8 @@ fun Ns4MixerSection(
             )
             NordMixerSectionBox(
                 title = "SYNTH",
+                sectionState = sectionToggleState(synthSectionDef),
+                onToggleSection = { cycleSectionEnable(synthSectionDef) },
                 defs = SYNTH_FADER_DEFS,
                 findCc = { findCc(it) },
                 onToggle = { def ->
@@ -279,11 +389,6 @@ fun Ns4MixerSection(
         }
 
         // 3. Layer Scene (CC 8) — OLED segmented pill switch with green Scene I & red Scene II LEDs
-        val sceneItem = findCc(NordMidiConstants.LAYER_SCENE_CC)
-        val sceneActive = sceneItem?.enabled == true
-        val isScene2 = sceneActive && (sceneItem?.value ?: 0) >= 64
-        val isScene1 = sceneActive && !isScene2
-
         Surface(
             color = NordColors.BgElev,
             shape = RoundedCornerShape(10.dp),
@@ -321,30 +426,21 @@ fun Ns4MixerSection(
                             selected = !sceneActive,
                             dotColor = null
                         ) {
-                            onHaptic(HapticKind.TAP, 0, null)
-                            upsertCc(NordMidiConstants.LAYER_SCENE_CC, "Layer Scene") { existing ->
-                                (existing ?: CcItem(cc = 8, value = 0, label = "Layer Scene")).copy(enabled = false)
-                            }
+                            updateLayerScene(enabled = false, toScene2 = isScene2)
                         }
                         HardwarePillOption(
                             label = "Scene I",
                             selected = isScene1,
                             dotColor = if (isScene1) NordLimeLed else NordDotOff
                         ) {
-                            onHaptic(HapticKind.TAP, 0, null)
-                            upsertCc(NordMidiConstants.LAYER_SCENE_CC, "Layer Scene") { existing ->
-                                (existing ?: CcItem(cc = 8, label = "Layer Scene")).copy(enabled = true, value = 0)
-                            }
+                            updateLayerScene(enabled = true, toScene2 = false)
                         }
                         HardwarePillOption(
                             label = "Scene II",
                             selected = isScene2,
                             dotColor = if (isScene2) NordColors.NordRedBright else NordDotOff
                         ) {
-                            onHaptic(HapticKind.TAP, 0, null)
-                            upsertCc(NordMidiConstants.LAYER_SCENE_CC, "Layer Scene") { existing ->
-                                (existing ?: CcItem(cc = 8, label = "Layer Scene")).copy(enabled = true, value = 127)
-                            }
+                            updateLayerScene(enabled = true, toScene2 = true)
                         }
                     }
                 }
@@ -429,11 +525,15 @@ fun Ns4MixerSection(
         }
 
         // 5. Hardware Preset Widgets & Generic Extra CCs
-        val extraCCs = remember(ccList) {
+        val activeSectionEnableCcs = remember(isScene2) {
+            NordMidiConstants.SECTION_ENABLES.values.map { it.ccFor(isScene2) }.toSet()
+        }
+        val extraCCs = remember(ccList, activeSectionEnableCcs) {
             ccList.filter { item ->
                 item.cc != NordMidiConstants.MAIN_VOLUME_CC &&
                     item.cc != NordMidiConstants.LAYER_SCENE_CC &&
-                    item.cc !in NordMidiConstants.LAYER_FADER_CC_SET
+                    item.cc !in NordMidiConstants.LAYER_FADER_CC_SET &&
+                    item.cc !in activeSectionEnableCcs
             }
         }
 
@@ -475,12 +575,25 @@ fun Ns4MixerSection(
 @Composable
 private fun NordMixerSectionBox(
     title: String,
+    sectionState: SectionToggleState,
+    onToggleSection: () -> Unit,
     defs: List<LayerFaderDef>,
     findCc: (Int) -> CcItem?,
     onToggle: (LayerFaderDef) -> Unit,
     onValueChange: (LayerFaderDef, Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val headerBg = when (sectionState) {
+        SectionToggleState.ON -> NordSectionHeaderOnBg
+        SectionToggleState.OFF -> NordSectionHeaderOffBg
+        SectionToggleState.NEUTRAL -> NordSectionHeaderBg
+    }
+    val dotColor = when (sectionState) {
+        SectionToggleState.ON -> NordLimeLed
+        SectionToggleState.OFF -> NordColors.NordRedBright
+        SectionToggleState.NEUTRAL -> NordDotOff
+    }
+
     Surface(
         color = NordColors.BgElev,
         shape = RoundedCornerShape(10.dp),
@@ -488,23 +601,57 @@ private fun NordMixerSectionBox(
         modifier = modifier
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // Hardware section title strip (ORGAN / PIANO / SYNTH)
-            Box(
+            // Interactive hardware section enable header (ORGAN / PIANO / SYNTH):
+            // NEUTRAL -> ON (127) -> OFF (0) -> NEUTRAL
+            Surface(
+                onClick = onToggleSection,
+                color = headerBg,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(NordSectionHeaderBg)
-                    .padding(vertical = 4.dp),
-                contentAlignment = Alignment.Center
+                    .height(30.dp)
             ) {
-                Text(
-                    text = title,
-                    color = Color(0xFFE4E7EC),
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 0.8.sp,
-                    maxLines = 1,
-                    softWrap = false
-                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(7.dp)
+                            .clip(CircleShape)
+                            .background(dotColor)
+                    )
+                    Text(
+                        text = title,
+                        color = Color(0xFFE4E7EC),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 0.6.sp,
+                        maxLines = 1,
+                        softWrap = false
+                    )
+                    if (sectionState == SectionToggleState.ON) {
+                        Text(
+                            text = "ON",
+                            color = NordLimeLed,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    } else if (sectionState == SectionToggleState.OFF) {
+                        Text(
+                            text = "OFF",
+                            color = NordColors.NordRedOnTonal,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                            softWrap = false
+                        )
+                    }
+                }
             }
             HorizontalDivider(color = NordColors.Border)
 
