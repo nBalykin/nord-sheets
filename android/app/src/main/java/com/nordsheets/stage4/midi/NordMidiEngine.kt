@@ -404,6 +404,16 @@ class NordMidiEngine(
                     }
                     for (item in grouped[targetDelay].orEmpty()) {
                         val ch = item.channel ?: globalCh
+                        if (item.nrpnMsb != null && item.nrpnLsb != null) {
+                            sendNRPN(
+                                ch,
+                                item.nrpnMsb,
+                                item.nrpnLsb,
+                                item.value,
+                                item.label.ifBlank { "NRPN ${item.nrpnMsb}:${item.nrpnLsb}" }
+                            )
+                            continue
+                        }
                         if (item.cc == NordMidiConstants.COMPRESSOR_AMOUNT_CC) {
                             item.compEnable?.let { en ->
                                 sendNRPN(ch, 2, 96, if (en) 127 else 0, "Comp Enable")

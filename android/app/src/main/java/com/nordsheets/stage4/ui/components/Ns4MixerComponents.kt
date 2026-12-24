@@ -101,7 +101,9 @@ private data class QuickCcPreset(
     val cc: Int,
     val defaultValue: Int,
     val label: String,
-    val chipText: String
+    val chipText: String,
+    val nrpnMsb: Int? = null,
+    val nrpnLsb: Int? = null
 )
 
 private val NORD_QUICK_PRESETS = listOf(
@@ -110,7 +112,15 @@ private val NORD_QUICK_PRESETS = listOf(
     QuickCcPreset(108, 127, "Rotary Speed", "Rotary Fast"),
     QuickCcPreset(1, 127, "Mod Wheel", "Mod Wheel"),
     QuickCcPreset(110, 80, "Rotary Drive", "Rotary Drive"),
-    QuickCcPreset(117, 64, "Compressor Amount", "Compressor")
+    QuickCcPreset(117, 64, "Compressor Amount", "Compressor"),
+    QuickCcPreset(
+        cc = 98,
+        defaultValue = 2,
+        label = "Piano Timbre",
+        chipText = "Piano Timbre",
+        nrpnMsb = NordMidiConstants.PIANO_TIMBRE_NRPN_MSB,
+        nrpnLsb = NordMidiConstants.PIANO_TIMBRE_NRPN_LSB
+    )
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -122,8 +132,30 @@ fun Ns4MixerSection(
     onCcListChange: (List<CcItem>) -> Unit,
     onHaptic: (HapticKind, Int, Int?) -> Unit
 ) {
-    val ccByNum = remember(ccList) { ccList.associateBy { it.cc } }
+    val ccByNum = remember(ccList) { ccList.filter { it.nrpnMsb == null }.associateBy { it.cc } }
     fun findCc(ccNum: Int): CcItem? = ccByNum[ccNum]
+
+    fun findNrpn(msb: Int, lsb: Int): CcItem? =
+        ccList.firstOrNull { it.nrpnMsb == msb && it.nrpnLsb == lsb }
+
+    fun upsertNrpn(msb: Int, lsb: Int, defaultLabel: String, transform: (CcItem?) -> CcItem) {
+        val idx = ccList.indexOfFirst { it.nrpnMsb == msb && it.nrpnLsb == lsb }
+        val next = ccList.toMutableList()
+        if (idx >= 0) {
+            next[idx] = transform(next[idx])
+        } else {
+            next.add(
+                transform(null).copy(
+                    id = DemoData.uid("cc"),
+                    cc = 98,
+                    nrpnMsb = msb,
+                    nrpnLsb = lsb,
+                    label = defaultLabel
+                )
+            )
+        }
+        onCcListChange(next)
+    }
 
     fun upsertCc(ccNum: Int, defaultLabel: String, transform: (CcItem?) -> CcItem) {
         val idx = ccList.indexOfFirst { it.cc == ccNum }
@@ -475,28 +507,53 @@ fun Ns4MixerSection(
                         verticalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         NORD_QUICK_PRESETS.forEach { preset ->
-                            val existing = findCc(preset.cc)
+                            val isNrpn = preset.nrpnMsb != null && preset.nrpnLsb != null
+                            val existing = if (isNrpn) {
+                                findNrpn(preset.nrpnMsb!!, preset.nrpnLsb!!)
+                            } else {
+                                findCc(preset.cc)
+                            }
                             val isActiveMatch = existing != null && existing.enabled && (
-                                preset.cc != 108 ||
+                                isNrpn ||
+                                    preset.cc != 108 ||
                                     (preset.defaultValue >= 64 && existing.value >= 64) ||
                                     (preset.defaultValue < 64 && existing.value < 64)
                                 )
                             Surface(
                                 onClick = {
                                     onHaptic(HapticKind.TAP, 0, null)
-                                    upsertCc(preset.cc, preset.label) { cur ->
-                                        if (cur == null) {
-                                            CcItem(
-                                                enabled = true,
-                                                cc = preset.cc,
-                                                value = preset.defaultValue,
-                                                label = preset.label
-                                            )
-                                        } else {
-                                            cur.copy(
-                                                enabled = true,
-                                                value = if (preset.cc == 108) preset.defaultValue else cur.value
-                                            )
+                                    if (isNrpn) {
+                                        val msb = preset.nrpnMsb!!
+                                        val lsb = preset.nrpnLsb!!
+                                        upsertNrpn(msb, lsb, preset.label) { cur ->
+                                            if (cur == null) {
+                                                CcItem(
+                                                    enabled = true,
+                                                    cc = 98,
+                                                    value = preset.defaultValue,
+                                                    label = preset.label,
+                                                    nrpnMsb = msb,
+                                                    nrpnLsb = lsb
+                                                )
+                                            } else {
+                                                cur.copy(enabled = true)
+                                            }
+                                        }
+                                    } else {
+                                        upsertCc(preset.cc, preset.label) { cur ->
+                                            if (cur == null) {
+                                                CcItem(
+                                                    enabled = true,
+                                                    cc = preset.cc,
+                                                    value = preset.defaultValue,
+                                                    label = preset.label
+                                                )
+                                            } else {
+                                                cur.copy(
+                                                    enabled = true,
+                                                    value = if (preset.cc == 108) preset.defaultValue else cur.value
+                                                )
+                                            }
                                         }
                                     }
                                     onPresetsOpenChange(false)
@@ -530,10 +587,12 @@ fun Ns4MixerSection(
         }
         val extraCCs = remember(ccList, activeSectionEnableCcs) {
             ccList.filter { item ->
-                item.cc != NordMidiConstants.MAIN_VOLUME_CC &&
-                    item.cc != NordMidiConstants.LAYER_SCENE_CC &&
-                    item.cc !in NordMidiConstants.LAYER_FADER_CC_SET &&
-                    item.cc !in activeSectionEnableCcs
+                item.nrpnMsb != null || (
+                    item.cc != NordMidiConstants.MAIN_VOLUME_CC &&
+                        item.cc != NordMidiConstants.LAYER_SCENE_CC &&
+                        item.cc !in NordMidiConstants.LAYER_FADER_CC_SET &&
+                        item.cc !in activeSectionEnableCcs
+                    )
             }
         }
 
@@ -548,7 +607,11 @@ fun Ns4MixerSection(
 
             extraCCs.forEach { item ->
                 key(item.id) {
-                    val hwDef = NordMidiConstants.HW_PRESET_CC_MAP[item.cc]
+                    val hwDef = if (item.nrpnMsb != null && item.nrpnLsb != null) {
+                        NordMidiConstants.HW_NRPN_PRESET_MAP[item.nrpnMsb to item.nrpnLsb]
+                    } else {
+                        NordMidiConstants.HW_PRESET_CC_MAP[item.cc]
+                    }
                     if (hwDef != null) {
                         HardwarePresetCcCard(
                             item = item,
@@ -1164,7 +1227,11 @@ private fun HardwarePresetCcCard(
                     border = BorderStroke(1.dp, NordColors.Border)
                 ) {
                     Text(
-                        text = "CC ${item.cc}",
+                        text = if (item.nrpnMsb != null && item.nrpnLsb != null) {
+                            "NRPN ${item.nrpnMsb}:${item.nrpnLsb}"
+                        } else {
+                            "CC ${item.cc}"
+                        },
                         color = NordColors.TextDim,
                         fontSize = 10.sp,
                         fontFamily = FontFamily.Monospace,
@@ -1173,7 +1240,7 @@ private fun HardwarePresetCcCard(
                 }
                 Spacer(Modifier.weight(1f))
 
-                if (kind == HwPresetKind.COMPRESSOR) {
+                if (kind == HwPresetKind.COMPRESSOR || kind == HwPresetKind.PIANO_TIMBRE) {
                     IconButton(onClick = { nrpnInfoOpen = !nrpnInfoOpen }, modifier = Modifier.size(28.dp)) {
                         Icon(
                             Icons.Rounded.Info,
@@ -1202,13 +1269,17 @@ private fun HardwarePresetCcCard(
             }
 
             AnimatedVisibility(
-                visible = nrpnInfoOpen && kind == HwPresetKind.COMPRESSOR,
+                visible = nrpnInfoOpen && (kind == HwPresetKind.COMPRESSOR || kind == HwPresetKind.PIANO_TIMBRE),
                 enter = NordAnimSpecs.PanelEnter,
                 exit = NordAnimSpecs.PanelExit
             ) {
                 Surface(color = NordColors.Oled, shape = RoundedCornerShape(8.dp)) {
                     Text(
-                        text = "NRPN: для Вкл/Выкл (2:96) и Fast (2:97) выберите на синтезаторе Shift + MIDI → CC+NRPN. Amount (CC 117) работает без NRPN.",
+                        text = if (kind == HwPresetKind.PIANO_TIMBRE) {
+                            "NRPN 2:41: выберите на синтезаторе Shift + MIDI → CC+NRPN. Для Grand/Upright доступны Выкл / Soft / Mid / Bright, для E.Piano также Dyno 1 / Dyno 2."
+                        } else {
+                            "NRPN: для Вкл/Выкл (2:96) и Fast (2:97) выберите на синтезаторе Shift + MIDI → CC+NRPN. Amount (CC 117) работает без NRPN."
+                        },
                         color = NordColors.TextMuted,
                         fontSize = 11.sp,
                         modifier = Modifier.padding(8.dp)
@@ -1216,7 +1287,45 @@ private fun HardwarePresetCcCard(
                 }
             }
 
-            if (kind == HwPresetKind.ROTARY) {
+            if (kind == HwPresetKind.PIANO_TIMBRE) {
+                val rows = remember { NordMidiConstants.PIANO_TIMBRE_OPTIONS.chunked(3) }
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    rows.forEach { rowOpts ->
+                        Surface(
+                            color = NordColors.Oled,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, NordColors.Border),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                rowOpts.forEach { opt ->
+                                    val selected = item.value == opt.value
+                                    val dotColor = when {
+                                        !item.enabled || !selected -> NordDotOff
+                                        opt.isDyno -> NordOrangeLed
+                                        opt.value == 0 -> NordColors.TextPrimary
+                                        else -> NordLimeLed
+                                    }
+                                    HardwarePillOption(
+                                        label = opt.label,
+                                        selected = selected,
+                                        dotColor = dotColor,
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        onHaptic(HapticKind.TAP, 0, null)
+                                        onUpdate(item.copy(enabled = true, value = opt.value))
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else if (kind == HwPresetKind.ROTARY) {
                 val isFast = item.value >= 64
                 Surface(
                     color = NordColors.Oled,

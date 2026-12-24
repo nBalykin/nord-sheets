@@ -204,7 +204,9 @@ object DemoData {
                     delayMs = clampMidi(c.delayMs, 0, 10000),
                     label = c.label,
                     compEnable = c.compEnable,
-                    compFast = c.compFast
+                    compFast = c.compFast,
+                    nrpnMsb = c.nrpnMsb?.let { clampMidi(it) },
+                    nrpnLsb = c.nrpnLsb?.let { clampMidi(it) }
                 )
             },
             chartText = raw.chartText,

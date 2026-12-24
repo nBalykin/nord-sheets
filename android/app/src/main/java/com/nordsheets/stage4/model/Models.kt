@@ -100,7 +100,9 @@ data class CcItem(
     val delayMs: Int = 0,
     val label: String = "",
     val compEnable: Boolean? = null,
-    val compFast: Boolean? = null
+    val compFast: Boolean? = null,
+    val nrpnMsb: Int? = null,
+    val nrpnLsb: Int? = null
 )
 
 @Immutable

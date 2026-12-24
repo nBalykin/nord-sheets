@@ -1,8 +1,12 @@
 package com.nordsheets.stage4
 
+import com.nordsheets.stage4.midi.HwPresetKind
 import com.nordsheets.stage4.midi.NordMidiConstants
 import com.nordsheets.stage4.midi.NordMidiMapper
+import com.nordsheets.stage4.model.CcItem
+import com.nordsheets.stage4.model.DemoData
 import com.nordsheets.stage4.model.ProgramConfig
+import com.nordsheets.stage4.model.Song
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -117,5 +121,31 @@ class NordMidiMapperTest {
         for (cc in listOf(9, 2, 33, 3, 42, 5)) {
             assertNotNull("Missing CC_NAME_MAP entry for CC $cc", NordMidiConstants.CC_NAME_MAP[cc])
         }
+    }
+
+    @Test
+    fun pianoTimbrePreset_usesNrpn2_41AndAllSixModes() {
+        assertEquals(2, NordMidiConstants.PIANO_TIMBRE_NRPN_MSB)
+        assertEquals(41, NordMidiConstants.PIANO_TIMBRE_NRPN_LSB)
+        val options = NordMidiConstants.PIANO_TIMBRE_OPTIONS
+        assertEquals(6, options.size)
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), options.map { it.value })
+        val preset = NordMidiConstants.HW_NRPN_PRESET_MAP[2 to 41]
+        assertNotNull(preset)
+        assertEquals(HwPresetKind.PIANO_TIMBRE, preset!!.kind)
+
+        val normalized = DemoData.normalizeSong(
+            Song(
+                id = "t1",
+                ccList = listOf(
+                    CcItem(id = "c1", cc = 98, value = 3, nrpnMsb = 2, nrpnLsb = 41, label = "Piano Timbre"),
+                    CcItem(id = "c2", cc = 98, value = 1, nrpnMsb = 200, nrpnLsb = -5, label = "Clamp test")
+                )
+            )
+        )
+        assertEquals(2, normalized.ccList[0].nrpnMsb)
+        assertEquals(41, normalized.ccList[0].nrpnLsb)
+        assertEquals(127, normalized.ccList[1].nrpnMsb)
+        assertEquals(0, normalized.ccList[1].nrpnLsb)
     }
 }

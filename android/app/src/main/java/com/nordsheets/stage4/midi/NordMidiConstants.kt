@@ -31,8 +31,16 @@ data class CcPresetDef(
 enum class HwPresetKind {
     ROTARY,
     HFADER,
-    COMPRESSOR
+    COMPRESSOR,
+    PIANO_TIMBRE
 }
+
+@Immutable
+data class PianoTimbreOption(
+    val value: Int,
+    val label: String,
+    val isDyno: Boolean = false
+)
 
 @Immutable
 data class HwPresetDef(
@@ -48,6 +56,17 @@ object NordMidiConstants {
     const val MAIN_VOLUME_CC = 7
     const val LAYER_SCENE_CC = 8
     const val COMPRESSOR_AMOUNT_CC = 117
+    const val PIANO_TIMBRE_NRPN_MSB = 2
+    const val PIANO_TIMBRE_NRPN_LSB = 41
+
+    val PIANO_TIMBRE_OPTIONS = listOf(
+        PianoTimbreOption(0, "Выкл"),
+        PianoTimbreOption(1, "Soft"),
+        PianoTimbreOption(2, "Mid"),
+        PianoTimbreOption(3, "Bright"),
+        PianoTimbreOption(4, "Dyno 1", isDyno = true),
+        PianoTimbreOption(5, "Dyno 2", isDyno = true)
+    )
 
     val LAYER_FADERS = listOf(
         LayerFaderDef("ORGAN", "A", 13, "Organ A Level"),
@@ -117,5 +136,9 @@ object NordMidiConstants {
         1 to HwPresetDef(HwPresetKind.HFADER, "Mod Wheel"),
         11 to HwPresetDef(HwPresetKind.HFADER, "Pedal"),
         117 to HwPresetDef(HwPresetKind.COMPRESSOR, "Compressor")
+    )
+
+    val HW_NRPN_PRESET_MAP: Map<Pair<Int, Int>, HwPresetDef> = mapOf(
+        (PIANO_TIMBRE_NRPN_MSB to PIANO_TIMBRE_NRPN_LSB) to HwPresetDef(HwPresetKind.PIANO_TIMBRE, "Piano Timbre")
     )
 }

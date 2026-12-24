@@ -5187,6 +5187,8 @@
         };
         if (typeof c.compEnable === 'boolean') item.compEnable = c.compEnable;
         if (typeof c.compFast === 'boolean') item.compFast = c.compFast;
+        if (typeof c.nrpnMsb === 'number') item.nrpnMsb = clampMidi(c.nrpnMsb);
+        if (typeof c.nrpnLsb === 'number') item.nrpnLsb = clampMidi(c.nrpnLsb);
         return item;
       }) : [],
       chartText: typeof rawSong.chartText === 'string' ? rawSong.chartText : '',
@@ -5743,6 +5745,10 @@
         if (d > maxOffset) maxOffset = d;
         scheduleAction(baseDelay + d, () => {
           const ch = item.channel || globalCh;
+          if (typeof item.nrpnMsb === 'number' && typeof item.nrpnLsb === 'number') {
+            sendNRPN(ch, item.nrpnMsb, item.nrpnLsb, item.value, item.label || `NRPN ${item.nrpnMsb}:${item.nrpnLsb}`);
+            return;
+          }
           if (item.cc === COMPRESSOR_AMOUNT_CC) {
             if (typeof item.compEnable === 'boolean') {
               sendNRPN(ch, 2, 96, item.compEnable ? 127 : 0, 'Comp Enable');
