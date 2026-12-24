@@ -1431,7 +1431,9 @@ private fun HardwarePresetCcCard(
                 }
             }
 
-            if (kind == HwPresetKind.ROTARY) {
+            if (kind == HwPresetKind.PIANO_TIMBRE) {
+                // Compact 2x3 selector is already rendered in the top 3-column row.
+            } else if (kind == HwPresetKind.ROTARY) {
                 val isFast = item.value >= 64
                 Surface(
                     color = NordColors.Oled,
